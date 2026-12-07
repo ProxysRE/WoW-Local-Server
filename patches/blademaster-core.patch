@@ -1,0 +1,262 @@
+diff --git a/src/server/game/Achievements/AchievementMgr.cpp b/src/server/game/Achievements/AchievementMgr.cpp
+index 210d7818e..cf90948c8 100644
+--- a/src/server/game/Achievements/AchievementMgr.cpp
++++ b/src/server/game/Achievements/AchievementMgr.cpp
+@@ -112,7 +112,7 @@ bool AchievementCriteriaData::IsValid(AchievementCriteriaEntry const* criteria)
+             }
+             return true;
+         case ACHIEVEMENT_CRITERIA_DATA_TYPE_T_PLAYER_CLASS_RACE:
+-            if (classRace.class_id && ((1 << (classRace.class_id - 1)) & CLASSMASK_ALL_PLAYABLE) == 0)
++            if (classRace.class_id && ((1 << (classRace.class_id - 1)) & CLASSMASK_SUPPORTED_PLAYERS) == 0)
+             {
+                 LOG_ERROR("sql.sql", "Table `achievement_criteria_data` (Entry: {} Type: {}) for data type ACHIEVEMENT_CRITERIA_DATA_TYPE_T_PLAYER_CLASS_RACE ({}) has non-existing class in value1 ({}), ignored.",
+                                  criteria->ID, criteria->requiredType, dataType, classRace.class_id);
+@@ -272,7 +272,7 @@ bool AchievementCriteriaData::IsValid(AchievementCriteriaEntry const* criteria)
+                                  criteria->ID, criteria->requiredType, dataType);
+                 return false;
+             }
+-            if (classRace.class_id && ((1 << (classRace.class_id - 1)) & CLASSMASK_ALL_PLAYABLE) == 0)
++            if (classRace.class_id && ((1 << (classRace.class_id - 1)) & CLASSMASK_SUPPORTED_PLAYERS) == 0)
+             {
+                 LOG_ERROR("sql.sql", "Table `achievement_criteria_data` (Entry: {} Type: {}) for data type ACHIEVEMENT_CRITERIA_DATA_TYPE_S_PLAYER_CLASS_RACE ({}) has non-existing class in value1 ({}), ignored.",
+                                  criteria->ID, criteria->requiredType, dataType, classRace.class_id);
+diff --git a/src/server/game/Conditions/ConditionMgr.cpp b/src/server/game/Conditions/ConditionMgr.cpp
+index 5747ddeda..47a13f36b 100644
+--- a/src/server/game/Conditions/ConditionMgr.cpp
++++ b/src/server/game/Conditions/ConditionMgr.cpp
+@@ -2192,9 +2192,9 @@ bool ConditionMgr::isConditionTypeValid(Condition* cond)
+     }
+     case CONDITION_CLASS:
+     {
+-        if (!(cond->ConditionValue1 & CLASSMASK_ALL_PLAYABLE))
++        if (!(cond->ConditionValue1 & CLASSMASK_SUPPORTED_PLAYERS))
+         {
+-            LOG_ERROR("sql.sql", "Class condition has non existing classmask ({}), skipped", cond->ConditionValue1 & ~CLASSMASK_ALL_PLAYABLE);
++            LOG_ERROR("sql.sql", "Class condition has non existing classmask ({}), skipped", cond->ConditionValue1 & ~CLASSMASK_SUPPORTED_PLAYERS);
+             return false;
+         }
+ 
+diff --git a/src/server/game/DataStores/DBCStores.cpp b/src/server/game/DataStores/DBCStores.cpp
+index 3f87cab4a..e2db3944b 100644
+--- a/src/server/game/DataStores/DBCStores.cpp
++++ b/src/server/game/DataStores/DBCStores.cpp
+@@ -532,7 +532,7 @@ void LoadDBCStores(std::string const& dataPath)
+                 continue;
+ 
+             // prevent memory corruption; otherwise cls will become 12 below
+-            if ((talentTabInfo->ClassMask & CLASSMASK_ALL_PLAYABLE) == 0)
++            if ((talentTabInfo->ClassMask & CLASSMASK_SUPPORTED_PLAYERS) == 0)
+                 continue;
+ 
+             // store class talent tab pages
+diff --git a/src/server/game/Entities/Player/Player.cpp b/src/server/game/Entities/Player/Player.cpp
+index deb83cd03..2cad8e75f 100644
+--- a/src/server/game/Entities/Player/Player.cpp
++++ b/src/server/game/Entities/Player/Player.cpp
+@@ -5314,7 +5314,7 @@ void Player::GetDodgeFromAgility(float& diminishing, float& nondiminishing)
+         0.021080f, // Shaman
+         0.036587f, // Mage
+         0.024211f, // Warlock
+-        0.0f,      // ??
++        0.020957f, // Blademaster (prototype: rogue base dodge)
+         0.056097f  // Druid
+     };
+     // Crit/agility to dodge/agility coefficient multipliers; 3.2.0 increased required agility by 15%
+@@ -5329,7 +5329,7 @@ void Player::GetDodgeFromAgility(float& diminishing, float& nondiminishing)
+         1.60f / 1.15f,  // Shaman
+         1.00f / 1.15f,  // Mage
+         0.97f / 1.15f,  // Warlock (?)
+-        0.0f,           // ??
++        2.00f / 1.15f,  // Blademaster
+         2.00f / 1.15f   // Druid
+     };
+ 
+@@ -16784,6 +16784,7 @@ std::string Player::GetPlayerName()
+         case CLASS_PALADIN:      color = "|cffF58CBA"; break;
+         case CLASS_PRIEST:       color = "|cffFFFFFF"; break;
+         case CLASS_ROGUE:        color = "|cffFFF569"; break;
++        case CLASS_BLADEMASTER:  color = "|cffD9A441"; break;
+         case CLASS_SHAMAN:       color = "|cff0070DE"; break;
+         case CLASS_WARLOCK:      color = "|cff9482C9"; break;
+         case CLASS_WARRIOR:      color = "|cffC79C6E"; break;
+diff --git a/src/server/game/Entities/Player/PlayerStorage.cpp b/src/server/game/Entities/Player/PlayerStorage.cpp
+index c3117845d..a2c5f8205 100644
+--- a/src/server/game/Entities/Player/PlayerStorage.cpp
++++ b/src/server/game/Entities/Player/PlayerStorage.cpp
+@@ -2332,7 +2332,8 @@ InventoryResult Player::CanUseItem(Item* pItem, bool not_loading) const
+                     {
+                         allowEquip = (itemSkill == SKILL_PLATE_MAIL);
+                     }
+-                    else if (IsClass(CLASS_HUNTER, CLASS_CONTEXT_EQUIP_ARMOR_CLASS) || IsClass(CLASS_SHAMAN, CLASS_CONTEXT_EQUIP_ARMOR_CLASS))
++                    else if (IsClass(CLASS_HUNTER, CLASS_CONTEXT_EQUIP_ARMOR_CLASS) || IsClass(CLASS_SHAMAN, CLASS_CONTEXT_EQUIP_ARMOR_CLASS)
++                        || getClass() == CLASS_BLADEMASTER)
+                     {
+                         allowEquip = (itemSkill == SKILL_MAIL);
+                     }
+@@ -2537,7 +2538,8 @@ InventoryResult Player::CanRollForItemInLFG(ItemTemplate const* proto, WorldObje
+             }
+             subclassToCompare = ITEM_SUBCLASS_ARMOR_PLATE;
+         }
+-        else if (IsClass(CLASS_HUNTER, CLASS_CONTEXT_EQUIP_ARMOR_CLASS) || IsClass(CLASS_SHAMAN, CLASS_CONTEXT_EQUIP_ARMOR_CLASS))
++        else if (IsClass(CLASS_HUNTER, CLASS_CONTEXT_EQUIP_ARMOR_CLASS) || IsClass(CLASS_SHAMAN, CLASS_CONTEXT_EQUIP_ARMOR_CLASS)
++                        || getClass() == CLASS_BLADEMASTER)
+         {
+             subclassToCompare = ITEM_SUBCLASS_ARMOR_MAIL;
+         }
+diff --git a/src/server/game/Entities/Unit/StatSystem.cpp b/src/server/game/Entities/Unit/StatSystem.cpp
+index 24c025ac6..e6d5fa5f2 100644
+--- a/src/server/game/Entities/Unit/StatSystem.cpp
++++ b/src/server/game/Entities/Unit/StatSystem.cpp
+@@ -367,7 +367,8 @@ void Player::UpdateAttackPowerAndDamage(bool ranged)
+         {
+             val2 = level * 2.0f + GetStat(STAT_AGILITY) - 10.0f;
+         }
+-        else if (IsClass(CLASS_ROGUE, CLASS_CONTEXT_STATS) || IsClass(CLASS_WARRIOR, CLASS_CONTEXT_STATS))
++        else if (IsClass(CLASS_ROGUE, CLASS_CONTEXT_STATS) || IsClass(CLASS_WARRIOR, CLASS_CONTEXT_STATS)
++            || getClass() == CLASS_BLADEMASTER)
+         {
+             val2 = level + GetStat(STAT_AGILITY) - 10.0f;
+         }
+@@ -396,7 +397,8 @@ void Player::UpdateAttackPowerAndDamage(bool ranged)
+         {
+             val2 = level * 3.0f + GetStat(STAT_STRENGTH) * 2.0f - 20.0f;
+         }
+-        else if (IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS) || IsClass(CLASS_SHAMAN, CLASS_CONTEXT_STATS) || IsClass(CLASS_ROGUE, CLASS_CONTEXT_STATS))
++        else if (IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS) || IsClass(CLASS_SHAMAN, CLASS_CONTEXT_STATS)
++            || IsClass(CLASS_ROGUE, CLASS_CONTEXT_STATS) || getClass() == CLASS_BLADEMASTER)
+         {
+             val2 = level * 2.0f + GetStat(STAT_STRENGTH) + GetStat(STAT_AGILITY) - 20.0f;
+         }
+@@ -719,7 +721,7 @@ const float m_diminishing_k[MAX_CLASSES] =
+     0.9880f,  // Shaman
+     0.9830f,  // Mage
+     0.9830f,  // Warlock
+-    0.0f,     // ??
++    0.9880f,  // Blademaster (prototype: rogue diminishing curve)
+     0.9720f   // Druid
+ };
+ 
+@@ -736,7 +738,7 @@ float Player::GetMissPercentageFromDefence() const
+         16.00f,     // Shaman  //?
+         16.00f,     // Mage    //?
+         16.00f,     // Warlock //?
+-        0.0f,       // ??
++        16.00f,     // Blademaster
+         16.00f      // Druid   //?
+     };
+ 
+@@ -763,7 +765,7 @@ void Player::UpdateParryPercentage()
+         145.560408f,    // Shaman
+         0.0f,           // Mage
+         0.0f,           // Warlock
+-        0.0f,           // ??
++        145.560408f,    // Blademaster
+         0.0f            // Druid
+     };
+ 
+@@ -809,7 +811,7 @@ void Player::UpdateDodgePercentage()
+         145.560408f,    // Shaman
+         150.375940f,    // Mage
+         150.375940f,    // Warlock
+-        0.0f,           // ??
++        145.560408f,    // Blademaster
+         116.890707f     // Druid
+     };
+ 
+diff --git a/src/server/game/Globals/ObjectMgr.cpp b/src/server/game/Globals/ObjectMgr.cpp
+index 89f1466e9..47ea74e10 100644
+--- a/src/server/game/Globals/ObjectMgr.cpp
++++ b/src/server/game/Globals/ObjectMgr.cpp
+@@ -3584,7 +3584,7 @@ void ObjectMgr::LoadItemTemplates()
+ 
+             if (req)
+             {
+-                if (!(itemTemplate.AllowableClass & CLASSMASK_ALL_PLAYABLE))
++                if (!(itemTemplate.AllowableClass & CLASSMASK_SUPPORTED_PLAYERS))
+                     LOG_ERROR("sql.sql", "Item (Entry: {}) does not have any playable classes ({}) in `AllowableClass` and can't be equipped or used.", entry, itemTemplate.AllowableClass);
+ 
+                 if (!(itemTemplate.AllowableRace & sRaceMgr->GetPlayableRaceMask()))
+@@ -4546,7 +4546,7 @@ void ObjectMgr::LoadPlayerInfo()
+                     continue;
+                 }
+ 
+-                if (classMask != 0 && !(classMask & CLASSMASK_ALL_PLAYABLE))
++                if (classMask != 0 && !(classMask & CLASSMASK_SUPPORTED_PLAYERS))
+                 {
+                     LOG_ERROR("sql.sql", "Wrong class mask {} in `playercreateinfo_skills` table, ignoring.", classMask);
+                     continue;
+@@ -4613,7 +4613,7 @@ void ObjectMgr::LoadPlayerInfo()
+                     continue;
+                 }
+ 
+-                if (classMask != 0 && !(classMask & CLASSMASK_ALL_PLAYABLE))
++                if (classMask != 0 && !(classMask & CLASSMASK_SUPPORTED_PLAYERS))
+                 {
+                     LOG_ERROR("sql.sql", "Wrong class mask {} in `playercreateinfo_spell_custom` table, ignoring.", classMask);
+                     continue;
+@@ -4671,7 +4671,7 @@ void ObjectMgr::LoadPlayerInfo()
+                     continue;
+                 }
+ 
+-                if (classMask != 0 && !(classMask & CLASSMASK_ALL_PLAYABLE))
++                if (classMask != 0 && !(classMask & CLASSMASK_SUPPORTED_PLAYERS))
+                 {
+                     LOG_ERROR("sql.sql", "Wrong class mask {} in `playercreateinfo_cast_spell` table, ignoring.", classMask);
+                     continue;
+@@ -5033,6 +5033,7 @@ void ObjectMgr::BuildPlayerLevelInfo(uint8 race, uint8 _class, uint8 level, Play
+                 info->stats[STAT_INTELLECT] += (lvl > 8 && (lvl % 2) ? 1 : 0);
+                 info->stats[STAT_SPIRIT]    += (lvl > 38 ? 1 : (lvl > 9 && !(lvl % 2) ? 1 : 0));
+                 break;
++            case CLASS_BLADEMASTER:
+             case CLASS_ROGUE:
+                 info->stats[STAT_STRENGTH]  += (lvl > 5  ? 1 : 0);
+                 info->stats[STAT_STAMINA]   += (lvl > 4  ? 1 : 0);
+@@ -5369,10 +5370,10 @@ void ObjectMgr::LoadQuests()
+             }
+         }
+ 
+-        // RequiredClasses, can be 0/CLASSMASK_ALL_PLAYABLE to allow any class
++        // RequiredClasses, can be 0/CLASSMASK_SUPPORTED_PLAYERS to allow any class
+         if (qinfo->RequiredClasses)
+         {
+-            if (!(qinfo->RequiredClasses & CLASSMASK_ALL_PLAYABLE))
++            if (!(qinfo->RequiredClasses & CLASSMASK_SUPPORTED_PLAYERS))
+             {
+                 LOG_ERROR("sql.sql", "Quest {} does not contain any playable classes in `RequiredClasses` ({}), value set to 0 (all classes).", qinfo->GetQuestId(), qinfo->RequiredClasses);
+                 qinfo->RequiredClasses = 0;
+diff --git a/src/server/game/Mails/ServerMailMgr.cpp b/src/server/game/Mails/ServerMailMgr.cpp
+index 32c8c425a..bcbbbdfec 100644
+--- a/src/server/game/Mails/ServerMailMgr.cpp
++++ b/src/server/game/Mails/ServerMailMgr.cpp
+@@ -262,7 +262,7 @@ void ServerMailMgr::LoadMailServerTemplatesConditions()
+             }
+             break;
+         case ServerMailConditionType::Class:
+-            if (conditionValue & ~CLASSMASK_ALL_PLAYABLE)
++            if (conditionValue & ~CLASSMASK_SUPPORTED_PLAYERS)
+             {
+                 LOG_ERROR("sql.sql", "Table `mail_server_template_conditions` has conditionType 'Class' with invalid conditionValue ({}) for templateID {}, skipped.", conditionValue, templateID);
+                 continue;
+diff --git a/src/server/shared/SharedDefines.h b/src/server/shared/SharedDefines.h
+index 502a8a743..46d5f0fc0 100644
+--- a/src/server/shared/SharedDefines.h
++++ b/src/server/shared/SharedDefines.h
+@@ -132,7 +132,7 @@ enum Classes
+     CLASS_SHAMAN        = 7, // TITLE Shaman
+     CLASS_MAGE          = 8, // TITLE Mage
+     CLASS_WARLOCK       = 9, // TITLE Warlock
+-    //CLASS_UNK           = 10,
++    CLASS_BLADEMASTER   = 10, // Local prototype; unused Wrath class slot
+     CLASS_DRUID         = 11 // TITLE Druid
+ };
+ 
+@@ -145,6 +145,9 @@ enum Classes
+     (1<<(CLASS_MAGE-1))   |(1<<(CLASS_WARLOCK-1))|(1<<(CLASS_DRUID-1)) | \
+     (1<<(CLASS_DEATH_KNIGHT-1)))
+ 
++// Includes the local player-only prototype without making legacy modules generate it.
++#define CLASSMASK_SUPPORTED_PLAYERS (CLASSMASK_ALL_PLAYABLE | (1 << (CLASS_BLADEMASTER - 1)))
++
+ // valid classes for creature_template.unit_class
+ #define CLASSMASK_ALL_CREATURES ((1<<(CLASS_WARRIOR-1)) | (1<<(CLASS_PALADIN-1)) | (1<<(CLASS_ROGUE-1)) | (1<<(CLASS_MAGE-1)))
+ 
