@@ -1,0 +1,16 @@
+{
+  "format": "blademaster.combat-tuning/1",
+  "status": "initial_unbalanced_internal_iteration",
+  "global_cooldown_ms": 1000,
+  "exposure": { "spell_id": 903000, "duration_ms": 8000, "cross_strike_bonus_percent": 35 },
+  "area": { "max_targets": 5, "max_vertical_delta": 3.0, "line_half_width": 1.0 },
+  "abilities": {
+    "A01": { "level": 1, "energy": 40, "cooldown_ms": 0, "weapon_percent": 110, "target": "enemy", "range_id": 2 },
+    "A02": { "level": 4, "energy": 30, "cooldown_ms": 6000, "weapon_percent": 80, "target": "enemy", "range_id": 2 },
+    "A03": { "level": 8, "energy": 40, "cooldown_ms": 8000, "weapon_percent": 140, "target": "enemy", "range_id": 2 },
+    "A04": { "level": 12, "energy": 45, "cooldown_ms": 4000, "weapon_percent": 70, "target": "cone", "range_id": 1, "radius_id": 8 },
+    "A06": { "level": 24, "energy": 35, "cooldown_ms": 10000, "weapon_percent": 90, "target": "line", "range_id": 1, "radius_id": 32 },
+    "A07": { "level": 6, "energy": 15, "cooldown_ms": 10000, "weapon_percent": 50, "target": "enemy", "range_id": 34 },
+    "B01": { "level": 10, "energy": 0, "cooldown_ms": 60000, "restore_energy": 40, "target": "self", "range_id": 1 }
+  }
+}

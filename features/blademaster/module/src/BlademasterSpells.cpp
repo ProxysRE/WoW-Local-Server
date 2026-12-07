@@ -1,0 +1,176 @@
+// Local Blademaster implementation. SPDX-License-Identifier: GPL-2.0-or-later
+
+#include "BlademasterCombatData.h"
+#include "Player.h"
+#include "SpellAuraEffects.h"
+#include "SpellInfo.h"
+#include "SpellScript.h"
+#include "SpellScriptLoader.h"
+
+#include <algorithm>
+#include <cmath>
+#include <iterator>
+#include <limits>
+#include <list>
+
+namespace Blademaster
+{
+class spell_blademaster_attack : public SpellScript
+{
+    PrepareSpellScript(spell_blademaster_attack);
+
+    bool _hit = false;
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_EXPOSURE });
+    }
+
+    SpellCastResult CheckCast()
+    {
+        Unit* caster = GetCaster();
+        Player* player = caster ? caster->ToPlayer() : nullptr;
+        if (!player || player->getClass() != CLASS_BLADEMASTER)
+            return SPELL_FAILED_BAD_TARGETS;
+
+        // Native CheckCast validates energy, equipment, range, facing and cooldowns.
+        return SPELL_CAST_OK;
+    }
+
+    void HandleDamage()
+    {
+        if (!_hit || GetSpellInfo()->Id != SPELL_CROSS_STRIKE || GetHitDamage() <= 0)
+            return;
+
+        Unit* target = GetHitUnit();
+        Unit* caster = GetCaster();
+        if (!target || !caster || target->IsImmunedToDamage(caster, GetSpellInfo()))
+            return;
+
+        // Aura lookup/removal always includes its owner. Other Blademasters'
+        // exposure effects remain untouched. OnHit precedes armor/crit handling.
+        if (!target->GetAura(SPELL_EXPOSURE, caster->GetGUID()))
+            return;
+
+        int64 const damage = int64(GetHitDamage()) * (100 + CROSS_STRIKE_BONUS_PERCENT) / 100;
+        SetHitDamage(int32(std::min<int64>(damage, std::numeric_limits<int32>::max())));
+        target->RemoveAura(SPELL_EXPOSURE, caster->GetGUID());
+    }
+
+    void BeforeTarget(SpellMissInfo miss)
+    {
+        _hit = miss == SPELL_MISS_NONE;
+    }
+
+    void HandleExposure()
+    {
+        // AfterHit is not called for a miss/dodge/parry/immune outcome. Adding
+        // the marker directly avoids rolling a second, independent spell hit.
+        if (GetSpellInfo()->Id != SPELL_REVEALING_LUNGE)
+            return;
+
+        Unit* target = GetHitUnit();
+        Unit* caster = GetCaster();
+        if (caster && target && target->IsAlive() && !target->IsImmunedToDamage(caster, GetSpellInfo()))
+            caster->AddAura(SPELL_EXPOSURE, target);
+    }
+
+    void Register() override
+    {
+        OnCheckCast += SpellCheckCastFn(spell_blademaster_attack::CheckCast);
+        BeforeHit += BeforeSpellHitFn(spell_blademaster_attack::BeforeTarget);
+        OnHit += SpellHitFn(spell_blademaster_attack::HandleDamage);
+        AfterHit += SpellHitFn(spell_blademaster_attack::HandleExposure);
+    }
+};
+
+class spell_blademaster_area : public SpellScript
+{
+    PrepareSpellScript(spell_blademaster_area);
+
+public:
+    explicit spell_blademaster_area(Targets target) : _target(target) { }
+
+private:
+    Targets _target;
+
+    void FilterTargets(std::list<WorldObject*>& targets)
+    {
+        Unit* caster = GetCaster();
+        if (!caster)
+        {
+            targets.clear();
+            return;
+        }
+
+        bool const line = GetSpellInfo()->Id == SPELL_PIERCING_BLADE;
+        targets.remove_if([caster, line](WorldObject* object)
+        {
+            Unit* target = object->ToUnit();
+            if (!target || !caster->IsWithinLOSInMap(target))
+                return true;
+
+            // Avoid pulling enemies on another floor despite a shared 2D radius.
+            if (std::fabs(caster->GetPositionZ() - target->GetPositionZ()) > MAX_VERTICAL_DELTA)
+                return true;
+
+            if (line)
+                return !caster->HasInLine(target, LINE_HALF_WIDTH);
+
+            return !caster->isInFront(target, float(M_PI / 2.0));
+        });
+        targets.sort([caster](WorldObject* left, WorldObject* right)
+        {
+            float const leftDistance = caster->GetExactDist2d(left);
+            float const rightDistance = caster->GetExactDist2d(right);
+            if (leftDistance != rightDistance)
+                return leftDistance < rightDistance;
+
+            return left->GetGUID() < right->GetGUID();
+        });
+        if (targets.size() > MAX_AREA_TARGETS)
+        {
+            auto end = targets.begin();
+            std::advance(end, MAX_AREA_TARGETS);
+            targets.erase(end, targets.end());
+        }
+    }
+
+    void Register() override
+    {
+        OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(
+            spell_blademaster_area::FilterTargets, EFFECT_ALL, _target);
+    }
+};
+
+class spell_blademaster_focus : public SpellScript
+{
+    PrepareSpellScript(spell_blademaster_focus);
+
+    SpellCastResult CheckCast()
+    {
+        Unit* caster = GetCaster();
+        Player* player = caster ? caster->ToPlayer() : nullptr;
+        if (!player || player->getClass() != CLASS_BLADEMASTER || player->getPowerType() != POWER_ENERGY)
+            return SPELL_FAILED_BAD_TARGETS;
+
+        return SPELL_CAST_OK;
+    }
+
+    void Register() override
+    {
+        // Native SPELL_EFFECT_ENERGIZE clamps to max energy and logs the actual gain.
+        OnCheckCast += SpellCheckCastFn(spell_blademaster_focus::CheckCast);
+    }
+};
+}
+
+void Addmod_blademasterScripts()
+{
+    RegisterSpellScriptWithArgs(Blademaster::spell_blademaster_attack, "spell_blademaster_attack");
+    RegisterSpellScriptWithArgs(Blademaster::spell_blademaster_focus, "spell_blademaster_focus");
+    RegisterSpellScriptWithArgs(Blademaster::spell_blademaster_area, "spell_blademaster_cone",
+        TARGET_UNIT_CONE_ENEMY_24);
+    RegisterSpellScriptWithArgs(Blademaster::spell_blademaster_area, "spell_blademaster_line",
+        TARGET_UNIT_SRC_AREA_ENEMY);
+}

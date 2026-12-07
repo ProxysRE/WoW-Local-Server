@@ -29,7 +29,7 @@ REQUIRED = ("chrclasses", "charbaseinfo", "charstartoutfit", "spell", "skillline
             "gtoctclasscombatratingscalar", *GT_BASE, *GT_LEVEL)
 
 
-def build(source: Path, destination: Path) -> dict:
+def build(source: Path, destination: Path, *, combat: bool = False) -> dict:
     source, destination = source.resolve(), destination.resolve()
     if destination.exists():
         raise DBCError("Output must be a new directory; existing builds are never overwritten")
@@ -197,6 +197,11 @@ def build(source: Path, destination: Path) -> dict:
         raise DBCError("Expected 32 rating coefficients for class slot 10")
     changed_indices["gtoctclasscombatratingscalar"] = changed
 
+    combat_manifest = None
+    if combat:
+        from combat_data import append_combat
+        combat_manifest = append_combat(tables, source)
+
     # Verify original records byte-for-byte, with only the unused class's gt block exempt.
     for name, old in originals.items():
         allowed = set(changed_indices.get(name, []))
@@ -214,6 +219,8 @@ def build(source: Path, destination: Path) -> dict:
             "sha256": hashlib.sha256(t.bytes()).hexdigest(),
         } for name, t in tables.items()},
     }
+    if combat_manifest:
+        manifest["combat"] = combat_manifest
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = Path(tempfile.mkdtemp(prefix=".blademaster-", dir=destination.parent))
     try:
@@ -236,9 +243,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--combat", action="store_true", help="Internal unfinished combat iteration; not a game release")
     args = parser.parse_args()
     try:
-        result = build(args.input, args.output)
+        result = build(args.input, args.output, combat=args.combat)
     except (DBCError, OSError, StopIteration) as error:
         parser.exit(1, f"Build refused: {error}\n")
     print(f"Built {len(result['files'])} DBC files. Not an installable client patch yet.")

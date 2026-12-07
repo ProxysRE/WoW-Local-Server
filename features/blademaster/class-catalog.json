@@ -27,28 +27,32 @@
       "spell_id": 900000,
       "name_ru": "Точный разрез",
       "design": "Основная мгновенная одиночная атака за энергию без собственной перезарядки, помимо общего восстановления. Заполняет промежутки между более сильными приёмами.",
-      "implementation": "dbc_prototype_only"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "initial_combat"
     },
     {
       "code": "A02",
       "spell_id": 900001,
       "name_ru": "Раскрывающий выпад",
       "design": "Одиночная атака с короткой перезарядкой. Оставляет на цели краткое «Раскрытие» — преимущество только для самого Мастера клинка, не общерейдовый дебафф брони.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "initial_combat"
     },
     {
       "code": "A03",
       "spell_id": 900002,
       "name_ru": "Перекрёстный удар",
       "design": "Более сильная одиночная атака с собственной перезарядкой. Работает сама по себе; при наличии своего «Раскрытия» расходует его и получает дополнительный урон.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "initial_combat"
     },
     {
       "code": "A04",
       "spell_id": 900003,
       "name_ru": "Широкая дуга",
       "design": "Самостоятельная мгновенная атака по противникам перед персонажем. Не заменяет следующую автоатаку. Нужна для малых групп и позиционирования.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "initial_combat"
     },
     {
       "code": "A05",
@@ -62,14 +66,16 @@
       "spell_id": 900005,
       "name_ru": "Лезвие навылет",
       "design": "Физический атакующий приём по узкой линии перед бойцом на небольшой дистанции. Требует направления, позволяет задеть выстроившихся врагов. Визуал подобрать из существующих эффектов; это не магический снаряд с отдельной школой.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "initial_combat"
     },
     {
       "code": "A07",
       "spell_id": 900006,
       "name_ru": "Метательный клинок",
       "design": "Одиночная дистанционная атака для начала боя или краткого отсутствия ближнего контакта. Перезарядка и скромный урон не позволяют заменить ею бой двуручником. Не требует расходуемого предмета.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "initial_combat"
     },
     {
       "code": "A08",
@@ -160,7 +166,8 @@
       "spell_id": 900019,
       "name_ru": "Сосредоточение",
       "design": "Возвращает часть энергии по перезарядке, не выше максимума. Помогает заранее подготовить активный отрезок боя.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "initial_combat"
     },
     {
       "code": "B02",
