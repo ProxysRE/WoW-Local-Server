@@ -89,28 +89,32 @@
       "spell_id": 900008,
       "name_ru": "Сбивающий взмах",
       "design": "Прерывание текущего заклинания в ближнем бою с кратким запретом этой школы. Без оглушения.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "utility"
     },
     {
       "code": "C02",
       "spell_id": 900009,
       "name_ru": "Подсечка",
       "design": "Краткое замедление одной цели; не кровотечение и не отдельный источник значимого периодического урона.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "utility"
     },
     {
       "code": "C03",
       "spell_id": 900010,
       "name_ru": "Сбить хват",
       "design": "Обезоруживание одной подходящей цели. Не обходит иммунитеты боссов.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "utility"
     },
     {
       "code": "C04",
       "spell_id": 900011,
       "name_ru": "Отвлекающий выпад",
       "design": "Обычная одиночная провокация для возврата врага. Точные правила угрозы и иммунитетов проверить по ядру; не смешивать с временным отвлечением образами.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "utility"
     },
     {
       "code": "C05",
@@ -124,28 +128,32 @@
       "spell_id": 900013,
       "name_ru": "Остановить преследование",
       "design": "Короткое обездвиживание одной цели физическим приёмом; урон прерывает удержание. Инструмент разрыва дистанции, а не ещё одно оглушение.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "utility"
     },
     {
       "code": "D01",
       "spell_id": 900014,
       "name_ru": "Скользящий шаг",
       "design": "На короткое время заметно повышает уклонение. Активная защита от подходящих физических атак; не даёт иммунитета.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "utility"
     },
     {
       "code": "D02",
       "spell_id": 900015,
       "name_ru": "Железная дуга",
       "design": "Очень короткое увеличение парирования с собственной перезарядкой. Предназначено для предвидимого удара; величину и отличие от D01 проверить на тестах. Если две кнопки окажутся избыточными — объединить.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "utility"
     },
     {
       "code": "D03",
       "spell_id": 900016,
       "name_ru": "Собраться духом",
       "design": "Снимает страх и кратко защищает от повторного страха. Не универсальный выход из любого контроля.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "utility"
     },
     {
       "code": "D04",
@@ -159,7 +167,8 @@
       "spell_id": 900018,
       "name_ru": "Упорство",
       "design": "Аварийное временное увеличение максимального и текущего здоровья по согласованному правилу возврата после окончания. Не постоянное самолечение. Механика окончания не должна сама убивать персонажа.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "utility"
     },
     {
       "code": "B01",
@@ -188,7 +197,8 @@
       "spell_id": 900022,
       "name_ru": "Сбор сил",
       "design": "Поддерживаемое восстановление здоровья только вне боя; движение и полученный урон прекращают применение. Удобство соло-прокачки, не боевой хилер.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "utility"
     },
     {
       "code": "M01",
@@ -202,7 +212,8 @@
       "spell_id": 900024,
       "name_ru": "Стремительность ветра",
       "design": "Утверждённые ускорение и невидимость, активация только вне боя; атака прекращает эффект. Это не сброс боя.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "utility"
     },
     {
       "code": "M03",
@@ -216,7 +227,8 @@
       "spell_id": 900026,
       "name_ru": "Отвести внимание",
       "design": "Снижает собственную накопленную угрозу по перезарядке. Не невидимость и не мгновенный выход из боя. Снижает угрозу самого игрока, включая уже начисленную за урон его ДД-копий.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "utility"
     }
   ],
   "talent_trees": [

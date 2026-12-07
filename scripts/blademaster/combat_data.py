@@ -1,4 +1,4 @@
-"""Initial implemented attack data, isolated from the unfinished class catalogue.
+"""Implemented combat/utility data, isolated from the unfinished class catalogue.
 
 Generates matching C++ constants/SQL bindings and extends only the new class DBC
 records. The ordinary DEV0.2 builder does not enable this internal iteration.
@@ -10,6 +10,8 @@ from pathlib import Path
 import struct
 
 from dbc import DBC, DBCError
+from utility_data import UTILITY_NAMES, UTILITY_APPEARANCES
+from utility_data import bindings as utility_bindings, describe as describe_utility, populate as populate_utility
 
 ROOT = Path(__file__).resolve().parents[2]
 FEATURE = ROOT / "features/blademaster"
@@ -20,9 +22,11 @@ NAMES = {"A01": ("Precise Cut", "SPELL_PRECISE_CUT"),
          "A06": ("Piercing Blade", "SPELL_PIERCING_BLADE"),
          "A07": ("Thrown Blade", "SPELL_THROWN_BLADE"),
          "B01": ("Focus", "SPELL_FOCUS")}
+NAMES.update(UTILITY_NAMES)
 WEAPON_MASK = (1 << 1) | (1 << 6) | (1 << 8)
 APPEARANCE_DONORS = {"A01": 1752, "A02": 7386, "A03": 1464, "A04": 845,
                      "A06": 46968, "A07": 57755, "B01": 13750}
+APPEARANCE_DONORS.update(UTILITY_APPEARANCES)
 
 
 def load_data():
@@ -41,6 +45,16 @@ def load_data():
             raise DBCError("Weapon coefficient outside the initial tuning budget")
         if "restore_energy" in data and not 1 <= data["restore_energy"] <= 100:
             raise DBCError("Energy restoration outside the resource budget")
+        if "duration_ms" in data and not 0 < data["duration_ms"] <= 30000:
+            raise DBCError("Utility duration outside the initial budget")
+        for field in ("slow_percent", "dodge_percent", "parry_percent", "health_percent",
+                      "heal_percent_per_tick", "speed_percent"):
+            if field in data and not 0 < data[field] <= 100:
+                raise DBCError("Invalid utility percentage: " + field)
+        if "tick_ms" in data and not 0 < data["tick_ms"] <= data["duration_ms"]:
+            raise DBCError("Invalid recovery tick interval")
+    if not 0 < tuning["abilities"]["U01"]["threat_reduction_percent"] < 100:
+        raise DBCError("Threat reduction must preserve some accumulated threat")
     area = tuning["area"]
     if not (1 <= area["max_targets"] <= 10 and 0 < area["max_vertical_delta"] <= 5
             and 0 < area["line_half_width"] <= 3):
@@ -63,9 +77,12 @@ def generated_sources() -> dict[Path, str]:
         + f"inline constexpr std::uint32_t MAX_AREA_TARGETS = {tuning['area']['max_targets']};\n"
         + f"inline constexpr float MAX_VERTICAL_DELTA = {tuning['area']['max_vertical_delta']}f;\n"
         + f"inline constexpr float LINE_HALF_WIDTH = {tuning['area']['line_half_width']}f;\n"
+        + f"inline constexpr std::int32_t THREAT_REDUCTION_PERCENT = {tuning['abilities']['U01']['threat_reduction_percent']};\n"
         + "}\n\n#endif\n"
     )
-    bindings = [(abilities[c]["spell_id"], f"spell_blademaster_{'focus' if c == 'B01' else 'attack'}") for c in NAMES]
+    bindings = [(abilities[c]["spell_id"], f"spell_blademaster_{'focus' if c == 'B01' else 'attack'}")
+                for c in NAMES if c not in UTILITY_NAMES]
+    bindings += utility_bindings(abilities)
     bindings += [(abilities["A04"]["spell_id"], "spell_blademaster_cone"),
                  (abilities["A06"]["spell_id"], "spell_blademaster_line")]
     deletes = [f"DELETE FROM `spell_script_names` WHERE `spell_id` = {entry} AND `ScriptName` = '{name}';"
@@ -98,6 +115,8 @@ def append_combat(tables: dict[str, DBC], source: Path) -> dict:
             raise DBCError("Area radius reference differs")
     if refs["spellrange"].by_id(34)[1:6] != [0, 0, float_bits(25.0), float_bits(25.0), 0]:
         raise DBCError("Thrown blade range must be 0-25 yards with no ranged-slot requirement")
+    if refs["spellrange"].by_id(4)[1:6] != [0, 0, float_bits(30.0), float_bits(30.0), 0]:
+        raise DBCError("Taunt range must remain 0-30 yards")
     spells = tables["spell"]
     donor = spells.by_id(1752)
 
@@ -112,7 +131,9 @@ def append_combat(tables: dict[str, DBC], source: Path) -> dict:
 
     for code, data in tuning["abilities"].items():
         entry = abilities[code]["spell_id"]
-        if code == "B01":
+        if code in UTILITY_NAMES:
+            description = describe_utility(code, data)
+        elif code == "B01":
             description = f"Восстанавливает {data['restore_energy']} ед. энергии, не превышая максимум."
         else:
             description = f"Наносит {data['weapon_percent']}% нормализованного урона двуручным оружием."
@@ -131,7 +152,9 @@ def append_combat(tables: dict[str, DBC], source: Path) -> dict:
         row[131:135] = appearance[131:135]  # visual/icon only, never donor effects or attributes
         row[4], row[29] = 0x10, data["cooldown_ms"]  # ability, ordinary cooldown
         row[38], row[39], row[42], row[46] = data["level"], data["level"], data["energy"], data["range_id"]
-        if code == "B01":
+        if code in UTILITY_NAMES:
+            populate_utility(row, code, data, refs, WEAPON_MASK, tuning["global_cooldown_ms"])
+        elif code == "B01":
             row[71], row[74], row[80], row[86], row[110] = 30, 1, data["restore_energy"] - 1, 1, 3
         else:
             row[4] |= 0x40000  # do not sheath weapons

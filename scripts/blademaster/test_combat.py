@@ -15,7 +15,7 @@ class BindingTests(unittest.TestCase):
         outputs = generated_sources()
         for path, content in outputs.items():
             self.assertEqual(path.read_text(encoding="utf-8"), content, str(path))
-        cpp = (FEATURE / "module/src/BlademasterSpells.cpp").read_text()
+        cpp = "\n".join(p.read_text() for p in (FEATURE / "module/src").glob("*.cpp"))
         registered = set(re.findall(r'RegisterSpellScriptWithArgs\([^,]+, "([^"]+)"', cpp))
         sql = next(content for path, content in outputs.items() if path.suffix == ".sql")
         bound = set(re.findall(r"\(\d+, '([^']+)'\)", sql))
@@ -48,7 +48,7 @@ class CombatDataTests(unittest.TestCase):
 
     def test_attacks_use_only_normalized_two_handed_damage_without_donor_mechanics(self):
         for code, data in self.tuning["abilities"].items():
-            if code == "B01":
+            if "weapon_percent" not in data:
                 continue
             row = self.spells.by_id(self.abilities[code]["spell_id"])
             with self.subTest(code=code):
@@ -102,6 +102,88 @@ class CombatDataTests(unittest.TestCase):
             self.assertEqual(len(links), 1)
             self.assertEqual(links[0][9], 0)
             self.assertEqual(links[0][3:5], [1, 512])
+
+    def row(self, code):
+        return self.spells.by_id(self.abilities[code]["spell_id"])
+
+    def test_control_uses_separate_native_mechanics_without_donor_damage_or_immunities(self):
+        interrupt, slow, disarm = (self.row(c) for c in ("C01", "C02", "C03"))
+        self.assertEqual(interrupt[71:74], [68, 0, 0])
+        self.assertEqual(interrupt[3], 26)
+        self.assertEqual(interrupt[40], 35)  # 4-second school lockout
+        self.assertEqual(slow[71:74], [6, 0, 0])
+        self.assertEqual(slow[95:98], [33, 0, 0])
+        self.assertEqual(slow[80], (-51) & 0xFFFFFFFF)
+        self.assertEqual(disarm[95:98], [67, 0, 0])  # no immunity/ranged disarm from the donor
+        self.assertEqual(disarm[3], 3)
+        for row in (interrupt, slow, disarm):
+            self.assertEqual(row[208:212], [0, 0, 0, 0])
+            self.assertEqual(row[12:16], [0, 0, 0, 0])
+            self.assertFalse(row[4] & 0x20000000)  # never pierce invulnerability
+            self.assertEqual(row[34:37], [0, 0, 0])
+
+    def test_taunt_and_root_preserve_native_immunity_and_diminishing_semantics(self):
+        taunt, root = self.row("C04"), self.row("C06")
+        self.assertEqual(taunt[71:74], [114, 6, 0])
+        self.assertEqual(taunt[95:98], [0, 11, 0])
+        self.assertEqual(taunt[86:88], [6, 6])
+        self.assertEqual(taunt[68], 0xFFFFFFFF)  # taunt usable without an equipped weapon
+        self.assertEqual(root[95:98], [26, 0, 0])
+        self.assertEqual(root[3], 7)
+        self.assertEqual(root[83], 7)
+        self.assertTrue(root[32] & 0x2)  # damage breaks, not merely timed/chance-based root
+
+    def test_dodge_and_parry_do_not_borrow_spell_deflection_or_immunity(self):
+        dodge, parry = self.row("D01"), self.row("D02")
+        self.assertEqual(dodge[95:98], [49, 0, 0])
+        self.assertEqual(parry[95:98], [47, 0, 0])
+        self.assertEqual(dodge[80], 29)
+        self.assertEqual(parry[80], 39)
+        self.assertEqual(parry[68:71], [2, WEAPON_MASK, 1 << 17])
+        self.assertEqual(parry[40], 27)
+
+    def test_courage_breaks_only_fear_and_does_not_grant_universal_control_escape(self):
+        courage = self.row("D03")
+        self.assertEqual(courage[71:74], [6, 0, 0])
+        self.assertEqual(courage[95:98], [77, 0, 0])
+        self.assertEqual(courage[110:113], [5, 0, 0])
+        self.assertTrue(courage[5] & 0x8000)  # purge existing matching mechanic
+        self.assertEqual(courage[9], 0x20000)  # fleeing allowed; stun/confusion not allowed
+
+    def test_reserve_uses_native_flat_health_return_instead_of_percentage_preservation(self):
+        reserve = self.row("D05")
+        self.assertEqual(reserve[95:98], [34, 0, 0])
+        self.assertEqual(reserve[80], 29)  # initial percent, converted once by the aura script
+        self.assertEqual(reserve[40], 8)
+        sql = (FEATURE / "sql/002_combat_scripts.sql").read_text()
+        self.assertIn(f"({reserve[0]}, 'aura_blademaster_reserve')", sql)
+        self.assertEqual(reserve[71:74], [6, 0, 0])  # no instant heal effect to re-trigger
+
+    def test_out_of_combat_tools_cannot_inherit_sanctuary_or_corpse_requirements(self):
+        recovery, wind = self.row("H01"), self.row("M02")
+        for row in (recovery, wind):
+            self.assertTrue(row[4] & 0x10000000)
+            self.assertEqual(row[17:19], [0, 0])  # no corpse/creature/focus requirement
+        self.assertTrue(recovery[5] & 0x40)
+        self.assertEqual(recovery[95:98], [20, 0, 0])
+        self.assertEqual(recovery[98], 1000)
+        self.assertTrue(recovery[33] & 0x8)  # movement interrupts
+        self.assertTrue(recovery[33] & 0x2)  # damage interrupts
+        self.assertEqual(wind[95:98], [18, 31, 0])
+        self.assertEqual(wind[71:74], [6, 6, 0])  # no sanctuary effect 79
+        self.assertFalse(wind[32] & 0x8)  # walking preserves windwalk
+        self.assertEqual(wind[32] & 0x3006, 0x3006)
+
+    def test_threat_drop_is_scripted_without_feign_death_or_permanent_threat_immunity(self):
+        threat = self.row("U01")
+        self.assertEqual(threat[71:74], [3, 0, 0])
+        self.assertEqual(threat[95:98], [0, 0, 0])
+        self.assertEqual(threat[86], 1)
+        self.assertEqual(threat[40], 0)
+        self.assertTrue(threat[5] & 0x400)  # helper itself cannot add threat or initiate combat
+        self.assertEqual(self.tuning["abilities"]["U01"]["threat_reduction_percent"], 30)
+        sql = (FEATURE / "sql/002_combat_scripts.sql").read_text()
+        self.assertIn(f"({threat[0]}, 'spell_blademaster_threat_drop')", sql)
 
 
 if __name__ == "__main__":

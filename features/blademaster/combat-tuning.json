@@ -2,15 +2,201 @@
   "format": "blademaster.combat-tuning/1",
   "status": "initial_unbalanced_internal_iteration",
   "global_cooldown_ms": 1000,
-  "exposure": { "spell_id": 903000, "duration_ms": 8000, "cross_strike_bonus_percent": 35 },
-  "area": { "max_targets": 5, "max_vertical_delta": 3.0, "line_half_width": 1.0 },
+  "exposure": {
+    "spell_id": 903000,
+    "duration_ms": 8000,
+    "cross_strike_bonus_percent": 35
+  },
+  "area": {
+    "max_targets": 5,
+    "max_vertical_delta": 3.0,
+    "line_half_width": 1.0
+  },
   "abilities": {
-    "A01": { "level": 1, "energy": 40, "cooldown_ms": 0, "weapon_percent": 110, "target": "enemy", "range_id": 2 },
-    "A02": { "level": 4, "energy": 30, "cooldown_ms": 6000, "weapon_percent": 80, "target": "enemy", "range_id": 2 },
-    "A03": { "level": 8, "energy": 40, "cooldown_ms": 8000, "weapon_percent": 140, "target": "enemy", "range_id": 2 },
-    "A04": { "level": 12, "energy": 45, "cooldown_ms": 4000, "weapon_percent": 70, "target": "cone", "range_id": 1, "radius_id": 8 },
-    "A06": { "level": 24, "energy": 35, "cooldown_ms": 10000, "weapon_percent": 90, "target": "line", "range_id": 1, "radius_id": 32 },
-    "A07": { "level": 6, "energy": 15, "cooldown_ms": 10000, "weapon_percent": 50, "target": "enemy", "range_id": 34 },
-    "B01": { "level": 10, "energy": 0, "cooldown_ms": 60000, "restore_energy": 40, "target": "self", "range_id": 1 }
+    "A01": {
+      "level": 1,
+      "energy": 40,
+      "cooldown_ms": 0,
+      "weapon_percent": 110,
+      "target": "enemy",
+      "range_id": 2
+    },
+    "A02": {
+      "level": 4,
+      "energy": 30,
+      "cooldown_ms": 6000,
+      "weapon_percent": 80,
+      "target": "enemy",
+      "range_id": 2
+    },
+    "A03": {
+      "level": 8,
+      "energy": 40,
+      "cooldown_ms": 8000,
+      "weapon_percent": 140,
+      "target": "enemy",
+      "range_id": 2
+    },
+    "A04": {
+      "level": 12,
+      "energy": 45,
+      "cooldown_ms": 4000,
+      "weapon_percent": 70,
+      "target": "cone",
+      "range_id": 1,
+      "radius_id": 8
+    },
+    "A06": {
+      "level": 24,
+      "energy": 35,
+      "cooldown_ms": 10000,
+      "weapon_percent": 90,
+      "target": "line",
+      "range_id": 1,
+      "radius_id": 32
+    },
+    "A07": {
+      "level": 6,
+      "energy": 15,
+      "cooldown_ms": 10000,
+      "weapon_percent": 50,
+      "target": "enemy",
+      "range_id": 34
+    },
+    "B01": {
+      "level": 10,
+      "energy": 0,
+      "cooldown_ms": 60000,
+      "restore_energy": 40,
+      "target": "self",
+      "range_id": 1
+    },
+    "C01": {
+      "level": 16,
+      "energy": 15,
+      "cooldown_ms": 10000,
+      "target": "enemy",
+      "range_id": 2,
+      "kind": "interrupt",
+      "duration_ms": 4000,
+      "duration_id": 35
+    },
+    "C02": {
+      "level": 8,
+      "energy": 10,
+      "cooldown_ms": 0,
+      "target": "enemy",
+      "range_id": 2,
+      "kind": "snare",
+      "duration_ms": 8000,
+      "duration_id": 31,
+      "slow_percent": 50
+    },
+    "C03": {
+      "level": 22,
+      "energy": 20,
+      "cooldown_ms": 60000,
+      "target": "enemy",
+      "range_id": 2,
+      "kind": "disarm",
+      "duration_ms": 6000,
+      "duration_id": 32
+    },
+    "C04": {
+      "level": 10,
+      "energy": 0,
+      "cooldown_ms": 8000,
+      "target": "enemy",
+      "range_id": 4,
+      "kind": "taunt",
+      "duration_ms": 3000,
+      "duration_id": 27
+    },
+    "C06": {
+      "level": 28,
+      "energy": 20,
+      "cooldown_ms": 30000,
+      "target": "enemy",
+      "range_id": 2,
+      "kind": "root",
+      "duration_ms": 4000,
+      "duration_id": 35
+    },
+    "D01": {
+      "level": 14,
+      "energy": 10,
+      "cooldown_ms": 90000,
+      "target": "self",
+      "range_id": 1,
+      "kind": "dodge",
+      "duration_ms": 8000,
+      "duration_id": 31,
+      "dodge_percent": 30
+    },
+    "D02": {
+      "level": 18,
+      "energy": 15,
+      "cooldown_ms": 45000,
+      "target": "self",
+      "range_id": 1,
+      "kind": "parry",
+      "duration_ms": 3000,
+      "duration_id": 27,
+      "parry_percent": 40
+    },
+    "D03": {
+      "level": 26,
+      "energy": 0,
+      "cooldown_ms": 90000,
+      "target": "self",
+      "range_id": 1,
+      "kind": "fear_break",
+      "duration_ms": 5000,
+      "duration_id": 28
+    },
+    "D05": {
+      "level": 34,
+      "energy": 0,
+      "cooldown_ms": 180000,
+      "target": "self",
+      "range_id": 1,
+      "kind": "health_reserve",
+      "duration_ms": 15000,
+      "duration_id": 8,
+      "health_percent": 30
+    },
+    "H01": {
+      "level": 6,
+      "energy": 0,
+      "cooldown_ms": 0,
+      "target": "self",
+      "range_id": 1,
+      "kind": "recovery",
+      "duration_ms": 8000,
+      "duration_id": 31,
+      "tick_ms": 1000,
+      "heal_percent_per_tick": 5
+    },
+    "M02": {
+      "level": 20,
+      "energy": 20,
+      "cooldown_ms": 60000,
+      "target": "self",
+      "range_id": 1,
+      "kind": "windwalk",
+      "duration_ms": 15000,
+      "duration_id": 8,
+      "speed_percent": 50,
+      "invisibility_strength": 200
+    },
+    "U01": {
+      "level": 24,
+      "energy": 10,
+      "cooldown_ms": 90000,
+      "target": "self",
+      "range_id": 1,
+      "kind": "threat_drop",
+      "threat_reduction_percent": 30
+    }
   }
 }

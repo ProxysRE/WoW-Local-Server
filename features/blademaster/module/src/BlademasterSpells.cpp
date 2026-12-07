@@ -15,6 +15,8 @@
 
 namespace Blademaster
 {
+void RegisterUtilityScripts();
+
 class spell_blademaster_attack : public SpellScript
 {
     PrepareSpellScript(spell_blademaster_attack);
@@ -167,6 +169,7 @@ class spell_blademaster_focus : public SpellScript
 
 void Addmod_blademasterScripts()
 {
+    Blademaster::RegisterUtilityScripts();
     RegisterSpellScriptWithArgs(Blademaster::spell_blademaster_attack, "spell_blademaster_attack");
     RegisterSpellScriptWithArgs(Blademaster::spell_blademaster_focus, "spell_blademaster_focus");
     RegisterSpellScriptWithArgs(Blademaster::spell_blademaster_area, "spell_blademaster_cone",
