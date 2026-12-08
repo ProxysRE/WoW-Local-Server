@@ -1,0 +1,122 @@
+name: Blademaster Windows build
+
+on:
+  push:
+    branches: [feature/blademaster]
+    paths:
+      - .github/workflows/blademaster-build.yml
+      - features/blademaster/module/**
+      - patches/blademaster-core.patch
+      - sources.lock.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blademaster-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    env:
+      BOOST_ROOT: C:\local\boost_1_87_0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check generated class contracts
+        run: python scripts/blademaster/combat_data.py
+      - name: Fetch pinned core and existing modules
+        run: python scripts/prepare-sources.py
+      - name: Apply class patch and stage full module
+        shell: pwsh
+        run: |
+          python scripts/blademaster/apply_core.py --core core
+          if ($LASTEXITCODE -ne 0) { throw 'Class patch failed' }
+          if (Test-Path core/modules/mod-blademaster) { throw 'Unexpected existing class module' }
+          Copy-Item features/blademaster/module core/modules/mod-blademaster -Recurse
+      - name: Cache build dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            C:\local\boost_1_87_0
+            C:\tools\mysql\current
+          key: wow-win2022-boost187-mysql849-v1
+      - name: Install build dependencies
+        shell: pwsh
+        run: ./scripts/install-dependencies.ps1
+      - name: Configure full server with class
+        shell: pwsh
+        run: |
+          cmake -S core -B build -G "Visual Studio 17 2022" -A x64 `
+            "-DCMAKE_INSTALL_PREFIX=$env:GITHUB_WORKSPACE/out" `
+            "-DMYSQL_INCLUDE_DIR=C:/tools/mysql/current/include" `
+            "-DMYSQL_LIBRARY=C:/tools/mysql/current/lib/mysqlclient.lib" `
+            "-DOPENSSL_ROOT_DIR=$env:OPENSSL_ROOT_DIR" `
+            -DAPPS_BUILD=all -DTOOLS_BUILD=all -DSCRIPTS=static -DMODULES=static `
+            -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release 2>&1 | Tee-Object configure.log
+          if ($LASTEXITCODE -ne 0) { throw 'CMake configuration failed' }
+      - name: Compile modules including Blademaster
+        shell: pwsh
+        run: |
+          cmake --build build --target modules --config Release --parallel 4 2>&1 | Tee-Object module-build.log
+          if ($LASTEXITCODE -ne 0) { throw 'Module compilation failed' }
+      - name: Compile and install server into staging
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel 4 2>&1 | Tee-Object server-build.log
+          if ($LASTEXITCODE -ne 0) { throw 'Server compilation failed' }
+          cmake --install build --config Release
+          if ($LASTEXITCODE -ne 0) { throw 'Staging install failed' }
+      - name: Package server binaries and class source
+        shell: pwsh
+        run: |
+          python scripts/package.py
+          if ($LASTEXITCODE -ne 0) { throw 'Server packaging failed' }
+          New-Item dist/Blademaster -ItemType Directory -Force | Out-Null
+          Copy-Item features/blademaster dist/Blademaster/Feature -Recurse
+          Copy-Item patches/blademaster-core.patch dist/Blademaster/
+          @{
+            source_commit = '${{ github.sha }}'
+            cpp_compiled = $true
+            runtime_verified = $false
+            private_client_data_included = $false
+            requires_matching_dbc_ui_addon_and_sql = $true
+          } | ConvertTo-Json | Set-Content dist/Blademaster/BUILD_STATUS.json -Encoding utf8
+      - name: Verify executable versions without starting realm
+        shell: pwsh
+        run: |
+          Push-Location dist/Server
+          ./authserver.exe --version
+          if ($LASTEXITCODE -ne 0) { throw 'authserver version check failed' }
+          ./worldserver.exe --version
+          if ($LASTEXITCODE -ne 0) { throw 'worldserver version check failed' }
+          Pop-Location
+      - name: Upload compiled server and class source
+        uses: actions/upload-artifact@v4
+        with:
+          name: Blademaster-Server-Windows-x64-${{ github.run_number }}
+          path: |
+            dist/Server/
+            dist/Source/
+            dist/Blademaster/
+            dist/sources.lock.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Blademaster-build-logs-${{ github.run_number }}
+          path: |
+            configure.log
+            module-build.log
+            server-build.log
+            build/CMakeCache.txt
+            build/CMakeFiles/CMakeConfigureLog.yaml
+          if-no-files-found: ignore
+          retention-days: 30
