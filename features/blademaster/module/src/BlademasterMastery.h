@@ -11,5 +11,6 @@ int MasteryDamageBonus(Player* player, unsigned int spell);
 int MasteryAutoBonus(Player* player);
 int MasteryCrossBonus(Player* player);
 unsigned int MasteryArcTargetBonus(Player* player);
+void MasteryAfterCast(Player* player, unsigned int spell);
 }
 #endif

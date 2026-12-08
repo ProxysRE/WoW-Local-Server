@@ -6,6 +6,7 @@
 namespace Blademaster
 {
 inline constexpr std::array<std::uint32_t, 5> MASTER_GRIP = { 900100, 900101, 900102, 900103, 900104 };
+inline constexpr std::array<std::uint32_t, 3> NO_WASTED_MOTION = { 900105, 900106, 900107 };
 inline constexpr std::array<std::uint32_t, 2> KEEN_EYE = { 900110, 900111 };
 inline constexpr std::array<std::uint32_t, 3> ENERGY_RESPONSE = { 900115, 900116, 900117 };
 inline constexpr std::array<std::uint32_t, 2> MEASURED_LUNGE = { 900120, 900121 };
@@ -14,12 +15,18 @@ inline constexpr std::array<std::uint32_t, 1> MOMENT_OF_WEAKNESS = { 900130 };
 inline constexpr std::array<std::uint32_t, 3> STEADY_BREATH = { 900135, 900136, 900137 };
 inline constexpr std::array<std::uint32_t, 3> PRECISE_WORK = { 900140, 900141, 900142 };
 inline constexpr std::array<std::uint32_t, 3> STEADY_PRESSURE = { 900145, 900146, 900147 };
+inline constexpr std::array<std::uint32_t, 2> PRESERVE_TEMPO = { 900150, 900151 };
+inline constexpr std::array<std::uint32_t, 3> DELIBERATION = { 900155, 900156, 900157 };
 inline constexpr std::array<std::uint32_t, 1> FAN_OF_CUTS = { 900160 };
+inline constexpr std::array<std::uint32_t, 3> SOUND_CALCULATION = { 900165, 900166, 900167 };
 inline constexpr std::array<std::uint32_t, 2> EXPLOIT_OPENING = { 900170, 900171 };
+inline constexpr std::array<std::uint32_t, 3> AIMED_SWING = { 900175, 900176, 900177 };
 inline constexpr std::array<std::uint32_t, 2> LONG_ARC = { 900180, 900181 };
+inline constexpr std::array<std::uint32_t, 3> CONFIDENT_STEP = { 900185, 900186, 900187 };
 inline constexpr std::array<std::uint32_t, 1> CONTINUOUS_RHYTHM = { 900190 };
 inline constexpr std::array<std::uint32_t, 3> REPEAT_PRECISION = { 900195, 900196, 900197 };
 inline constexpr std::array<std::uint32_t, 2> RELIABLE_BLADE = { 900205, 900206 };
+inline constexpr std::array<std::uint32_t, 3> CRITICAL_STRIKE_MASTER = { 900210, 900211, 900212 };
 inline constexpr std::array<std::uint32_t, 2> ONE_DESIGN = { 900220, 900221 };
 inline constexpr std::array<std::uint32_t, 3> CLEAN_TECHNIQUE = { 900225, 900226, 900227 };
 inline constexpr std::array<std::uint32_t, 1> PERFECT_CUT = { 900230 };
@@ -29,6 +36,8 @@ inline constexpr std::uint32_t SPELL_CRITICAL_ENERGY = 903007;
 inline constexpr std::uint32_t CRITICAL_WINDOW_MS = 5000;
 inline constexpr std::uint32_t RHYTHM_DURATION_MS = 30000;
 inline constexpr std::uint32_t RHYTHM_EXTENSION_STEP_MS = 500;
+inline constexpr std::uint32_t SPELL_TEMPO_DISCOUNT = 903008;
+inline constexpr std::uint32_t SPELL_LEAP_DISCOUNT = 903009;
 inline constexpr std::uint32_t PERFECT_EXPOSURE_BONUS_PERCENT = 25;
 }
 #endif

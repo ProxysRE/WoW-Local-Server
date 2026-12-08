@@ -266,8 +266,23 @@ index 32c8c425a..bcbbbdfec 100644
              {
                  LOG_ERROR("sql.sql", "Table `mail_server_template_conditions` has conditionType 'Class' with invalid conditionValue ({}) for templateID {}, skipped.", conditionValue, templateID);
                  continue;
+diff --git a/src/server/game/Spells/SpellMgr.cpp b/src/server/game/Spells/SpellMgr.cpp
+index 30eb06314..2b15a9790 100644
+--- a/src/server/game/Spells/SpellMgr.cpp
++++ b/src/server/game/Spells/SpellMgr.cpp
+@@ -2127,7 +2127,9 @@ void SpellMgr::LoadSpellProcs()
+             // validate data
+             if (procEntry.SchoolMask & ~SPELL_SCHOOL_MASK_ALL)
+                 LOG_ERROR("sql.sql", "`spell_proc` table entry for SpellId {} has wrong `SchoolMask` set: {}", spellId, procEntry.SchoolMask);
+-            if (procEntry.SpellFamilyName && (procEntry.SpellFamilyName < 3 || procEntry.SpellFamilyName > 17 || procEntry.SpellFamilyName == 14 || procEntry.SpellFamilyName == 16))
++            if (procEntry.SpellFamilyName && procEntry.SpellFamilyName != SPELLFAMILY_BLADEMASTER
++                && (procEntry.SpellFamilyName < 3 || procEntry.SpellFamilyName > 17
++                    || procEntry.SpellFamilyName == 14 || procEntry.SpellFamilyName == 16))
+                 LOG_ERROR("sql.sql", "`spell_proc` table entry for SpellId {} has wrong `SpellFamilyName` set: {}", spellId, procEntry.SpellFamilyName);
+             if (procEntry.Chance < 0)
+             {
 diff --git a/src/server/shared/SharedDefines.h b/src/server/shared/SharedDefines.h
-index 502a8a743..46d5f0fc0 100644
+index 502a8a743..c5cca8d08 100644
 --- a/src/server/shared/SharedDefines.h
 +++ b/src/server/shared/SharedDefines.h
 @@ -132,7 +132,7 @@ enum Classes
@@ -289,3 +304,13 @@ index 502a8a743..46d5f0fc0 100644
  // valid classes for creature_template.unit_class
  #define CLASSMASK_ALL_CREATURES ((1<<(CLASS_WARRIOR-1)) | (1<<(CLASS_PALADIN-1)) | (1<<(CLASS_ROGUE-1)) | (1<<(CLASS_MAGE-1)))
  
+@@ -3798,7 +3801,8 @@ enum SpellFamilyNames
+     // 14 - unused
+     SPELLFAMILY_DEATHKNIGHT = 15,
+     // 16 - unused
+-    SPELLFAMILY_PET         = 17
++    SPELLFAMILY_PET         = 17,
++    SPELLFAMILY_BLADEMASTER = 18
+ };
+ 
+ enum TradeStatus

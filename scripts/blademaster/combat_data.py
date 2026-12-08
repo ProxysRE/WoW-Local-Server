@@ -14,6 +14,7 @@ from utility_data import UTILITY_NAMES, UTILITY_APPEARANCES
 from utility_data import bindings as utility_bindings, describe as describe_utility, populate as populate_utility
 import advanced_data
 import mastery_data
+import spell_families
 
 ROOT = Path(__file__).resolve().parents[2]
 FEATURE = ROOT / "features/blademaster"
@@ -265,6 +266,7 @@ def append_combat(tables: dict[str, DBC], source: Path) -> dict:
     spells.localized(exposure, 187, "Open to the caster's Cross Strike.",
                      "Уязвимость к Перекрёстному удару применившего эффект Мастера клинка.")
     spells.append(exposure)
+    spell_families.apply(tables, source, abilities, mastery_data.load()[0])
 
     lines = tables["skilllineability"]
     next_id = lines.next_id()

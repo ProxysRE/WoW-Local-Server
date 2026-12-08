@@ -10,6 +10,7 @@ from build_dbc import build, REQUIRED, GT_BASE, GT_LEVEL
 from combat_data import FEATURE, generated_sources, load_data, WEAPON_MASK
 from dbc import DBC
 import mastery_data
+from spell_families import FAMILY, BITS, mask
 
 
 class BindingTests(unittest.TestCase):
@@ -62,7 +63,7 @@ class CombatDataTests(unittest.TestCase):
                 self.assertEqual(row[205:207], [133, 1000])
                 self.assertEqual(row[12:16], [0] * 4)
                 self.assertEqual(row[119:131], [0] * 12)
-                self.assertEqual(row[208:212], [0] * 4)
+                self.assertEqual(row[208:212], [FAMILY, BITS[code], 0, 0])
                 self.assertEqual(row[213], 2)
                 self.assertEqual(row[225:227], [1, 0])
                 self.assertEqual(row[50:68], [0] * 18)  # totems/reagents/ammunition not borrowed
@@ -119,7 +120,7 @@ class CombatDataTests(unittest.TestCase):
         self.assertEqual(disarm[95:98], [67, 0, 0])  # no immunity/ranged disarm from the donor
         self.assertEqual(disarm[3], 3)
         for row in (interrupt, slow, disarm):
-            self.assertEqual(row[208:212], [0, 0, 0, 0])
+            self.assertEqual(row[208:212], [FAMILY, 0, 0, 0])
             self.assertEqual(row[12:16], [0, 0, 0, 0])
             self.assertFalse(row[4] & 0x20000000)  # never pierce invulnerability
             self.assertEqual(row[34:37], [0, 0, 0])
@@ -268,7 +269,7 @@ class CombatDataTests(unittest.TestCase):
                 self.assertEqual(row[3], 0)  # no stun mechanic
                 self.assertEqual(row[12:16], [0, 0, 0, 0])
                 self.assertEqual(row[205:207], [133, 1000])
-                self.assertEqual(row[208:212], [0, 0, 0, 0])
+                self.assertEqual(row[208:212], [FAMILY, 0, 0, 0])
                 self.assertFalse(row[4] & 0x20000000)  # no immunity bypass
 
     def test_leap_damage_is_separate_free_normalized_impact_without_its_own_jump(self):
@@ -306,7 +307,7 @@ class CombatDataTests(unittest.TestCase):
                 prior = nodes[data["requires"]]
                 self.assertEqual([row[13], row[16]], [prior["talent_id"], prior["ranks"] - 1])
             for entry in node["rank_spell_ids"]:
-                self.assertEqual(self.spells.by_id(entry)[208:212], [0, 0, 0, 0])
+                self.assertEqual(self.spells.by_id(entry)[208:212], [FAMILY, BITS.get(key, 0), 0, 0])
 
     def test_critical_choices_share_one_native_five_second_aura_requirement(self):
         nodes, tuning = mastery_data.load()
@@ -369,7 +370,7 @@ class CombatDataTests(unittest.TestCase):
         self.assertEqual(row[20:24], [0, 0, 0, 0])  # no target-low-health aura state
         self.assertEqual(row[29], 12000)
         self.assertEqual(row[42], 45)
-        self.assertEqual(row[208:212], [0, 0, 0, 0])
+        self.assertEqual(row[208:212], [FAMILY, BITS["T1_27"], 0, 0])
         self.assertEqual(tuning["perfect_exposure_bonus_percent"], 25)
 
     def test_scripted_personal_damage_talents_do_not_create_independent_proc_auras(self):
@@ -390,9 +391,69 @@ class CombatDataTests(unittest.TestCase):
         talents = DBC.read(self.output / "DBFilesClient/talent.dbc")
         ids = {talents.words(r)[0] for r in talents.records}
         pending = [node for node in catalog["talent_trees"][0]["nodes"] if node["implementation"] == "pending"]
-        self.assertEqual(len(pending), 9)
+        self.assertEqual({n["key"] for n in pending}, {"T1_21", "T1_24"})
         for node in pending:
             self.assertNotIn(node["talent_id"], ids)
+
+    def test_native_modifiers_have_an_isolated_family_and_matching_client_class_set(self):
+        classes = DBC.read(self.output / "DBFilesClient/chrclasses.dbc")
+        self.assertEqual(classes.by_id(10)[56], FAMILY)
+        original = DBC.read(self.source / "chrclasses.dbc")
+        self.assertEqual(classes.by_id(10)[3], original.by_id(4)[3])
+        self.assertEqual(FAMILY, 18)
+        self.assertEqual(len(set(BITS.values())), len(BITS))
+        for value in BITS.values():
+            self.assertEqual(value.bit_count(), 1)
+        # Delayed hits and mirror helpers must not consume the owner's charges.
+        for entry in (903001, 903002, 903003, 903004, 903005):
+            self.assertEqual(self.spells.by_id(entry)[208:212], [FAMILY, 0, 0, 0])
+
+    def test_cost_cooldown_and_crit_mods_use_exact_native_operations_and_masks(self):
+        nodes, tuning = mastery_data.load()
+        expected = {"T1_02": (107, 14, -6, ["A01"]), "T1_12": (107, 11, -1500, ["A03"]),
+                    "T1_14": (107, 14, -6, ["T1_07", "T1_13"]),
+                    "T1_16": (108, 15, 30, ["T1_07", "T1_13"]),
+                    "T1_23": (107, 7, 3, ["A01", "A03", "T1_07", "T1_13", "T1_27"])}
+        for key, (aura, operation, value, affected) in expected.items():
+            row = self.spells.by_id(nodes[key]["rank_spell_ids"][-1])
+            self.assertEqual(row[95], aura)
+            self.assertEqual(row[110], operation)
+            self.assertEqual(row[80], (value - 1) & 0xFFFFFFFF)
+            self.assertEqual(row[122:125], [mask(affected), 0, 0])
+            self.assertEqual(row[208], FAMILY)
+            self.assertEqual(row[34:37], [0, 0, 0])
+            self.assertTrue(row[4] & 0x40)
+
+    def test_discount_helpers_are_single_charged_native_cost_mods_not_energy_refunds(self):
+        _, tuning = mastery_data.load()
+        for key, affected in (("tempo_discount_spell_id", ["A01"]),
+                              ("leap_discount_spell_id", ["A01", "A02", "A03", "T1_07", "T1_27"])):
+            row = self.spells.by_id(tuning[key])
+            self.assertEqual(row[71:74], [6, 0, 0])
+            self.assertEqual(row[95:98], [107, 0, 0])
+            self.assertEqual(row[110], 14)
+            self.assertEqual(row[36], 1)
+            self.assertEqual(row[37], 0)
+            self.assertEqual(row[40], 28)
+            self.assertEqual(row[34:36], [0, 0])
+            self.assertEqual(row[122:125], [mask(affected), 0, 0])
+            self.assertEqual(row[208:212], [FAMILY, 0, 0, 0])
+            self.assertFalse(row[4] & (0x40 | 0x04000000))
+
+    def test_initial_discount_combinations_remain_paid_and_cross_strike_keeps_a_cooldown(self):
+        nodes, tuning = mastery_data.load()
+        precise = self.row("A01")[42]
+        basic = tuning["nodes"]["T1_02"]["values"][-1]
+        tempo = tuning["nodes"]["T1_11"]["values"][-1]
+        leap = tuning["nodes"]["T1_18"]["values"][-1]
+        self.assertEqual(precise - basic - tempo - leap, 22)
+        self.assertEqual(self.row("A03")[29] - tuning["nodes"]["T1_12"]["values"][-1], 6500)
+        for code in ("T1_07", "T1_13"):
+            row = self.spells.by_id(nodes[code]["rank_spell_ids"][0])
+            remaining = row[42] - tuning["nodes"]["T1_14"]["values"][-1]
+            if code == "T1_07":
+                remaining -= leap
+            self.assertGreaterEqual(remaining, 18)
 
 
 if __name__ == "__main__":

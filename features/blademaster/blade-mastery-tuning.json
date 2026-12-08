@@ -21,6 +21,22 @@
       "weapon": true,
       "description": "Урон подходящим двуручным оружием повышен на {value}%."
     },
+    "T1_02": {
+      "name_en": "No Wasted Motion",
+      "symbol": "NO_WASTED_MOTION",
+      "aura": 107,
+      "misc": 14,
+      "sign": -1,
+      "affects": [
+        "A01"
+      ],
+      "values": [
+        2,
+        4,
+        6
+      ],
+      "description": "Стоимость Точного разреза снижена на {value} энергии."
+    },
     "T1_03": {
       "name_en": "Keen Eye",
       "symbol": "KEEN_EYE",
@@ -113,6 +129,32 @@
       "aura": 4,
       "description": "Урон ваших автоатак подходящим двуручником повышен на {value}%."
     },
+    "T1_11": {
+      "name_en": "Preserve Tempo",
+      "symbol": "PRESERVE_TEMPO",
+      "aura": 4,
+      "values": [
+        3,
+        6
+      ],
+      "description": "Другой подходящий атакующий приём делает следующий Точный разрез дешевле на {value} энергии в течение 5 сек. Повтор Точного разреза не обновляет эффект."
+    },
+    "T1_12": {
+      "name_en": "Deliberation",
+      "symbol": "DELIBERATION",
+      "aura": 107,
+      "misc": 11,
+      "sign": -1,
+      "affects": [
+        "A03"
+      ],
+      "values": [
+        500,
+        1000,
+        1500
+      ],
+      "description": "Перезарядка Перекрёстного удара сокращена на {value} мс. При полном ранге она составляет 6,5 сек."
+    },
     "T1_13": {
       "name_en": "Fan of Cuts",
       "symbol": "FAN_OF_CUTS",
@@ -127,6 +169,23 @@
       "requires": "T1_07",
       "description": "После личного крита наносит {value}% нормализованного урона оружия максимум пяти целям в секторе 90 градусов на 5 м. Делит окно с Мгновением слабости; собственные криты не открывают его заново."
     },
+    "T1_14": {
+      "name_en": "Sound Calculation",
+      "symbol": "SOUND_CALCULATION",
+      "aura": 107,
+      "misc": 14,
+      "sign": -1,
+      "affects": [
+        "T1_07",
+        "T1_13"
+      ],
+      "values": [
+        2,
+        4,
+        6
+      ],
+      "description": "Стоимость Мгновения слабости и Веера разрезов снижена на {value} энергии."
+    },
     "T1_15": {
       "name_en": "Exploit the Opening",
       "symbol": "EXPLOIT_OPENING",
@@ -137,6 +196,22 @@
       "aura": 4,
       "description": "Дополнительный бонус Перекрёстного удара при расходовании собственного Раскрытия повышен на {value} процентных пунктов."
     },
+    "T1_16": {
+      "name_en": "Aimed Swing",
+      "symbol": "AIMED_SWING",
+      "aura": 108,
+      "misc": 15,
+      "affects": [
+        "T1_07",
+        "T1_13"
+      ],
+      "values": [
+        10,
+        20,
+        30
+      ],
+      "description": "Дополнительная часть критического урона Мгновения слабости и Веера разрезов повышена на {value}%. Эти криты не открывают окно заново."
+    },
     "T1_17": {
       "name_en": "Long Arc",
       "symbol": "LONG_ARC",
@@ -146,6 +221,17 @@
       ],
       "aura": 4,
       "description": "Широкая дуга может поразить на {value} дополнительную цель. Возврат энергии остаётся один на применение."
+    },
+    "T1_18": {
+      "name_en": "Confident Step",
+      "symbol": "CONFIDENT_STEP",
+      "aura": 4,
+      "values": [
+        2,
+        4,
+        6
+      ],
+      "description": "После удара при приземлении Прыжка клинка следующий подходящий одиночный приём ближнего боя в течение 5 сек. дешевле на {value} энергии."
     },
     "T1_19": {
       "name_en": "Continuous Rhythm",
@@ -183,6 +269,25 @@
       "aura": 47,
       "description": "Вероятность парирования с подходящим двуручником повышена на {value} процентных пункта.",
       "weapon": true
+    },
+    "T1_23": {
+      "name_en": "Critical Strike Master",
+      "symbol": "CRITICAL_STRIKE_MASTER",
+      "aura": 107,
+      "misc": 7,
+      "affects": [
+        "A01",
+        "A03",
+        "T1_07",
+        "T1_13",
+        "T1_27"
+      ],
+      "values": [
+        1,
+        2,
+        3
+      ],
+      "description": "Вероятность критического удара Точного разреза, Перекрёстного удара, обоих приёмов после крита и Совершенного разреза повышена на {value} процентных пункта."
     },
     "T1_25": {
       "name_en": "One Design",
@@ -223,5 +328,7 @@
   },
   "rhythm_duration_ms": 30000,
   "rhythm_extension_step_ms": 500,
-  "perfect_exposure_bonus_percent": 25
+  "perfect_exposure_bonus_percent": 25,
+  "tempo_discount_spell_id": 903008,
+  "leap_discount_spell_id": 903009
 }

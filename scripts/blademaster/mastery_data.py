@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 from dbc import DBCError
+from spell_families import mask
 
 FEATURE = Path(__file__).resolve().parents[2] / "features/blademaster"
 
@@ -16,8 +17,9 @@ def load():
         raise DBCError("Invalid rhythm duration/extension budget")
     if not 0 <= tuning["perfect_exposure_bonus_percent"] <= 50:
         raise DBCError("Invalid Perfect Cut exposure budget")
-    limits = {"T1_10": 20, "T1_15": 25, "T1_17": 2, "T1_19": 15, "T1_20": 20,
-              "T1_22": 5, "T1_25": 10000, "T1_26": 10}
+    limits = {"T1_02": 6, "T1_10": 20, "T1_11": 6, "T1_12": 1500, "T1_14": 6,
+              "T1_15": 25, "T1_16": 30, "T1_17": 2, "T1_18": 6, "T1_19": 15, "T1_20": 20,
+              "T1_22": 5, "T1_23": 3, "T1_25": 10000, "T1_26": 10}
     for key, data in tuning["nodes"].items():
         if key not in nodes or len(data["values"]) != nodes[key]["ranks"]:
             raise DBCError("Invalid mastery rank count: " + key)
@@ -33,8 +35,14 @@ def load():
                 raise DBCError("Invalid talent cooldown: " + key)
             if data.get("mode") == "buff" and (data["duration_id"] != 9 or data["cooldown_ms"] < 40000):
                 raise DBCError("Rhythm must preserve its 30-second reference and bounded uptime")
-        elif data["aura"] not in (4, 47, 54, 79, 240, 268):
+        elif data["aura"] not in (4, 47, 54, 79, 107, 108, 240, 268):
             raise DBCError("Unimplemented mastery aura: " + key)
+        if data.get("aura") in (107, 108) and not data.get("affects"):
+            raise DBCError("Native modifiers require an explicit nonempty mask: " + key)
+        if "affects" in data:
+            if data["aura"] not in (107, 108) or data.get("sign", 1) not in (-1, 1):
+                raise DBCError("Invalid native modifier: " + key)
+            mask(data["affects"])
     return nodes, tuning
 
 
@@ -66,6 +74,8 @@ def sources():
                   ("energy_spell_id", "SPELL_CRITICAL_ENERGY"), ("window_ms", "CRITICAL_WINDOW_MS"),
                   ("rhythm_duration_ms", "RHYTHM_DURATION_MS"),
                   ("rhythm_extension_step_ms", "RHYTHM_EXTENSION_STEP_MS"),
+                  ("tempo_discount_spell_id", "SPELL_TEMPO_DISCOUNT"),
+                  ("leap_discount_spell_id", "SPELL_LEAP_DISCOUNT"),
                   ("perfect_exposure_bonus_percent", "PERFECT_EXPOSURE_BONUS_PERCENT")))
               + "\n}\n#endif\n")
     observer, window = tuning["observer_spell_id"], tuning["window_spell_id"]
@@ -75,7 +85,8 @@ def sources():
            "`AttributesMask`, `Chance`) VALUES\n"
            f"({observer}, 20, 1, 2, 2, 2, 100);\n"
            )
-    for entry in (window, nodes["T1_19"]["rank_spell_ids"][0]):
+    for entry in (window, nodes["T1_19"]["rank_spell_ids"][0],
+                  tuning["tempo_discount_spell_id"], tuning["leap_discount_spell_id"]):
         sql += ("-- Remove only an empty owned row; preserve any existing nonzero custom flags.\n"
                 f"DELETE FROM `spell_custom_attr` WHERE `spell_id` = {entry} AND `attributes` = 0;\n"
                 f"INSERT IGNORE INTO `spell_custom_attr` (`spell_id`, `attributes`) VALUES ({entry}, 0);\n"
@@ -114,6 +125,9 @@ def append(tables, base, weapon_mask, gcd_ms):
                     row[19] = 0
             else:
                 row[4], row[71], row[95], row[110] = 0x40, 6, data["aura"], data.get("misc", 0)
+                row[80] = (value * data.get("sign", 1) - 1) & 0xFFFFFFFF
+                if "affects" in data:
+                    row[122:125] = [mask(data["affects"]), 0, 0]
                 if data.get("weapon"):
                     row[68:71] = [2, weapon_mask, 1 << 17]
             spells.append(row)
@@ -139,4 +153,12 @@ def append(tables, base, weapon_mask, gcd_ms):
     energy = base(tuning["energy_spell_id"], "Energy Response", "Ответ энергии", "Единый возврат энергии за личный крит.")
     energy[71], energy[74], energy[80], energy[86], energy[110] = 30, 1, 0, 1, 3
     spells.append(energy)
+    for entry, en, ru, affected in (
+            (tuning["tempo_discount_spell_id"], "Preserved Tempo", "Сохранённый темп", ["A01"]),
+            (tuning["leap_discount_spell_id"], "Confident Step", "Уверенный шаг",
+             ["A01", "A02", "A03", "T1_07", "T1_27"])):
+        row = base(entry, en, ru, "Следующий подходящий приём стоит меньше энергии. Один заряд, 5 сек.")
+        row[36], row[40], row[71], row[74], row[80], row[86] = 1, 28, 6, 1, 0xFFFFFFFE, 1
+        row[95], row[110], row[122:125] = 107, 14, [mask(affected), 0, 0]
+        spells.append(row)
     return list(tuning["nodes"])

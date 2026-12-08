@@ -76,6 +76,11 @@ private:
             }
     }
 
+    void GrantNextDiscount()
+    {
+        MasteryAfterCast(GetCaster() ? GetCaster()->ToPlayer() : nullptr, GetSpellInfo()->Id);
+    }
+
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
         return ValidateSpellInfo({ SPELL_EXPOSURE });
@@ -160,6 +165,7 @@ private:
         OnCheckCast += SpellCheckCastFn(spell_blademaster_attack::CheckCast);
         OnCast += SpellCastFn(spell_blademaster_attack::SnapshotAdvantage);
         AfterCast += SpellCastFn(spell_blademaster_attack::RestoreContext);
+        AfterCast += SpellCastFn(spell_blademaster_attack::GrantNextDiscount);
         BeforeHit += BeforeSpellHitFn(spell_blademaster_attack::BeforeTarget);
         OnHit += SpellHitFn(spell_blademaster_attack::HandleDamage);
         AfterHit += SpellHitFn(spell_blademaster_attack::HandleExposure);

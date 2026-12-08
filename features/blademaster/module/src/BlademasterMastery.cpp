@@ -90,6 +90,26 @@ unsigned int MasteryArcTargetBonus(Player* player)
     return uint32(TalentAmount(player, LONG_ARC));
 }
 
+void MasteryAfterCast(Player* player, unsigned int spell)
+{
+    if (!player || player->getClass() != CLASS_BLADEMASTER || !player->IsAlive())
+        return;
+    if (spell == SPELL_LEAP_IMPACT)
+    {
+        int const discount = TalentAmount(player, CONFIDENT_STEP);
+        if (discount > 0)
+            player->CastCustomSpell(SPELL_LEAP_DISCOUNT, SPELLVALUE_BASE_POINT0, -discount, player, true);
+        return;
+    }
+    // The current cast has already passed cost calculation. The marker affects
+    // only the next A01; A01, delayed hits and images never refresh it.
+    if (spell == SPELL_PRECISE_CUT || spell == SPELL_SWEEP_FOLLOWUP || !IsPersonalAttack(spell))
+        return;
+    int const discount = TalentAmount(player, PRESERVE_TEMPO);
+    if (discount > 0)
+        player->CastCustomSpell(SPELL_TEMPO_DISCOUNT, SPELLVALUE_BASE_POINT0, -discount, player, true);
+}
+
 class spell_blademaster_rhythm : public SpellScript
 {
     PrepareSpellScript(spell_blademaster_rhythm);
@@ -223,6 +243,8 @@ public:
         {
             player->RemoveAura(SPELL_CRITICAL_WINDOW);
             player->RemoveAura(CONTINUOUS_RHYTHM[0]);
+            player->RemoveAura(SPELL_TEMPO_DISCOUNT);
+            player->RemoveAura(SPELL_LEAP_DISCOUNT);
         }
     }
 
