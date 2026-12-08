@@ -108,7 +108,7 @@ private:
             context->current = budget;
             for (ObjectGuid const& guid : targets)
                 if (Unit* target = ObjectAccessor::GetUnit(*caster, guid))
-                    if (target->IsAlive() && caster->IsValidAttackTarget(target)
+                    if (target->IsAlive() && caster->IsInCombatWith(target) && caster->IsValidAttackTarget(target)
                         && caster->IsWithinDistInMap(target, 5.0f) && caster->IsWithinLOSInMap(target)
                         && std::fabs(caster->GetPositionZ() - target->GetPositionZ()) <= MAX_VERTICAL_DELTA)
                         caster->CastSpell(target, SPELL_SWEEP_FOLLOWUP,
