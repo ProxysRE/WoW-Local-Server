@@ -9,5 +9,8 @@ bool IsDefenseDirectDamage(DamageInfo const& damage);
 int DefenseDamagePenalty(Player const* player);
 int DefenseCoverReduction(Player const* player);
 int DefenseReserveBonus(Player const* player);
+int DefenseImageWindow(Player const* player);
+int DefenseImageHealthBonus(Player const* player);
+bool DefenseImageChain(Player const* player);
 }
 #endif

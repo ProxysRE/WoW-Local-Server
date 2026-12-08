@@ -306,10 +306,59 @@
         60
       ],
       "description": "Дополнительно повышает угрозу Ответного круга на {value}% исходной угрозы."
+    },
+    "T3_18": {
+      "name_en": "Defensive Reflection",
+      "symbol": "DEFENSIVE_REFLECTION",
+      "aura": 4,
+      "values": [
+        3000,
+        4000,
+        5000
+      ],
+      "description": "Активные образы получают 50% вашего максимального здоровья и лишь 1% урона оружия. До 20 уже сражающихся с вами NPC в радиусе 20 м отвлекаются на них на {value} мс. Угроза игроков сохраняется; сценарная фиксация и чужая провокация имеют приоритет."
+    },
+    "T3_21": {
+      "name_en": "Reliable Reflections",
+      "symbol": "RELIABLE_REFLECTIONS",
+      "aura": 4,
+      "requires": "T3_18",
+      "values": [
+        20,
+        40,
+        60
+      ],
+      "description": "Здоровье защитных образов повышено на {value}%. Особой защиты от АоЕ не даёт."
+    },
+    "T3_26": {
+      "name_en": "Return to Battle",
+      "symbol": "RETURN_TO_BATTLE",
+      "aura": 4,
+      "requires": "T3_18",
+      "values": [
+        25,
+        50
+      ],
+      "description": "Пока ваши защитные образы действительно отвлекают противника, личные оружейные атаки создают ещё {value}% исходной угрозы. После отвлечения цель выбирается по обычной таблице угрозы."
+    },
+    "T3_27": {
+      "name_en": "Mirror Guardian",
+      "symbol": "MIRROR_GUARDIAN",
+      "aura": 4,
+      "requires": "T3_18",
+      "values": [
+        25
+      ],
+      "description": "Здоровье защитных образов повышено ещё на {value}%. Если назначенный образ погиб или стал недоступен, противник отвлекается на следующего живого до конца исходного окна. Не продлевает отвлечение и не меняет угрозу игроков."
     }
   },
   "circle_base_threat_percent": 100,
   "cover_absorb_per_rank": 5,
   "steel_penalty_divisor": 10,
-  "catch_duration_ms": 3000
+  "catch_duration_ms": 3000,
+  "defensive_image_health_percent": 50,
+  "defensive_image_damage_percent": 1,
+  "defensive_image_radius": 20,
+  "defensive_image_target_cap": 20,
+  "guardian_health_bonus_percent": 25
 }

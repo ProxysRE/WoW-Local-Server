@@ -638,13 +638,13 @@ class CombatDataTests(unittest.TestCase):
         lines = DBC.read(self.output / "DBFilesClient/skilllineability.dbc")
         self.assertNotIn(row[0], {lines.words(r)[2] for r in lines.records})
 
-    def test_defense_catalog_emits_only_twenty_three_working_source_nodes(self):
+    def test_defense_catalog_emits_all_twenty_seven_source_nodes(self):
         data = defense_data.load()
         catalog = json.loads((FEATURE / "class-catalog.json").read_text())
         tree = catalog["talent_trees"][2]
         active = {n["key"] for n in tree["nodes"] if n["implementation"] == "source_added_uncompiled"}
         self.assertEqual(active, set(data["nodes"]))
-        self.assertEqual(len(active), 23)
+        self.assertEqual(len(active), 27)
         talents = DBC.read(self.output / "DBFilesClient/talent.dbc")
         ids = {talents.words(r)[0] for r in talents.records}
         for node in tree["nodes"]:
@@ -671,6 +671,50 @@ class CombatDataTests(unittest.TestCase):
         self.assertIn("(902160, 'spell_blademaster_circle')", sql)
         self.assertIn("(902160, 'spell_blademaster_attack')", sql)
         self.assertNotIn("(902160, 'spell_blademaster_counter')", sql)
+
+    def test_defensive_image_talents_are_passive_and_require_the_full_core_mechanic(self):
+        nodes, tuning = mastery_data.load()
+        talents = DBC.read(self.output / "DBFilesClient/talent.dbc")
+        sql = (FEATURE / "sql/002_combat_scripts.sql").read_text()
+        for key in ("T3_18", "T3_21", "T3_26", "T3_27"):
+            node = nodes[key]
+            record = talents.by_id(node["talent_id"])
+            self.assertEqual(record[19], 0)  # no second summon button
+            if key != "T3_18":
+                self.assertEqual(record[13], nodes["T3_18"]["talent_id"])
+                self.assertEqual(record[16], 2)  # all three prerequisite ranks
+            for entry in node["rank_spell_ids"]:
+                row = self.spells.by_id(entry)
+                self.assertEqual(row[71:74], [6, 0, 0])
+                self.assertEqual(row[95:98], [4, 0, 0])
+                self.assertEqual(row[34:37], [0, 0, 0])
+                self.assertEqual(row[42], 0)
+                self.assertNotIn(f"({entry}, '", sql)
+        self.assertEqual(tuning["nodes"]["T3_26"]["values"], [25, 50])
+
+    def test_defensive_images_have_short_bounded_distraction_and_separate_health_budget(self):
+        data = defense_data.load()
+        self.assertEqual(data["nodes"]["T3_18"]["values"], [3000, 4000, 5000])
+        self.assertLess(max(data["nodes"]["T3_18"]["values"]), self.tuning["images"]["active_duration_ms"])
+        self.assertEqual(data["defensive_image_radius"], 20)
+        self.assertEqual(data["defensive_image_target_cap"], 20)
+        self.assertEqual(data["defensive_image_damage_percent"], 1)
+        self.assertEqual(data["defensive_image_health_percent"]
+                         * (100 + max(data["nodes"]["T3_21"]["values"])
+                            + max(data["nodes"]["T3_27"]["values"])), 9250)
+        self.assertEqual(self.tuning["images"]["health_percent"], 15)
+        self.assertEqual(self.tuning["images"]["damage_percent"], 15)
+
+    def test_defensive_mode_preserves_existing_cancelable_group_auras_and_single_summon(self):
+        active = self.row("A08")
+        passive = self.spells.by_id(self.tuning["images"]["passive_aura_id"])
+        for row in (active, passive):
+            self.assertEqual(row[95], 226)  # existing periodic dummy group maintenance
+            self.assertFalse(row[4] & 0x80000000)  # no CANT_CANCEL flag
+            self.assertEqual(row[34:37], [0, 0, 0])
+        self.assertEqual(self.tuning["images"]["active_count"], 3)
+        self.assertEqual(self.tuning["images"]["passive_cap"], 3)
+        self.assertEqual(self.row("A08")[0], 900007)
 
     def test_catch_strike_is_one_short_preparation_without_stat_or_magic_immunity(self):
         row = self.spells.by_id(902190)

@@ -2,6 +2,9 @@
 #include "BlademasterCombatData.h"
 #include "BlademasterDeception.h"
 #include "BlademasterDeceptionData.h"
+#include "BlademasterDefense.h"
+#include "BlademasterDefenseData.h"
+#include "BlademasterDiversion.h"
 #include "BlademasterMasteryData.h"
 #include "ObjectAccessor.h"
 #include "CreatureScript.h"
@@ -30,7 +33,6 @@
 namespace Blademaster
 {
 enum class ImageGroup : uint32 { Active, Passive };
-enum ImageData : uint32 { DATA_IMAGE_GROUP = 1, DATA_DISMISSED = 2 };
 
 struct ImageState : DataMap::Base
 {
@@ -77,14 +79,19 @@ uint32 GroupAura(ImageGroup group)
 
 void ClearImages(Player* owner, ImageGroup group)
 {
+    if (group == ImageGroup::Active)
+        EndDefensiveDiversion(owner);
     ImageState* state = owner->CustomData.Get<ImageState>(ImageStateKey);
     if (!state)
         return;
     // Clear the owned collection before despawning: removal callbacks may re-enter.
     auto guids = std::move(state->groups[uint32(group)]);
     state->groups[uint32(group)].clear();
+    Map* map = owner->FindMap();
+    if (!map)
+        return;
     for (ObjectGuid const& guid : guids)
-        if (Creature* image = owner->GetMap()->GetCreature(guid))
+        if (Creature* image = map->GetCreature(guid))
             if (image->GetEntry() == NPC_IMAGE && image->GetOwnerGUID() == owner->GetGUID())
             {
                 image->AI()->SetData(DATA_DISMISSED, 1);
@@ -149,6 +156,8 @@ void RepeatActiveImages(Player* owner, std::vector<ObjectGuid> const& images,
             continue;
         Creature* image = owner->GetMap()->GetCreature(guid);
         if (!image || !image->IsAlive() || image->GetEntry() != NPC_IMAGE || image->GetOwnerGUID() != owner->GetGUID())
+            continue;
+        if (image->AI()->GetData(DATA_DEFENSIVE))
             continue;
         auto* repeat = image->CustomData.GetDefault<ImageRepeatState>(ImageRepeatKey);
         if (repeat->pending.size() + repeat->inFlight < ACTIVE_REPLAY_QUEUE_CAP)
@@ -265,6 +274,7 @@ private:
         for (uint32 i = 0; i < IMAGE_COUNT; ++i)
             CreateImage(owner, _group, lifetime, float(2.0 * M_PI * i / IMAGE_COUNT));
         SyncImages(owner, _group);
+        BeginDefensiveDiversion(owner, SnapshotActiveImages(owner));
         int const discount = ImageTalent(owner, UNBROKEN_TEMPO);
         if (discount && owner->HasAura(SPELL_MIRROR_IMAGES))
         {
@@ -310,6 +320,7 @@ struct npc_blademaster_image : ScriptedAI
     explicit npc_blademaster_image(Creature* creature) : ScriptedAI(creature) { }
     ImageGroup group = ImageGroup::Active;
     bool dismissed = false;
+    bool defensive = false;
     bool repeatStarted = false;
     bool repeatCompleted = false;
     float snapshotLow = 0.0f;
@@ -326,7 +337,8 @@ struct npc_blademaster_image : ScriptedAI
     {
         Player* owner = Owner();
         return !dismissed && me->IsAlive() && owner && target && target->IsAlive()
-            && owner->IsInCombatWith(target) && owner->IsValidAttackTarget(target);
+            && owner->IsInCombatWith(target) && owner->IsValidAttackTarget(target)
+            && !target->HasBreakableByDamageCrowdControlAura();
     }
 
     bool Allowed(Unit const* target) const
@@ -475,11 +487,33 @@ struct npc_blademaster_image : ScriptedAI
         Player* owner = Owner();
         if (!owner)
             return;
+        defensive = group == ImageGroup::Active && DefenseImageWindow(owner) > 0;
+        if (defensive)
+        {
+            uint64 const reserve = uint64(owner->GetMaxHealth()) * DEFENSIVE_IMAGE_HEALTH_PERCENT
+                * uint64(100 + DefenseImageHealthBonus(owner)) / 10000;
+            uint32 const health = uint32(std::clamp<uint64>(reserve, 1, std::numeric_limits<uint32>::max()));
+            me->SetStatFlatModifier(UNIT_MOD_HEALTH, BASE_VALUE, float(health));
+            me->SetHealth(me->GetMaxHealth());
+            me->GetThreatMgr().UnregisterRedirectThreat(SPELL_MIRROR_IMAGES);
+            float const factor = float(DEFENSIVE_IMAGE_DAMAGE_PERCENT) / float(IMAGE_DAMAGE_PERCENT);
+            me->SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, snapshotLow * factor);
+            me->SetBaseWeaponDamage(BASE_ATTACK, MAXDAMAGE, snapshotHigh * factor);
+            me->UpdateDamagePhysical(BASE_ATTACK);
+            return;
+        }
         float const factor = 1.0f + float(group == ImageGroup::Active
             ? ImageTalent(owner, CLEAR_COMMAND) : ImageTalent(owner, UNFADING_TRACE)) / 100.0f;
         me->SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, snapshotLow * factor);
         me->SetBaseWeaponDamage(BASE_ATTACK, MAXDAMAGE, snapshotHigh * factor);
         me->UpdateDamagePhysical(BASE_ATTACK);
+    }
+
+    uint32 GetData(uint32 id) const override
+    {
+        if (id == DATA_DISMISSED)
+            return dismissed ? 1 : 0;
+        return id == DATA_DEFENSIVE && defensive ? 1 : 0;
     }
 
     void SetData(uint32 id, uint32 value) override
@@ -501,7 +535,10 @@ struct npc_blademaster_image : ScriptedAI
     void JustDied(Unit* /*killer*/) override
     {
         if (Player* owner = Owner())
+        {
             SyncImages(owner, group);
+            RefreshDefensiveDiversion(owner);
+        }
     }
 
     void EnterEvadeMode(EvadeReason /*why*/ = EVADE_REASON_OTHER) override
@@ -542,7 +579,8 @@ class BlademasterImageCleanup : public PlayerScript
 public:
     BlademasterImageCleanup() : PlayerScript("BlademasterImageCleanup",
         { PLAYERHOOK_ON_PLAYER_JUST_DIED, PLAYERHOOK_ON_BEFORE_LOGOUT,
-          PLAYERHOOK_ON_LOGOUT, PLAYERHOOK_ON_MAP_CHANGED }) { }
+          PLAYERHOOK_ON_LOGOUT, PLAYERHOOK_ON_MAP_CHANGED, PLAYERHOOK_ON_LEARN_SPELL,
+          PLAYERHOOK_ON_FORGOT_SPELL, PLAYERHOOK_ON_TALENTS_RESET, PLAYERHOOK_ON_AFTER_SPEC_SLOT_CHANGED }) { }
     static void Clear(Player* owner)
     {
         if (!owner->CustomData.Get<ImageState>(ImageStateKey))
@@ -553,6 +591,18 @@ public:
         ClearImages(owner, ImageGroup::Passive);
     }
     void OnPlayerJustDied(Player* player) override { Clear(player); }
+    void OnPlayerLearnSpell(Player* player, uint32 spell) override
+    {
+        if (spell >= 902100 && spell <= 902230)
+            Clear(player);
+    }
+    void OnPlayerForgotSpell(Player* player, uint32 spell) override
+    {
+        if (spell >= 902100 && spell <= 902230)
+            Clear(player);
+    }
+    void OnPlayerTalentsReset(Player* player, bool /*noCost*/) override { Clear(player); }
+    void OnPlayerAfterSpecSlotChanged(Player* player, uint8 /*slot*/) override { Clear(player); }
     void OnPlayerBeforeLogout(Player* player) override { Clear(player); }
     void OnPlayerLogout(Player* player) override { Clear(player); }
     void OnPlayerMapChanged(Player* player) override { Clear(player); }

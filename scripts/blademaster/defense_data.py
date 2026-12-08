@@ -24,6 +24,13 @@ def load():
         raise DBCError('NPC crit or cover reduction exceeds initial budget')
     if data['catch_duration_ms'] != 3000 or data['nodes']['T3_19']['duration_id'] != 27:
         raise DBCError('Catch the Strike must retain its short window')
+    if data['nodes']['T3_18']['values'] != [3000, 4000, 5000]:
+        raise DBCError('Defensive distraction must retain its short rank windows')
+    if (data['defensive_image_health_percent'], data['defensive_image_damage_percent'],
+            data['defensive_image_radius'], data['defensive_image_target_cap']) != (50, 1, 20, 20):
+        raise DBCError('Defensive image snapshot budget changed')
+    if max(data['nodes']['T3_21']['values']) > 60 or data['nodes']['T3_27']['values'] != [data['guardian_health_bonus_percent']]:
+        raise DBCError('Defensive image health budget exceeded')
     return data
 
 
@@ -44,6 +51,10 @@ def sources():
                   ('observer_spell_id', 'SPELL_DEFENSE_OBSERVER'), ('window_spell_id', 'SPELL_DEFENSE_WINDOW'),
                   ('guard_spell_id', 'SPELL_COUNTER_GUARD'), ('energy_spell_id', 'SPELL_DEFENSE_ENERGY'),
                   ('circle_base_threat_percent', 'CIRCLE_BASE_THREAT_PERCENT'),
+                  ('defensive_image_health_percent', 'DEFENSIVE_IMAGE_HEALTH_PERCENT'),
+                  ('defensive_image_damage_percent', 'DEFENSIVE_IMAGE_DAMAGE_PERCENT'),
+                  ('defensive_image_radius', 'DEFENSIVE_IMAGE_RADIUS'),
+                  ('defensive_image_target_cap', 'DEFENSIVE_IMAGE_TARGET_CAP'),
                   ('cover_absorb_per_rank', 'COVER_ABSORB_PER_RANK'), ('steel_penalty_divisor', 'STEEL_PENALTY_DIVISOR'),
                   ('window_ms', 'DEFENSE_WINDOW_MS'), ('guard_duration_ms', 'GUARD_DURATION_MS'),
                   ('guard_percent', 'GUARD_PERCENT'), ('energy_cooldown_ms', 'DEFENSE_ENERGY_COOLDOWN_MS')))

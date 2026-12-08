@@ -2,6 +2,7 @@
 
 #include "BlademasterCombatData.h"
 #include "BlademasterDefense.h"
+#include "BlademasterDiversion.h"
 #include "BlademasterDeceptionData.h"
 #include "BlademasterCastBudget.h"
 #include "BlademasterWeaponAdvantage.h"
@@ -313,6 +314,7 @@ void Addmod_blademasterScripts()
     Blademaster::RegisterImageScripts();
     Blademaster::RegisterDeceptionScripts();
     Blademaster::RegisterDefenseScripts();
+    Blademaster::RegisterDiversionScripts();
     Blademaster::RegisterMovementScripts();
     Blademaster::RegisterWeaponAdvantageScripts();
     Blademaster::RegisterMasteryScripts();

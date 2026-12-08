@@ -2,6 +2,7 @@
 #include "BlademasterCombatData.h"
 #include "BlademasterDefenseData.h"
 #include "BlademasterDefense.h"
+#include "BlademasterDiversion.h"
 #include "BlademasterMastery.h"
 #include "BlademasterMasteryData.h"
 #include "GameTime.h"
@@ -94,6 +95,21 @@ int DefenseDamagePenalty(Player const* player)
 int DefenseReserveBonus(Player const* player)
 {
     return DefenseTalent(player, REMAIN_IN_RANKS);
+}
+
+int DefenseImageWindow(Player const* player)
+{
+    return HasDefenseWeapon(player) ? DefenseTalent(player, DEFENSIVE_REFLECTION) : 0;
+}
+
+int DefenseImageHealthBonus(Player const* player)
+{
+    return DefenseTalent(player, RELIABLE_REFLECTIONS) + DefenseTalent(player, MIRROR_GUARDIAN);
+}
+
+bool DefenseImageChain(Player const* player)
+{
+    return DefenseTalent(player, MIRROR_GUARDIAN) > 0;
 }
 
 int DefenseCoverReduction(Player const* player)
@@ -325,6 +341,8 @@ public:
         if (!HasDefenseWeapon(player) || amount <= 0.0f || (spell && !IsPersonalWeaponAttack(spell->Id)))
             return;
         int bonus = DefenseTalent(player, BLADE_THREAT) + DefenseTalent(player, STEEL_INTENT);
+        if (HasDefensiveDiversion(player))
+            bonus += DefenseTalent(player, RETURN_TO_BATTLE);
         if (spell && spell->Id == COUNTER_BLADE[0])
             bonus += DefenseTalent(player, STRONG_RESPONSE);
         if (spell && (spell->Id == SPELL_BROAD_ARC || spell->Id == SPELL_CIRCULAR_SEQUENCE

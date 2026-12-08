@@ -35,7 +35,7 @@ index 210d7818e..cf90948c8 100644
                  LOG_ERROR("sql.sql", "Table `achievement_criteria_data` (Entry: {} Type: {}) for data type ACHIEVEMENT_CRITERIA_DATA_TYPE_S_PLAYER_CLASS_RACE ({}) has non-existing class in value1 ({}), ignored.",
                                   criteria->ID, criteria->requiredType, dataType, classRace.class_id);
 diff --git a/src/server/game/Combat/ThreatManager.cpp b/src/server/game/Combat/ThreatManager.cpp
-index 7c4f9efde..35279e760 100644
+index 7c4f9efde..c7dc20fe1 100644
 --- a/src/server/game/Combat/ThreatManager.cpp
 +++ b/src/server/game/Combat/ThreatManager.cpp
 @@ -35,6 +35,7 @@
@@ -57,6 +57,38 @@ index 7c4f9efde..35279e760 100644
  
      // the owner's AI sees the threat once, before any of it is redirected; the redirected shares are not reported again
      if (!ignoreRedirects)
+@@ -674,6 +678,18 @@ ThreatReference const* ThreatManager::ReselectVictim()
+     if (_fixateRef && _fixateRef->IsAvailable())
+         return _fixateRef;
+ 
++    // Expose the native taunter after fixation; the module may delegate its own
++    // taunt, but must not mutate threat/combat references during selection.
++    Unit* preferred = nullptr;
++    ThreatReference const* first = _sortedThreatList->top();
++    sScriptMgr->SelectThreatVictim(_owner, first->IsTaunting() ? first->GetVictim() : nullptr, preferred);
++    if (preferred)
++    {
++        auto const it = _myThreatListEntries.find(preferred->GetGUID());
++        if (it != _myThreatListEntries.end() && it->second->IsOnline())
++            return it->second;
++    }
++
+     ThreatReference const* oldVictimRef = _currentVictimRef;
+     if (oldVictimRef && oldVictimRef->IsOffline())
+         oldVictimRef = nullptr;
+diff --git a/src/server/game/Combat/ThreatManager.h b/src/server/game/Combat/ThreatManager.h
+index f111da619..bcc7908a9 100644
+--- a/src/server/game/Combat/ThreatManager.h
++++ b/src/server/game/Combat/ThreatManager.h
+@@ -111,6 +111,8 @@ public:
+     Unit* GetCurrentVictim();
+     // const-friendly version that doesn't update, returns cached victim
+     Unit* GetLastVictim() const;
++    // Request a normal reselection after a temporary scripted preference changes.
++    void ReevaluateVictim() { UpdateVictim(); }
+     // returns an arbitrary non-offline victim from owner's threat list if one exists, nullptr otherwise
+     Unit* GetAnyTarget() const;
+ 
 diff --git a/src/server/game/Conditions/ConditionMgr.cpp b/src/server/game/Conditions/ConditionMgr.cpp
 index 5747ddeda..47a13f36b 100644
 --- a/src/server/game/Conditions/ConditionMgr.cpp
@@ -354,10 +386,10 @@ index 32c8c425a..bcbbbdfec 100644
                  LOG_ERROR("sql.sql", "Table `mail_server_template_conditions` has conditionType 'Class' with invalid conditionValue ({}) for templateID {}, skipped.", conditionValue, templateID);
                  continue;
 diff --git a/src/server/game/Scripting/ScriptDefines/UnitScript.cpp b/src/server/game/Scripting/ScriptDefines/UnitScript.cpp
-index eb365fdcb..2a93eb2f1 100644
+index eb365fdcb..8e7920879 100644
 --- a/src/server/game/Scripting/ScriptDefines/UnitScript.cpp
 +++ b/src/server/game/Scripting/ScriptDefines/UnitScript.cpp
-@@ -39,6 +39,41 @@ void ScriptMgr::ModifyMeleeDamage(Unit* target, Unit* attacker, uint32& damage)
+@@ -39,6 +39,46 @@ void ScriptMgr::ModifyMeleeDamage(Unit* target, Unit* attacker, uint32& damage)
      CALL_ENABLED_HOOKS(UnitScript, UNITHOOK_MODIFY_MELEE_DAMAGE, script->ModifyMeleeDamage(target, attacker, damage));
  }
  
@@ -385,6 +417,11 @@ index eb365fdcb..2a93eb2f1 100644
 +    CALL_ENABLED_HOOKS(UnitScript, UNITHOOK_ON_MELEE_PARRY, script->OnMeleeParry(attacker, victim, spell));
 +}
 +
++void ScriptMgr::SelectThreatVictim(Unit* owner, Unit const* taunter, Unit*& victim)
++{
++    CALL_ENABLED_HOOKS(UnitScript, UNITHOOK_SELECT_THREAT_VICTIM, script->SelectThreatVictim(owner, taunter, victim));
++}
++
 +void ScriptMgr::OnMeleeAbsorbGroup(Unit* attacker, Unit* victim, bool begin)
 +{
 +    CALL_ENABLED_HOOKS(UnitScript, UNITHOOK_ON_MELEE_ABSORB_GROUP,
@@ -400,10 +437,10 @@ index eb365fdcb..2a93eb2f1 100644
  {
      CALL_ENABLED_HOOKS(UnitScript, UNITHOOK_MODIFY_SPELL_DAMAGE_TAKEN, script->ModifySpellDamageTaken(target, attacker, damage, spellInfo));
 diff --git a/src/server/game/Scripting/ScriptDefines/UnitScript.h b/src/server/game/Scripting/ScriptDefines/UnitScript.h
-index 8df6eea40..280d4a0e6 100644
+index 8df6eea40..374ec757b 100644
 --- a/src/server/game/Scripting/ScriptDefines/UnitScript.h
 +++ b/src/server/game/Scripting/ScriptDefines/UnitScript.h
-@@ -44,11 +44,18 @@ enum UnitHook
+@@ -44,11 +44,19 @@ enum UnitHook
      UNITHOOK_ON_UNIT_EXIT_COMBAT,
      UNITHOOK_ON_UNIT_DEATH,
      UNITHOOK_ON_UNIT_SET_SHAPESHIFT_FORM,
@@ -413,6 +450,7 @@ index 8df6eea40..280d4a0e6 100644
 +    UNITHOOK_MODIFY_THREAT,
 +    UNITHOOK_MODIFY_CRITICAL_CHANCE,
 +    UNITHOOK_ON_MELEE_PARRY,
++    UNITHOOK_SELECT_THREAT_VICTIM,
      UNITHOOK_END
  };
  
@@ -422,7 +460,7 @@ index 8df6eea40..280d4a0e6 100644
  struct BuildValuesCachePosPointers;
  
  class UnitScript : public ScriptObject
-@@ -70,6 +77,27 @@ public:
+@@ -70,6 +78,30 @@ public:
      // Called when Melee Damage is being Dealt
      virtual void ModifyMeleeDamage(Unit* /*target*/, Unit* /*attacker*/, uint32& /*damage*/) { }
  
@@ -447,14 +485,17 @@ index 8df6eea40..280d4a0e6 100644
 +    // Notification only: the native roll already produced a parry.
 +    virtual void OnMeleeParry(Unit* /*attacker*/, Unit* /*victim*/, SpellInfo const* /*spell*/) { }
 +
++    // Read-only selection override. Only an existing online threat reference is accepted.
++    virtual void SelectThreatVictim(Unit* /*owner*/, Unit const* /*taunter*/, Unit*& /*victim*/) { }
++
      // Called when Spell Damage is being Dealt
      virtual void ModifySpellDamageTaken(Unit* /*target*/, Unit* /*attacker*/, int32& /*damage*/, SpellInfo const* /*spellInfo*/) { }
  
 diff --git a/src/server/game/Scripting/ScriptMgr.h b/src/server/game/Scripting/ScriptMgr.h
-index eb04c145f..686491b6e 100644
+index eb04c145f..50ae922b6 100644
 --- a/src/server/game/Scripting/ScriptMgr.h
 +++ b/src/server/game/Scripting/ScriptMgr.h
-@@ -567,6 +567,13 @@ public: /* UnitScript */
+@@ -567,6 +567,14 @@ public: /* UnitScript */
      void OnDamage(Unit* attacker, Unit* victim, uint32& damage);
      void ModifyPeriodicDamageAurasTick(Unit* target, Unit* attacker, uint32& damage, SpellInfo const* spellInfo);
      void ModifyMeleeDamage(Unit* target, Unit* attacker, uint32& damage);
@@ -463,6 +504,7 @@ index eb04c145f..686491b6e 100644
 +    void ModifySpellBasePowerCost(Unit const* caster, SpellInfo const* spell, Spell const* cast, int32& cost);
 +    void ModifyCriticalChance(Unit const* attacker, Unit const* victim, SpellInfo const* spell, float& chance);
 +    void OnMeleeParry(Unit* attacker, Unit* victim, SpellInfo const* spell);
++    void SelectThreatVictim(Unit* owner, Unit const* taunter, Unit*& victim);
 +    void OnMeleeAbsorbGroup(Unit* attacker, Unit* victim, bool begin);
 +    void ModifyThreat(Unit const* source, SpellInfo const* spell, float& amount);
      void ModifySpellDamageTaken(Unit* target, Unit* attacker, int32& damage, SpellInfo const* spellInfo);

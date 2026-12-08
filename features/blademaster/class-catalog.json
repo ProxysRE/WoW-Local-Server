@@ -1376,7 +1376,7 @@
           ],
           "kind": "mechanic",
           "design": "Общий A08 вызывает более живучие, почти безвредные образы, временно отвлекающие врагов, включая боссов. Угроза игроков сохраняется.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_19",
@@ -1422,7 +1422,7 @@
           ],
           "kind": "passive",
           "design": "Повышает здоровье защитных копий без специальной защиты от АоЕ.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_22",
@@ -1499,7 +1499,7 @@
           ],
           "kind": "passive",
           "design": "Помогает танку накапливать угрозу личными атаками во время отвлечения образами. Не гарантирует агро после их смерти, если другой игрок всё ещё выше.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_27",
@@ -1513,7 +1513,7 @@
           ],
           "kind": "mechanic",
           "design": "Завершает защитное улучшение общего A08: согласованное распределение врагов и последовательный перехват босса с усиленной живучестью. Не новая кнопка призыва.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         }
       ]
     }
