@@ -11,7 +11,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--core", type=Path, required=True)
     args = parser.parse_args()
-    lock = json.loads((ROOT / "sources.lock.json").read_text())
+    lock = json.loads((ROOT / "sources.lock.json").read_text(encoding="utf-8"))
     expected = next(s["commit"] for s in lock["sources"] if s["name"] == "core")
     actual = subprocess.check_output(["git", "-C", str(args.core), "rev-parse", "HEAD"], text=True).strip()
     if actual != expected:

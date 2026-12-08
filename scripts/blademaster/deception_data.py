@@ -8,8 +8,8 @@ FEATURE = Path(__file__).resolve().parents[2] / 'features/blademaster'
 
 def minimum_class_costs(data):
     """Worst-case simultaneous class-only discounts, before external free-cast effects."""
-    combat = json.loads((FEATURE / 'combat-tuning.json').read_text())['abilities']
-    mastery = json.loads((FEATURE / 'blade-mastery-tuning.json').read_text())['nodes']
+    combat = json.loads((FEATURE / 'combat-tuning.json').read_text(encoding="utf-8"))['abilities']
+    mastery = json.loads((FEATURE / 'blade-mastery-tuning.json').read_text(encoding="utf-8"))['nodes']
     nodes = data['nodes']
     def top(table, key):
         return max(table[key]['values'])
@@ -26,7 +26,7 @@ def minimum_class_costs(data):
     costs['T1_27'] -= leap
     costs['T2_07'] = nodes['T2_07']['energy'] - leap - window
     costs['T2_13'] = nodes['T2_13']['energy'] - top(nodes, 'T2_14') - leap - window
-    defense = json.loads((FEATURE / 'defense-tuning.json').read_text())['nodes']
+    defense = json.loads((FEATURE / 'defense-tuning.json').read_text(encoding="utf-8"))['nodes']
     costs['A04'] -= top(defense, 'T3_06')
     costs['A05'] -= top(defense, 'T3_06')
     costs['T3_07'] = defense['T3_07']['energy'] - top(defense, 'T3_23') - leap - window
@@ -35,7 +35,7 @@ def minimum_class_costs(data):
 
 
 def load():
-    data = json.loads((FEATURE / 'deception-tuning.json').read_text())
+    data = json.loads((FEATURE / 'deception-tuning.json').read_text(encoding="utf-8"))
     if (data['charge_spell_id'], data['replay_spell_id']) != (903012, 903013):
         raise DBCError('Reserved deception helper IDs changed')
     if data['threshold'] != 5 or data['out_of_combat_ms'] != 10000:

@@ -7,7 +7,7 @@ FEATURE = Path(__file__).resolve().parents[2] / 'features/blademaster'
 
 
 def load():
-    data = json.loads((FEATURE / 'defense-tuning.json').read_text())
+    data = json.loads((FEATURE / 'defense-tuning.json').read_text(encoding="utf-8"))
     if tuple(data[k] for k in ('observer_spell_id', 'window_spell_id', 'guard_spell_id', 'energy_spell_id')) != (903018, 903019, 903020, 903021):
         raise DBCError('Reserved defense helper IDs changed')
     if data['window_ms'] != 5000 or data['guard_duration_ms'] != 6000 or data['energy_cooldown_ms'] != 1000:

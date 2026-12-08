@@ -22,6 +22,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 180
     env:
+      PYTHONUTF8: "1"
       BOOST_ROOT: C:\local\boost_1_87_0
     steps:
       - uses: actions/checkout@v4

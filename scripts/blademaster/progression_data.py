@@ -7,7 +7,7 @@ FEATURE = Path(__file__).resolve().parents[2] / 'features/blademaster'
 
 
 def load():
-    data = json.loads((FEATURE / 'progression.json').read_text())
+    data = json.loads((FEATURE / 'progression.json').read_text(encoding="utf-8"))
     if (data['trainer_id'], data['creature_entry'], data['menu_id'], data['text_id']) != (910001,) * 4:
         raise DBCError('Reserved trainer identifiers changed')
     if data['mail_spell_id'] != 8737 or data['mail_level'] != 40:
@@ -21,8 +21,8 @@ def load():
 
 def lessons():
     data = load()
-    catalog = json.loads((FEATURE / 'class-catalog.json').read_text())
-    tuning = json.loads((FEATURE / 'combat-tuning.json').read_text())
+    catalog = json.loads((FEATURE / 'class-catalog.json').read_text(encoding="utf-8"))
+    tuning = json.loads((FEATURE / 'combat-tuning.json').read_text(encoding="utf-8"))
     result = []
     for ability in catalog['abilities']:
         level = tuning['abilities'][ability['code']]['level']

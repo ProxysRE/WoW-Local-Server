@@ -10,8 +10,8 @@ FEATURE = Path(__file__).resolve().parents[2] / "features/blademaster"
 
 
 def load():
-    catalog = json.loads((FEATURE / "class-catalog.json").read_text())
-    tuning = json.loads((FEATURE / "blade-mastery-tuning.json").read_text())
+    catalog = json.loads((FEATURE / "class-catalog.json").read_text(encoding="utf-8"))
+    tuning = json.loads((FEATURE / "blade-mastery-tuning.json").read_text(encoding="utf-8"))
     nodes = {n["key"]: dict(n, tab=tree["talent_tab_id"], skill=tree["skill_id"])
              for tree in catalog["talent_trees"] for n in tree["nodes"]}
     tuning["nodes"].update(deception_data.load()["nodes"])
