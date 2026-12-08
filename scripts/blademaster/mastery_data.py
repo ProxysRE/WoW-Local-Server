@@ -11,7 +11,7 @@ FEATURE = Path(__file__).resolve().parents[2] / "features/blademaster"
 def load():
     catalog = json.loads((FEATURE / "class-catalog.json").read_text())
     tuning = json.loads((FEATURE / "blade-mastery-tuning.json").read_text())
-    nodes = {n["key"]: dict(n, tab=tree["talent_tab_id"])
+    nodes = {n["key"]: dict(n, tab=tree["talent_tab_id"], skill=tree["skill_id"])
              for tree in catalog["talent_trees"] for n in tree["nodes"]}
     tuning["nodes"].update(deception_data.load()["nodes"])
     if tuning["window_ms"] != 5000:
@@ -41,7 +41,7 @@ def load():
                 raise DBCError("Invalid special attack budget: " + key)
             if not 0 <= data.get("cooldown_ms", 0) <= 180000:
                 raise DBCError("Invalid talent cooldown: " + key)
-            if data.get("mode") == "buff" and (data["duration_id"] != 9 or data["cooldown_ms"] < 40000):
+            if data.get("mode") == "buff" and key == "T1_19" and (data["duration_id"] != 9 or data["cooldown_ms"] < 40000):
                 raise DBCError("Rhythm must preserve its 30-second reference and bounded uptime")
         elif data["aura"] not in (4, 47, 54, 79, 107, 108, 240, 268):
             raise DBCError("Unimplemented mastery aura: " + key)
@@ -59,7 +59,8 @@ def bindings():
     result = [(tuning["observer_spell_id"], "aura_blademaster_critical_observer")]
     for key, data in tuning["nodes"].items():
         if data.get("active"):
-            script = "spell_blademaster_rhythm" if data.get("mode") == "buff" else "spell_blademaster_attack"
+            script = ("spell_blademaster_prepared_strike" if key == "T2_19" else
+                      "spell_blademaster_rhythm" if data.get("mode") == "buff" else "spell_blademaster_attack")
             result += [(entry, script) for entry in nodes[key]["rank_spell_ids"]]
     result.append((nodes["T1_13"]["rank_spell_ids"][0], "spell_blademaster_cone"))
     result.append((nodes["T1_19"]["rank_spell_ids"][0], "aura_blademaster_rhythm"))
@@ -158,7 +159,7 @@ def append(tables, base, weapon_mask, gcd_ms, abilities):
         if data.get("active"):
             lines = tables["skilllineability"]
             for entry in node["rank_spell_ids"]:
-                lines.append([lines.next_id(), 59000, entry, 1, 512, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+                lines.append([lines.next_id(), node["skill"], entry, 1, 512, 0, 0, 0, 0, 0, 0, 0, 0, 0])
     observer = base(tuning["observer_spell_id"], "Personal Critical Observer", "Личный критический удар", "Служебный обработчик личных критов.")
     observer[4], observer[34:36], observer[40] = 0x40, [20, 100], 21
     observer[71], observer[74], observer[80], observer[86], observer[95] = 6, 1, 0xFFFFFFFF, 1, 4

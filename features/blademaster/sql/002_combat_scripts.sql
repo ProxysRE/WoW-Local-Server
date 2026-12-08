@@ -45,11 +45,16 @@ DELETE FROM `spell_script_names` WHERE `spell_id` = 900130 AND `ScriptName` = 's
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900160 AND `ScriptName` = 'spell_blademaster_attack';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900190 AND `ScriptName` = 'spell_blademaster_rhythm';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900230 AND `ScriptName` = 'spell_blademaster_attack';
+DELETE FROM `spell_script_names` WHERE `spell_id` = 901130 AND `ScriptName` = 'spell_blademaster_attack';
+DELETE FROM `spell_script_names` WHERE `spell_id` = 901160 AND `ScriptName` = 'spell_blademaster_attack';
+DELETE FROM `spell_script_names` WHERE `spell_id` = 901190 AND `ScriptName` = 'spell_blademaster_prepared_strike';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900160 AND `ScriptName` = 'spell_blademaster_cone';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900190 AND `ScriptName` = 'aura_blademaster_rhythm';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 903010 AND `ScriptName` = 'spell_blademaster_cost_probe';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 903011 AND `ScriptName` = 'spell_blademaster_cost_probe';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 903013 AND `ScriptName` = 'spell_blademaster_image_replay';
+DELETE FROM `spell_script_names` WHERE `spell_id` = 901160 AND `ScriptName` = 'spell_blademaster_twin_lunge';
+DELETE FROM `spell_script_names` WHERE `spell_id` = 903014 AND `ScriptName` = 'spell_blademaster_attack';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900003 AND `ScriptName` = 'spell_blademaster_cone';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900005 AND `ScriptName` = 'spell_blademaster_line';
 INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
@@ -96,11 +101,16 @@ INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 (900160, 'spell_blademaster_attack'),
 (900190, 'spell_blademaster_rhythm'),
 (900230, 'spell_blademaster_attack'),
+(901130, 'spell_blademaster_attack'),
+(901160, 'spell_blademaster_attack'),
+(901190, 'spell_blademaster_prepared_strike'),
 (900160, 'spell_blademaster_cone'),
 (900190, 'aura_blademaster_rhythm'),
 (903010, 'spell_blademaster_cost_probe'),
 (903011, 'spell_blademaster_cost_probe'),
 (903013, 'spell_blademaster_image_replay'),
+(901160, 'spell_blademaster_twin_lunge'),
+(903014, 'spell_blademaster_attack'),
 (900003, 'spell_blademaster_cone'),
 (900005, 'spell_blademaster_line');
 

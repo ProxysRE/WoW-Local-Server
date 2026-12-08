@@ -1,6 +1,7 @@
 // Local Blademaster implementation. SPDX-License-Identifier: GPL-2.0-or-later
 #include "BlademasterCastBudget.h"
 #include "BlademasterCombatData.h"
+#include "BlademasterDeceptionData.h"
 #include "BlademasterMasteryData.h"
 #include "BlademasterMastery.h"
 #include "Player.h"
@@ -55,7 +56,8 @@ bool IsPersonalAttack(uint32 spell)
         case SPELL_LEAP_IMPACT:
             return true;
         default:
-            return IsSpecial(spell) || spell == PERFECT_CUT[0];
+            return IsSpecial(spell) || spell == PERFECT_CUT[0] || spell == RESONANT_STRIKE[0]
+                || spell == TWIN_LUNGE[0] || spell == SPELL_TWIN_FOLLOWUP;
     }
 }
 }
@@ -74,6 +76,10 @@ int MasteryDamageBonus(Player* player, unsigned int spell)
         amount += rhythm->GetAmount();
     if (spell == SPELL_PRECISE_CUT || spell == SPELL_CROSS_STRIKE)
         amount += TalentAmount(player, REPEAT_PRECISION);
+    if (spell == SPELL_CROSS_STRIKE)
+        amount += TalentAmount(player, FOLLOW_THROUGH);
+    if (spell == SPELL_BROAD_ARC || spell == SPELL_PIERCING_BLADE)
+        amount += TalentAmount(player, SHARP_EDGE);
     return amount;
 }
 
@@ -105,7 +111,8 @@ void MasteryAfterCast(Player* player, unsigned int spell)
     }
     // The current cast has already passed cost calculation. The marker affects
     // only the next A01; A01, delayed hits and images never refresh it.
-    if (spell == SPELL_PRECISE_CUT || spell == SPELL_SWEEP_FOLLOWUP || !IsPersonalAttack(spell))
+    if (spell == SPELL_PRECISE_CUT || spell == SPELL_SWEEP_FOLLOWUP
+        || spell == SPELL_TWIN_FOLLOWUP || !IsPersonalAttack(spell))
         return;
     int const discount = TalentAmount(player, PRESERVE_TEMPO);
     if (discount > 0)

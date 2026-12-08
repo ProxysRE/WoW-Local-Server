@@ -1,6 +1,7 @@
 // Local Blademaster implementation. SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "BlademasterCombatData.h"
+#include "BlademasterDeceptionData.h"
 #include "BlademasterCastBudget.h"
 #include "BlademasterWeaponAdvantage.h"
 #include "BlademasterMasteryData.h"
@@ -60,7 +61,8 @@ private:
     void SnapshotAdvantage()
     {
         uint32 const spell = GetSpellInfo()->Id;
-        if (spell != SPELL_CIRCULAR_SEQUENCE && spell != SPELL_SWEEP_FOLLOWUP)
+        if (spell != SPELL_CIRCULAR_SEQUENCE && spell != SPELL_SWEEP_FOLLOWUP
+            && spell != TWIN_LUNGE[0] && spell != SPELL_TWIN_FOLLOWUP)
             if (Player* player = GetCaster() ? GetCaster()->ToPlayer() : nullptr)
             {
                 _weaponBonus = ConsumeWeaponAdvantage(player);
@@ -80,7 +82,7 @@ private:
 
     void FinishImageThreshold()
     {
-        QueueImageThreshold(GetCaster() ? GetCaster()->ToPlayer() : nullptr, _budget);
+        FinishImageCast(GetCaster() ? GetCaster()->ToPlayer() : nullptr, _budget);
     }
 
     void RecordEcho()

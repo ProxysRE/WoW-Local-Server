@@ -14,13 +14,25 @@ def load():
         raise DBCError('Initial threshold is five; approved out-of-combat grace is ten seconds')
     if not 100 <= data['repeat_delay_ms'] <= 1000 or data['max_packet_hits'] != 10:
         raise DBCError('Invalid image replay budget')
-    if data['nodes']['T2_04']['values'][-1] + data['nodes']['T2_08']['values'][-1] > 60:
+    if (data['nodes']['T2_04']['values'][-1] + data['nodes']['T2_08']['values'][-1]
+            + data['finisher_echo_bonus'] + data['nodes']['T2_19']['values'][-1] > data['passive_repeat_cap']):
         raise DBCError('Passive repeat exceeds its initial damage budget')
+    if data['twin_followup_spell_id'] != 903014 or data['active_queue_cap'] != 2:
+        raise DBCError('Twin helper ID or active queue budget changed')
+    if data['nodes']['T2_16']['values'][-1] + data['nodes']['T2_19']['values'][-1] > data['active_repeat_cap']:
+        raise DBCError('Active image replay exceeds budget')
+    if data['passive_repeat_cap'] > 80 or data['active_repeat_cap'] > 30:
+        raise DBCError('Replay caps exceed initial tuning budget')
+    if data['nodes']['T2_19']['duration_id'] != 1 or data['nodes']['T2_19']['cooldown_ms'] < 30000:
+        raise DBCError('Prepared Strike must retain its bounded 10-second window')
     return data
 
 
 def bindings():
-    return [(load()['replay_spell_id'], 'spell_blademaster_image_replay')]
+    data = load()
+    return [(data['replay_spell_id'], 'spell_blademaster_image_replay'),
+            (901160, 'spell_blademaster_twin_lunge'),
+            (data['twin_followup_spell_id'], 'spell_blademaster_attack')]
 
 
 def sources():
@@ -29,12 +41,18 @@ def sources():
               '#ifndef BLADEMASTER_DECEPTION_DATA_H\n#define BLADEMASTER_DECEPTION_DATA_H\n'
               '#include <cstdint>\nnamespace Blademaster\n{\n'
               + '\n'.join(f'inline constexpr std::uint32_t {symbol} = {data[key]};' for key, symbol in (
+                  ('twin_followup_spell_id', 'SPELL_TWIN_FOLLOWUP'),
+                  ('finisher_echo_bonus', 'FINISHER_ECHO_BONUS'),
+                  ('passive_repeat_cap', 'PASSIVE_REPEAT_CAP'), ('active_repeat_cap', 'ACTIVE_REPEAT_CAP'),
+                  ('active_queue_cap', 'ACTIVE_REPLAY_QUEUE_CAP'),
                   ('charge_spell_id', 'SPELL_MOVEMENT_CHARGES'), ('replay_spell_id', 'SPELL_IMAGE_REPLAY'),
                   ('threshold', 'IMPRINT_THRESHOLD'), ('out_of_combat_ms', 'IMPRINT_GRACE_MS'),
                   ('repeat_delay_ms', 'IMAGE_REPEAT_DELAY_MS'), ('max_packet_hits', 'MAX_REPLAY_HITS')))
               + '\n}\n#endif\n')
-    entry = data['charge_spell_id']
-    sql = ('-- Temporary threshold charges must not survive relogging. Preserve other custom flags.\n'
+    entries = (data['charge_spell_id'], 901190)
+    sql = ''
+    for entry in entries:
+        sql += ('-- Temporary threshold charges must not survive relogging. Preserve other custom flags.\n'
            f'DELETE FROM `spell_custom_attr` WHERE `spell_id` = {entry} AND `attributes` = 0;\n'
            f'INSERT IGNORE INTO `spell_custom_attr` (`spell_id`, `attributes`) VALUES ({entry}, 0);\n'
            f'UPDATE `spell_custom_attr` SET `attributes` = `attributes` | 16777216 WHERE `spell_id` = {entry};\n')
@@ -54,3 +72,8 @@ def append_helpers(spells, base):
     replay[71], replay[74], replay[80], replay[86], replay[213] = 2, 1, 0, 6, 2
     replay[216] = 0x3F800000
     spells.append(replay)
+    twin = spells.by_id(901160)
+    twin[0], twin[29], twin[42], twin[205], twin[206] = data['twin_followup_spell_id'], 0, 0, 0, 0
+    twin[7] |= 0x200  # native defender/gear procs; class budgets remain shared
+    spells.localized(twin, 136, 'Twin Lunge: second hit', 'Раздвоенный выпад: второй удар')
+    spells.append(twin)

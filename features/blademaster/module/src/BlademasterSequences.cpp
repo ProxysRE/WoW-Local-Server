@@ -1,5 +1,7 @@
 // Local Blademaster implementation. SPDX-License-Identifier: GPL-2.0-or-later
 #include "BlademasterCombatData.h"
+#include "BlademasterDeceptionData.h"
+#include "BlademasterMasteryData.h"
 #include "BlademasterCastBudget.h"
 #include "BlademasterWeaponAdvantage.h"
 #include "BlademasterMastery.h"
@@ -18,10 +20,12 @@ namespace Blademaster
 {
 CastBudget* GetSweepBudget(Player* player, unsigned int spellId)
 {
-    if (!player || (spellId != SPELL_CIRCULAR_SEQUENCE && spellId != SPELL_SWEEP_FOLLOWUP))
+    bool const twin = spellId == TWIN_LUNGE[0] || spellId == SPELL_TWIN_FOLLOWUP;
+    if (!player || (!twin && spellId != SPELL_CIRCULAR_SEQUENCE && spellId != SPELL_SWEEP_FOLLOWUP))
         return nullptr;
     auto* context = player->CustomData.Get<SweepContext>(SweepContextKey);
-    return context ? context->current.get() : nullptr;
+    CastBudget* budget = context ? context->current.get() : nullptr;
+    return budget && budget->sequenceSpell == (twin ? TWIN_LUNGE[0] : SPELL_CIRCULAR_SEQUENCE) ? budget : nullptr;
 }
 
 CastBudget* GetPersonalCastBudget(Player* player, unsigned int spellId)
@@ -38,8 +42,11 @@ class spell_blademaster_sweep : public SpellScript
     std::shared_ptr<CastBudget> _budget;
     std::shared_ptr<CastBudget> _previous;
     ObjectGuid _owner;
+    bool _area;
+    uint32 _followup = SPELL_SWEEP_FOLLOWUP;
 
 public:
+    explicit spell_blademaster_sweep(bool area = true) : _area(area) { }
     ~spell_blademaster_sweep() override
     {
         if (Player* player = ObjectAccessor::FindPlayer(_owner))
@@ -58,16 +65,18 @@ private:
             _previous = context->current;
             _owner = player->GetGUID();
             _budget = std::make_shared<CastBudget>();
+            _budget->sequenceSpell = GetSpellInfo()->Id;
+            _followup = _area ? SPELL_SWEEP_FOLLOWUP : SPELL_TWIN_FOLLOWUP;
             BeginImageCast(player, _budget);
             _budget->weaponBonus = ConsumeWeaponAdvantage(player);
-            _budget->masteryBonus = MasteryDamageBonus(player, SPELL_CIRCULAR_SEQUENCE);
+            _budget->masteryBonus = MasteryDamageBonus(player, GetSpellInfo()->Id);
             context->current = _budget;
         }
     }
 
     bool Validate(SpellInfo const* /*info*/) override
     {
-        return ValidateSpellInfo({ SPELL_SWEEP_FOLLOWUP });
+        return ValidateSpellInfo({ SPELL_SWEEP_FOLLOWUP, SPELL_TWIN_FOLLOWUP });
     }
 
     void Filter(std::list<WorldObject*>& targets)
@@ -108,9 +117,10 @@ private:
         if (context->current == _budget)
             context->current = _previous;
         auto budget = _budget;
+        uint32 const followup = _followup;
         // The player's own event processor dies with the player object. The
         // closure retains GUIDs only, never this SpellScript or live units.
-        player->m_Events.AddEventAtOffset([owner, map, instance, targets, budget]()
+        player->m_Events.AddEventAtOffset([owner, map, instance, targets, budget, followup]()
         {
             Player* caster = ObjectAccessor::FindPlayer(owner);
             if (!caster || !caster->IsInWorld() || !caster->IsAlive()
@@ -124,9 +134,9 @@ private:
                     if (target->IsAlive() && caster->IsInCombatWith(target) && caster->IsValidAttackTarget(target)
                         && caster->IsWithinDistInMap(target, 5.0f) && caster->IsWithinLOSInMap(target)
                         && std::fabs(caster->GetPositionZ() - target->GetPositionZ()) <= MAX_VERTICAL_DELTA)
-                        caster->CastSpell(target, SPELL_SWEEP_FOLLOWUP,
+                        caster->CastSpell(target, followup,
                             TriggerCastFlags(TRIGGERED_FULL_MASK & ~TRIGGERED_DISALLOW_PROC_EVENTS));
-            QueueImageThreshold(caster, budget);
+            FinishImageCast(caster, budget);
             context->current = previous;
         }, Milliseconds(SWEEP_DELAY_MS));
     }
@@ -134,8 +144,9 @@ private:
     void Register() override
     {
         OnCast += SpellCastFn(spell_blademaster_sweep::Begin);
-        OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(
-            spell_blademaster_sweep::Filter, EFFECT_ALL, TARGET_UNIT_SRC_AREA_ENEMY);
+        if (_area)
+            OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(
+                spell_blademaster_sweep::Filter, EFFECT_ALL, TARGET_UNIT_SRC_AREA_ENEMY);
         AfterCast += SpellCastFn(spell_blademaster_sweep::QueueSecond);
     }
 };
@@ -177,6 +188,7 @@ class spell_blademaster_challenge : public SpellScript
 void RegisterSequenceScripts()
 {
     RegisterSpellScriptWithArgs(spell_blademaster_sweep, "spell_blademaster_sweep");
+    RegisterSpellScriptWithArgs(spell_blademaster_sweep, "spell_blademaster_twin_lunge", false);
     RegisterSpellScriptWithArgs(spell_blademaster_challenge, "spell_blademaster_challenge");
 }
 }

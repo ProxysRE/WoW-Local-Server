@@ -768,7 +768,7 @@
           ],
           "kind": "passive",
           "design": "Улучшает урон A03, чтобы между призывами оставался содержательный личный бой.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_07",
@@ -782,7 +782,7 @@
           ],
           "kind": "active",
           "design": "Одиночная оружейная атака, хорошо подходящая для завершения накопления. Если именно она вызывает пассивный образ, его первый повтор усиливается; заряды сверх обычного не выдаёт.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_08",
@@ -874,7 +874,7 @@
           ],
           "kind": "active",
           "design": "Личный двухударный приём по одной цели. За применение даёт максимум один заряд; образ повторяет приём целиком с согласованным коэффициентом.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_14",
@@ -890,7 +890,7 @@
           ],
           "kind": "passive",
           "design": "Уменьшает стоимость «Раздвоенного выпада».",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_15",
@@ -921,7 +921,7 @@
           ],
           "kind": "mechanic",
           "design": "Общий активный призыв начинает повторять подходящие личные атаки на всём сроке существования. Ранги настраивают долю повторённого урона.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_17",
@@ -952,7 +952,7 @@
           ],
           "kind": "passive",
           "design": "Улучшает урон A04/A06, включая их долевые повторения без второго применения того же бонуса.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_19",
@@ -966,7 +966,7 @@
           ],
           "kind": "active",
           "design": "Следующая подходящая атака хозяина получает усиление повторов образами. Не вызывает новый отряд и не сбрасывает перезарядку A08; эффект не складывается с собой.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_20",

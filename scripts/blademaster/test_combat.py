@@ -418,7 +418,7 @@ class CombatDataTests(unittest.TestCase):
         tree = catalog["talent_trees"][1]
         implemented = {n["key"] for n in tree["nodes"] if n["implementation"] == "source_added_uncompiled"}
         self.assertEqual(implemented, set(data["nodes"]))
-        self.assertEqual(len(implemented), 5)
+        self.assertEqual(len(implemented), 12)
         talents = DBC.read(self.output / "DBFilesClient/talent.dbc")
         added = {talents.words(r)[0] for r in talents.records}
         for node in tree["nodes"]:
@@ -429,6 +429,63 @@ class CombatDataTests(unittest.TestCase):
         self.assertEqual(data["out_of_combat_ms"], 10000)
         self.assertLessEqual(data["nodes"]["T2_04"]["values"][-1] + data["nodes"]["T2_08"]["values"][-1], 60)
         self.assertIn("deception-tuning.json", self.manifest["combat"]["design_sha256"])
+
+    def test_deception_active_attacks_have_own_family_bits_and_native_learning_categories(self):
+        nodes, tuning = mastery_data.load()
+        lines = DBC.read(self.output / "DBFilesClient/skilllineability.dbc")
+        for code in ("T2_07", "T2_13"):
+            entry = nodes[code]["rank_spell_ids"][0]
+            row = self.spells.by_id(entry)
+            self.assertEqual(row[71:74], [121, 31, 0])
+            self.assertEqual(row[80:82], [0xFFFFFFFF, tuning["nodes"][code]["values"][0] - 1])
+            self.assertEqual(row[24], 0)  # no critical-window prerequisite
+            self.assertEqual(row[208:212], [FAMILY, BITS[code], 0, 0])
+            learned = [lines.words(r) for r in lines.records if lines.words(r)[2] == entry]
+            self.assertEqual(len(learned), 1)
+            self.assertEqual(learned[0][1], 59001)
+            self.assertEqual(learned[0][8], 0)  # no automatic talent learning
+        self.assertEqual(BITS["T2_07"], 1 << 10)
+        self.assertEqual(BITS["T2_13"], 1 << 11)
+
+    def test_twin_followup_is_single_target_free_and_separate_from_original_aoe_sweep(self):
+        data = deception_data.load()
+        row = self.spells.by_id(data["twin_followup_spell_id"])
+        parent = self.spells.by_id(901160)
+        self.assertEqual(row[71:74], parent[71:74])
+        self.assertEqual(row[80:83], parent[80:83])
+        self.assertEqual(row[86:88], [6, 6])
+        self.assertEqual(row[89:94], [0] * 5)
+        self.assertEqual(row[42], 0)
+        self.assertEqual(row[29], 0)
+        self.assertEqual(row[205:207], [0, 0])
+        self.assertEqual(row[208:212], [FAMILY, 0, 0, 0])
+        self.assertTrue(row[7] & 0x200)
+        original = self.spells.by_id(self.tuning["images"]["sweep_followup_spell_id"])
+        self.assertNotEqual(row[0], original[0])
+        cost = self.spells.by_id(901167)
+        self.assertEqual(cost[122:125], [BITS["T2_13"], 0, 0])
+        lines = DBC.read(self.output / "DBFilesClient/skilllineability.dbc")
+        self.assertNotIn(data["twin_followup_spell_id"], {lines.words(r)[2] for r in lines.records})
+
+    def test_prepared_strike_is_one_bounded_temporary_buff_not_another_summon(self):
+        data = deception_data.load()
+        row = self.spells.by_id(901190)
+        self.assertEqual(row[71:74], [6, 0, 0])
+        self.assertEqual(row[95:98], [4, 0, 0])
+        self.assertEqual(row[86], 1)
+        self.assertEqual(row[29], 30000)
+        self.assertEqual(row[40], 1)
+        self.assertEqual(row[42], 10)
+        self.assertEqual(row[49], 1)
+        duration = DBC.read(self.source / "spellduration.dbc").by_id(row[40])
+        self.assertEqual(duration[1:], [10000, 0, 10000])
+        self.assertEqual(row[208:212], [FAMILY, 0, 0, 0])
+        self.assertIn('901190', (FEATURE / "sql/006_deception_charges.sql").read_text())
+        strongest = (data["nodes"]["T2_04"]["values"][-1] + data["nodes"]["T2_08"]["values"][-1]
+                     + data["nodes"]["T2_19"]["values"][-1] + data["finisher_echo_bonus"])
+        self.assertLessEqual(strongest, data["passive_repeat_cap"])
+        self.assertLessEqual(data["nodes"]["T2_16"]["values"][-1] + data["nodes"]["T2_19"]["values"][-1],
+                             data["active_repeat_cap"])
 
     def test_first_tree_has_all_27_implemented_nodes(self):
         catalog = json.loads((FEATURE / "class-catalog.json").read_text())

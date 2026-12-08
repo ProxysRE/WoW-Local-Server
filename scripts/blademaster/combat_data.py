@@ -162,6 +162,8 @@ def append_combat(tables: dict[str, DBC], source: Path) -> dict:
             for name in ("spellduration", "spellradius", "spellrange")}
     if refs["spellduration"].by_id(31)[1:] != [tuning["exposure"]["duration_ms"], 0, 8000]:
         raise DBCError("Exposure duration reference differs from 8 seconds")
+    if refs["spellduration"].by_id(deception_data.load()["nodes"]["T2_19"]["duration_id"])[1:] != [10000, 0, 10000]:
+        raise DBCError("Prepared Strike duration reference differs from 10 seconds")
     for entry, radius in ((8, 5.0), (32, 12.0)):
         if refs["spellradius"].by_id(entry)[1:] != [float_bits(radius), 0, float_bits(radius)]:
             raise DBCError("Area radius reference differs")

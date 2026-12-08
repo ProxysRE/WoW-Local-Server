@@ -14,6 +14,12 @@ struct CastBudget
 {
     int weaponBonus = 0;
     int masteryBonus = 0;
+    unsigned int sequenceSpell = 0;
+    unsigned int preparedBonus = 0;
+    unsigned int passiveBonus = 0;
+    unsigned int activePercent = 0;
+    bool echoQueued = false;
+    std::vector<ObjectGuid> activeImages;
     bool criticalConsumed = false;
     bool hitConsumed = false;
     bool imprintConsumed = false;

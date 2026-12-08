@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <deque>
 #include <limits>
 #include <utility>
 #include <vector>
@@ -36,10 +37,18 @@ struct ImageState : DataMap::Base
     std::array<std::vector<ObjectGuid>, 2> groups;
 };
 
+struct ImageReplayRequest
+{
+    std::shared_ptr<EchoPacket> packet;
+    uint32 percent = 0;
+};
+
 struct ImageRepeatState : DataMap::Base
 {
     std::shared_ptr<EchoPacket> packet;
     uint32 percent = 0;
+    uint32 inFlight = 0;
+    std::deque<ImageReplayRequest> pending;
 };
 constexpr char ImageRepeatKey[] = "Blademaster.ImageRepeat";
 
@@ -107,6 +116,37 @@ void SyncImages(Player* owner, ImageGroup group)
     }
 }
 
+std::vector<ObjectGuid> SnapshotActiveImages(Player* owner)
+{
+    if (!owner || !owner->IsInWorld())
+        return {};
+    SyncImages(owner, ImageGroup::Active);
+    ImageState* state = owner->CustomData.Get<ImageState>(ImageStateKey);
+    return state ? state->groups[uint32(ImageGroup::Active)] : std::vector<ObjectGuid>{};
+}
+
+void RepeatActiveImages(Player* owner, std::vector<ObjectGuid> const& images,
+    std::shared_ptr<EchoPacket> const& packet, unsigned int percent)
+{
+    if (!owner || !owner->IsInWorld() || !packet || packet->hits.empty() || !owner->HasAura(SPELL_MIRROR_IMAGES))
+        return;
+    ImageState* state = owner->CustomData.Get<ImageState>(ImageStateKey);
+    if (!state)
+        return;
+    auto const& current = state->groups[uint32(ImageGroup::Active)];
+    for (ObjectGuid const& guid : images)
+    {
+        if (std::find(current.begin(), current.end(), guid) == current.end())
+            continue;
+        Creature* image = owner->GetMap()->GetCreature(guid);
+        if (!image || !image->IsAlive() || image->GetEntry() != NPC_IMAGE || image->GetOwnerGUID() != owner->GetGUID())
+            continue;
+        auto* repeat = image->CustomData.GetDefault<ImageRepeatState>(ImageRepeatKey);
+        if (repeat->pending.size() + repeat->inFlight < ACTIVE_REPLAY_QUEUE_CAP)
+            repeat->pending.push_back({ packet, std::min<uint32>(percent, ACTIVE_REPEAT_CAP) });
+    }
+}
+
 TempSummon* CreateImage(Player* owner, ImageGroup group, uint32 lifetime, float angle)
 {
     if (!ImageTemplateAvailable())
@@ -165,7 +205,7 @@ bool CreatePassiveImage(Player* owner, std::shared_ptr<EchoPacket> const& packet
             percent += uint32(std::max(0, effect->GetAmount()));
             break;
         }
-    repeat->percent = std::min<uint32>(percent, 60);
+    repeat->percent = std::min<uint32>(percent, PASSIVE_REPEAT_CAP);
     if (!owner->HasAura(SPELL_PASSIVE_IMAGES) && !owner->AddAura(SPELL_PASSIVE_IMAGES, owner))
     {
         ClearImages(owner, ImageGroup::Passive);
@@ -269,14 +309,13 @@ struct npc_blademaster_image : ScriptedAI
             && owner && owner->GetSelectedUnit() == target;
     }
 
-    void RepeatHits(bool second)
+    void RepeatHits(std::shared_ptr<EchoPacket> const& packet, uint32 percent, bool second)
     {
         Player* owner = Owner();
-        auto* repeat = me->CustomData.Get<ImageRepeatState>(ImageRepeatKey);
-        if (dismissed || !owner || !repeat || !repeat->packet)
+        if (dismissed || !owner || !packet)
             return;
         bool usedFallback = false;
-        for (EchoHit const& hit : repeat->packet->hits)
+        for (EchoHit const& hit : packet->hits)
         {
             if (hit.second != second)
                 continue;
@@ -288,7 +327,7 @@ struct npc_blademaster_image : ScriptedAI
                     continue;
                 target = owner->GetSelectedUnit();
                 // Never hit an original surviving recipient twice via fallback.
-                if (target && std::any_of(repeat->packet->hits.begin(), repeat->packet->hits.end(),
+                if (target && std::any_of(packet->hits.begin(), packet->hits.end(),
                     [target, second](EchoHit const& other)
                     {
                         return other.second == second && other.target == target->GetGUID();
@@ -297,17 +336,34 @@ struct npc_blademaster_image : ScriptedAI
                 usedFallback = true;
             }
             if (!SafeTarget(target) || !me->IsWithinLOSInMap(target)
-                || !me->IsWithinDistInMap(target, repeat->packet->range + 2.0f)
+                || !me->IsWithinDistInMap(target, packet->range + 2.0f)
                 || std::fabs(me->GetPositionZ() - target->GetPositionZ()) > MAX_VERTICAL_DELTA)
                 continue;
             int32 const damage = int32(std::min<int64>(
-                int64(hit.damage) * repeat->percent / 100, std::numeric_limits<int32>::max()));
+                int64(hit.damage) * percent / 100, std::numeric_limits<int32>::max()));
             if (damage > 0)
             {
                 me->SetFacingToObject(target);
                 me->CastCustomSpell(SPELL_IMAGE_REPLAY, SPELLVALUE_BASE_POINT0, damage, target, true);
             }
         }
+    }
+
+    void ScheduleRepeat(std::shared_ptr<EchoPacket> const& packet, uint32 percent, bool initial)
+    {
+        scheduler.Schedule(Milliseconds(IMAGE_REPEAT_DELAY_MS), [this, packet, percent, initial](TaskContext /*context*/)
+        {
+            RepeatHits(packet, percent, false);
+            scheduler.Schedule(Milliseconds(SWEEP_DELAY_MS), [this, packet, percent, initial](TaskContext /*secondContext*/)
+            {
+                RepeatHits(packet, percent, true);
+                if (initial)
+                    repeatCompleted = true;
+                else if (auto* state = me->CustomData.Get<ImageRepeatState>(ImageRepeatKey))
+                    if (state->inFlight)
+                        --state->inFlight;
+            });
+        });
     }
 
     bool CanAIAttack(Unit const* target) const override { return Allowed(target); }
@@ -407,19 +463,20 @@ struct npc_blademaster_image : ScriptedAI
     {
         if (dismissed)
             return;
-        if (group == ImageGroup::Passive && !repeatStarted)
+        auto* repeat = me->CustomData.Get<ImageRepeatState>(ImageRepeatKey);
+        if (group == ImageGroup::Passive && !repeatStarted && repeat && repeat->packet)
         {
             repeatStarted = true;
-            scheduler.Schedule(Milliseconds(IMAGE_REPEAT_DELAY_MS), [this](TaskContext /*context*/)
-            {
-                RepeatHits(false);
-                scheduler.Schedule(Milliseconds(SWEEP_DELAY_MS), [this](TaskContext /*secondContext*/)
-                {
-                    RepeatHits(true);
-                    repeatCompleted = true;
-                });
-            });
+            ScheduleRepeat(repeat->packet, repeat->percent, true);
         }
+        if (group == ImageGroup::Active && repeat)
+            while (!repeat->pending.empty())
+            {
+                auto request = std::move(repeat->pending.front());
+                repeat->pending.pop_front();
+                ++repeat->inFlight;
+                ScheduleRepeat(request.packet, request.percent, false);
+            }
         scheduler.Update(diff);
         if (me->GetVictim() && !Allowed(me->GetVictim()))
             me->AttackStop();

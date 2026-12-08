@@ -68,6 +68,107 @@
         3000
       ],
       "description": "Время жизни пассивного образа увеличено на {value} мс."
+    },
+    "T2_06": {
+      "name_en": "Follow Through",
+      "symbol": "FOLLOW_THROUGH",
+      "aura": 4,
+      "values": [
+        2,
+        4,
+        6
+      ],
+      "description": "Личный урон Перекрёстного удара повышен на {value}%. Повтор учитывает этот бонус один раз."
+    },
+    "T2_07": {
+      "name_en": "Resonant Strike",
+      "symbol": "RESONANT_STRIKE",
+      "active": true,
+      "needs_window": false,
+      "energy": 30,
+      "target": "enemy",
+      "range_id": 2,
+      "cooldown_ms": 6000,
+      "values": [
+        135
+      ],
+      "description": "Наносит {value}% нормализованного урона оружия. Если приём вызывает пассивный образ, доля первого повтора повышена на 10 процентных пунктов."
+    },
+    "T2_13": {
+      "name_en": "Twin Lunge",
+      "symbol": "TWIN_LUNGE",
+      "active": true,
+      "needs_window": false,
+      "energy": 45,
+      "target": "enemy",
+      "range_id": 2,
+      "cooldown_ms": 9000,
+      "requires": "T2_07",
+      "values": [
+        100
+      ],
+      "description": "Два удара по {value}% нормализованного урона оружия по одной цели, с промежутком 0,25 сек. Одна оплата, максимум один заряд и один возврат энергии за крит на весь приём."
+    },
+    "T2_14": {
+      "name_en": "Unified Silhouette",
+      "symbol": "UNIFIED_SILHOUETTE",
+      "aura": 107,
+      "misc": 14,
+      "sign": -1,
+      "affects": [
+        "T2_13"
+      ],
+      "requires": "T2_13",
+      "values": [
+        2,
+        4,
+        6
+      ],
+      "description": "Стоимость Раздвоенного выпада снижена на {value} энергии."
+    },
+    "T2_16": {
+      "name_en": "Joint Assault",
+      "symbol": "JOINT_ASSAULT",
+      "aura": 4,
+      "requires": "T2_04",
+      "values": [
+        5,
+        10,
+        15
+      ],
+      "description": "Каждый активный образ повторяет {value}% некритического урона подходящих личных приёмов хозяина. Образы, появившиеся после начала приёма, не участвуют."
+    },
+    "T2_18": {
+      "name_en": "Sharp Edge",
+      "symbol": "SHARP_EDGE",
+      "aura": 4,
+      "values": [
+        2,
+        4,
+        6
+      ],
+      "description": "Личный урон Широкой дуги и Пронзающего клинка повышен на {value}%. Повтор учитывает этот бонус один раз."
+    },
+    "T2_19": {
+      "name_en": "Prepared Strike",
+      "symbol": "PREPARED_STRIKE",
+      "active": true,
+      "mode": "buff",
+      "energy": 10,
+      "target": "self",
+      "range_id": 1,
+      "cooldown_ms": 30000,
+      "duration_id": 1,
+      "requires": "T2_16",
+      "values": [
+        15
+      ],
+      "description": "В течение 10 сек. следующий подходящий атакующий приём усиливает свои повторы образами на {value} процентных пунктов. Расходуется при применении приёма, даже если он полностью промахнулся."
     }
-  }
+  },
+  "twin_followup_spell_id": 903014,
+  "finisher_echo_bonus": 10,
+  "passive_repeat_cap": 80,
+  "active_repeat_cap": 30,
+  "active_queue_cap": 2
 }
