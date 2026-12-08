@@ -17,6 +17,7 @@ import mastery_data
 import deception_data
 import defense_data
 import spell_families
+import progression_data
 
 ROOT = Path(__file__).resolve().parents[2]
 FEATURE = ROOT / "features/blademaster"
@@ -147,7 +148,7 @@ def generated_sources() -> dict[Path, str]:
         f"DELETE FROM `spell_group` WHERE `id` = 1004 AND `spell_id` = {group};\n"
         f"INSERT INTO `spell_group` (`id`, `spell_id`) VALUES (1004, {group});\n"
     )
-    return {**mastery_data.sources(), **deception_data.sources(), **defense_data.sources(), FEATURE / "module/src/BlademasterCombatData.h": header,
+    return {**progression_data.sources(), **mastery_data.sources(), **deception_data.sources(), **defense_data.sources(), FEATURE / "module/src/BlademasterCombatData.h": header,
             FEATURE / "sql/002_combat_scripts.sql": sql,
             FEATURE / "sql/004_attack_power_group.sql": ap_sql,
             FEATURE / "sql/003_image_template.sql": advanced_data.template_sql(abilities, tuning)}
@@ -265,6 +266,7 @@ def append_combat(tables: dict[str, DBC], source: Path) -> dict:
     implemented_talents = mastery_data.append(tables, base, WEAPON_MASK, tuning["global_cooldown_ms"], abilities)
     deception_data.append_helpers(tables["spell"], base)
     defense_data.append_helpers(tables["spell"], base, refs)
+    progression_data.append(tables)
 
     exposure = base(tuning["exposure"]["spell_id"], "Exposure", "Раскрытие",
                     "Следующий Перекрёстный удар этого Мастера клинка наносит дополнительный урон.")
@@ -281,13 +283,13 @@ def append_combat(tables: dict[str, DBC], source: Path) -> dict:
     for code in tuning["abilities"]:
         if code == "A01":
             continue
-        # AcquireMethod=0: visible class skill, learned by the future trainer/module,
+        # AcquireMethod=0: visible class skill, learned through the native class trainer,
         # never grant every high-level spell when the initial skill is created.
         row = [next_id, 59000, abilities[code]["spell_id"], 1, 512, 0, 0, 0, 0, 0, 0, 0, 0, 0]
         lines.append(row)
         next_id += 1
     hashes = {name: hashlib.sha256((FEATURE / name).read_bytes()).hexdigest()
-              for name in ("class-catalog.json", "combat-tuning.json", "blade-mastery-tuning.json", "deception-tuning.json", "defense-tuning.json")}
+              for name in ("class-catalog.json", "combat-tuning.json", "blade-mastery-tuning.json", "deception-tuning.json", "defense-tuning.json", "progression.json")}
     return {"status": "internal_sources_not_compiled_or_playtested", "implemented_codes": list(tuning["abilities"]),
             "exposure_spell_id": tuning["exposure"]["spell_id"], "design_sha256": hashes,
             "implemented_talents": implemented_talents,

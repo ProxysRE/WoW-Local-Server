@@ -1,0 +1,11 @@
+{
+  "format": "blademaster.progression/1",
+  "trainer_id": 910001,
+  "creature_entry": 910001,
+  "menu_id": 910001,
+  "text_id": 910001,
+  "mail_spell_id": 8737,
+  "mail_level": 40,
+  "cost_per_level_squared": 10,
+  "rank_policy": "single_rank_scaling"
+}

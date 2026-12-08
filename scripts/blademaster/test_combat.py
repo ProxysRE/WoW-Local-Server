@@ -12,6 +12,7 @@ from dbc import DBC
 import mastery_data
 import deception_data
 import defense_data
+import progression_data
 from spell_families import FAMILY, BITS, mask
 
 
@@ -50,6 +51,46 @@ class CombatDataTests(unittest.TestCase):
             new = DBC.read(self.output / "DBFilesClient" / (name + ".dbc"))
             self.assertEqual(new.records[:len(old.records)], old.records, name)
             self.assertEqual(new.strings[:len(old.strings)], old.strings, name)
+
+    def test_native_training_teaches_exactly_common_abilities_and_mail_at_matching_levels(self):
+        lessons = progression_data.lessons()
+        self.assertEqual(len(lessons), 28)
+        common = {ability['spell_id'] for ability in self.abilities.values()}
+        self.assertEqual({row['spell'] for row in lessons}, common | {8737})
+        sql = (FEATURE / 'sql/008_training.sql').read_text()
+        emitted = {(int(spell), int(cost), int(level)) for spell, cost, level in
+                   re.findall(r'SELECT 910001, (\d+), (\d+), (\d+) WHERE @BM_TRAINING_OK = 1', sql)}
+        self.assertEqual(emitted, {(row['spell'], row['cost'], row['level']) for row in lessons})
+        for row in lessons:
+            if row['code'] == 'MAIL':
+                self.assertEqual((row['level'], row['cost']), (40, 22000))
+            else:
+                self.assertEqual(self.spells.by_id(row['spell'])[38:40], [row['level']] * 2)
+        self.assertIn('progression.json', self.manifest['combat']['design_sha256'])
+
+    def test_mail_is_an_explicit_level_40_proficiency_without_automatic_skill_grant(self):
+        lines = DBC.read(self.output / 'DBFilesClient/skilllineability.dbc')
+        links = [lines.words(r) for r in lines.records
+                 if lines.words(r)[2] == 8737 and lines.words(r)[4] == 512]
+        self.assertEqual(len(links), 1)
+        self.assertEqual(links[0][1:5], [413, 8737, 1, 512])
+        self.assertEqual(links[0][9], 0)
+        race = DBC.read(self.output / 'DBFilesClient/skillraceclassinfo.dbc')
+        matching = [race.words(r) for r in race.records if race.words(r)[1:4] == [413, 1, 512]]
+        self.assertEqual(len(matching), 1)
+        self.assertEqual(matching[0][5], 40)
+        self.assertEqual(self.spells.by_id(8737)[71:74], [60, 0, 0])
+        self.assertEqual(self.spells.by_id(8737)[68:71], [4, 8, 0])
+
+    def test_trainer_uses_native_class_gating_reset_and_paid_dual_spec(self):
+        sql = (FEATURE / 'sql/008_training.sql').read_text()
+        self.assertIn("SELECT 910001, 0, 10,", sql)  # class trainer, class10
+        self.assertIn("'Хочу сбросить таланты.', 16, 16,", sql)
+        self.assertIn("'Купить вторую специализацию.', 18, 16, 910001, 10000000", sql)
+        self.assertNotIn('INSERT INTO `creature`', sql)  # no unreviewed world spawn
+        self.assertIn('NOT EXISTS', sql)
+        self.assertIn('BlademasterTrainingInstalled', sql)
+        self.assertEqual(progression_data.load()['rank_policy'], 'single_rank_scaling')
 
     def test_attacks_use_only_normalized_two_handed_damage_without_donor_mechanics(self):
         for code, data in self.tuning["abilities"].items():
