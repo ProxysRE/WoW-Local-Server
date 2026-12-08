@@ -274,10 +274,24 @@ class spell_blademaster_focus : public SpellScript
         return SPELL_CAST_OK;
     }
 
+    void Enhance(SpellEffIndex /*index*/)
+    {
+        Player* player = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
+        if (!player || player->getClass() != CLASS_BLADEMASTER || SnapshotActiveImages(player).empty())
+            return;
+        for (auto it = PRESERVE_ENERGY.rbegin(); it != PRESERVE_ENERGY.rend(); ++it)
+            if (AuraEffect* effect = player->GetAuraEffect(*it, EFFECT_0))
+            {
+                SetEffectValue(GetEffectValue() + std::max(0, effect->GetAmount()));
+                break;
+            }
+    }
+
     void Register() override
     {
         // Native SPELL_EFFECT_ENERGIZE clamps to max energy and logs the actual gain.
         OnCheckCast += SpellCheckCastFn(spell_blademaster_focus::CheckCast);
+        OnEffectHitTarget += SpellEffectFn(spell_blademaster_focus::Enhance, EFFECT_0, SPELL_EFFECT_ENERGIZE);
     }
 };
 }

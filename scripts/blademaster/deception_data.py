@@ -6,6 +6,29 @@ from dbc import DBCError
 FEATURE = Path(__file__).resolve().parents[2] / 'features/blademaster'
 
 
+def minimum_class_costs(data):
+    """Worst-case simultaneous class-only discounts, before external free-cast effects."""
+    combat = json.loads((FEATURE / 'combat-tuning.json').read_text())['abilities']
+    mastery = json.loads((FEATURE / 'blade-mastery-tuning.json').read_text())['nodes']
+    nodes = data['nodes']
+    def top(table, key):
+        return max(table[key]['values'])
+    window = top(nodes, 'T2_26')
+    leap = top(mastery, 'T1_18')
+    costs = {key: combat[key]['energy'] - window for key in ('A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07')}
+    costs['A01'] -= top(mastery, 'T1_02') + top(mastery, 'T1_11') + leap
+    costs['A02'] -= top(nodes, 'T2_01') + leap
+    costs['A03'] -= top(mastery, 'T1_24') + leap
+    for key in ('T1_07', 'T1_13', 'T1_27'):
+        costs[key] = mastery[key]['energy'] - window
+    costs['T1_07'] -= top(mastery, 'T1_14') + leap
+    costs['T1_13'] -= top(mastery, 'T1_14')
+    costs['T1_27'] -= leap
+    costs['T2_07'] = nodes['T2_07']['energy'] - leap - window
+    costs['T2_13'] = nodes['T2_13']['energy'] - top(nodes, 'T2_14') - leap - window
+    return costs
+
+
 def load():
     data = json.loads((FEATURE / 'deception-tuning.json').read_text())
     if (data['charge_spell_id'], data['replay_spell_id']) != (903012, 903013):
@@ -15,16 +38,24 @@ def load():
     if not 100 <= data['repeat_delay_ms'] <= 1000 or data['max_packet_hits'] != 10:
         raise DBCError('Invalid image replay budget')
     if (data['nodes']['T2_04']['values'][-1] + data['nodes']['T2_08']['values'][-1]
-            + data['finisher_echo_bonus'] + data['nodes']['T2_19']['values'][-1] > data['passive_repeat_cap']):
+            + data['finisher_echo_bonus'] + data['nodes']['T2_19']['values'][-1]
+            + data['nodes']['T2_24']['values'][-1] > data['passive_repeat_cap']):
         raise DBCError('Passive repeat exceeds its initial damage budget')
     if data['twin_followup_spell_id'] != 903014 or data['active_queue_cap'] != 2:
         raise DBCError('Twin helper ID or active queue budget changed')
-    if data['nodes']['T2_16']['values'][-1] + data['nodes']['T2_19']['values'][-1] > data['active_repeat_cap']:
+    if (data['nodes']['T2_16']['values'][-1] + data['nodes']['T2_19']['values'][-1]
+            + data['nodes']['T2_27']['values'][-1] + data['nodes']['T2_24']['values'][-1] > data['active_repeat_cap']):
         raise DBCError('Active image replay exceeds budget')
-    if data['passive_repeat_cap'] > 80 or data['active_repeat_cap'] > 30:
+    if data['passive_repeat_cap'] > 90 or data['active_repeat_cap'] > 45:
         raise DBCError('Replay caps exceed initial tuning budget')
     if data['nodes']['T2_19']['duration_id'] != 1 or data['nodes']['T2_19']['cooldown_ms'] < 30000:
         raise DBCError('Prepared Strike must retain its bounded 10-second window')
+    if (data['window_cost_spell_id'], data['image_accuracy_spell_id'], data['image_threat_spell_id']) != (903015, 903016, 903017):
+        raise DBCError('Reserved image modifier helpers changed')
+    if max(data['nodes']['T2_23']['values']) > 3000 or max(data['nodes']['T2_21']['values']) > 20:
+        raise DBCError('Image lifetime/count multiplier exceeds budget')
+    if min(minimum_class_costs(data).values()) < 5:
+        raise DBCError('Class-only discounts violate the five-energy floor')
     return data
 
 
@@ -45,11 +76,13 @@ def sources():
                   ('finisher_echo_bonus', 'FINISHER_ECHO_BONUS'),
                   ('passive_repeat_cap', 'PASSIVE_REPEAT_CAP'), ('active_repeat_cap', 'ACTIVE_REPEAT_CAP'),
                   ('active_queue_cap', 'ACTIVE_REPLAY_QUEUE_CAP'),
+                  ('window_cost_spell_id', 'SPELL_WINDOW_COST'),
+                  ('image_accuracy_spell_id', 'SPELL_IMAGE_ACCURACY'), ('image_threat_spell_id', 'SPELL_IMAGE_THREAT'),
                   ('charge_spell_id', 'SPELL_MOVEMENT_CHARGES'), ('replay_spell_id', 'SPELL_IMAGE_REPLAY'),
                   ('threshold', 'IMPRINT_THRESHOLD'), ('out_of_combat_ms', 'IMPRINT_GRACE_MS'),
                   ('repeat_delay_ms', 'IMAGE_REPEAT_DELAY_MS'), ('max_packet_hits', 'MAX_REPLAY_HITS')))
               + '\n}\n#endif\n')
-    entries = (data['charge_spell_id'], 901190)
+    entries = (data['charge_spell_id'], 901190, data['window_cost_spell_id'])
     sql = ''
     for entry in entries:
         sql += ('-- Temporary threshold charges must not survive relogging. Preserve other custom flags.\n'
@@ -77,3 +110,14 @@ def append_helpers(spells, base):
     twin[7] |= 0x200  # native defender/gear procs; class budgets remain shared
     spells.localized(twin, 136, 'Twin Lunge: second hit', 'Раздвоенный выпад: второй удар')
     spells.append(twin)
+
+    from spell_families import mask
+    cost = base(data['window_cost_spell_id'], 'Unbroken Tempo', 'Без потери темпа', '')
+    cost[4], cost[40], cost[71], cost[74], cost[80], cost[86], cost[95], cost[110] = 0x80, 21, 6, 1, 0xFFFFFFFE, 1, 107, 14
+    cost[122:125] = [mask(['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07', 'T1_07', 'T1_13', 'T1_27', 'T2_07', 'T2_13']), 0, 0]
+    spells.append(cost)
+    for key, name, aura, misc in (('image_accuracy_spell_id', 'Image Accuracy', 54, 0),
+                                  ('image_threat_spell_id', 'Image Threat', 10, 1)):
+        row = base(data[key], name, name, '')
+        row[4], row[40], row[71], row[74], row[80], row[86], row[95], row[110] = 0x80, 21, 6, 1, 0, 1, aura, misc
+        spells.append(row)

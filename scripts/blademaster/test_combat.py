@@ -270,7 +270,7 @@ class CombatDataTests(unittest.TestCase):
                 self.assertEqual(row[3], 0)  # no stun mechanic
                 self.assertEqual(row[12:16], [0, 0, 0, 0])
                 self.assertEqual(row[205:207], [133, 1000])
-                self.assertEqual(row[208:212], [FAMILY, 0, 0, 0])
+                self.assertEqual(row[208:212], [FAMILY, BITS.get(code, 0), 0, 0])
                 self.assertFalse(row[4] & 0x20000000)  # no immunity bypass
 
     def test_leap_damage_is_separate_free_normalized_impact_without_its_own_jump(self):
@@ -418,7 +418,7 @@ class CombatDataTests(unittest.TestCase):
         tree = catalog["talent_trees"][1]
         implemented = {n["key"] for n in tree["nodes"] if n["implementation"] == "source_added_uncompiled"}
         self.assertEqual(implemented, set(data["nodes"]))
-        self.assertEqual(len(implemented), 12)
+        self.assertEqual(len(implemented), 27)
         talents = DBC.read(self.output / "DBFilesClient/talent.dbc")
         added = {talents.words(r)[0] for r in talents.records}
         for node in tree["nodes"]:
@@ -487,6 +487,74 @@ class CombatDataTests(unittest.TestCase):
         self.assertLessEqual(data["nodes"]["T2_16"]["values"][-1] + data["nodes"]["T2_19"]["values"][-1],
                              data["active_repeat_cap"])
 
+    def test_deception_native_cooldowns_and_private_movement_flags_are_exact(self):
+        nodes, tuning = mastery_data.load()
+        for key, code in (("T2_09", "M02"), ("T2_22", "M03")):
+            for entry, value in zip(nodes[key]["rank_spell_ids"], tuning["nodes"][key]["values"]):
+                row = self.spells.by_id(entry)
+                self.assertEqual(row[95], 107)
+                self.assertEqual(row[110], 11)
+                self.assertEqual(row[122:125], [BITS[code], 0, 0])
+                self.assertEqual(row[80], (-value - 1) & 0xFFFFFFFF)
+            self.assertEqual(self.spells.by_id(self.abilities[code]["spell_id"])[209], BITS[code])
+        self.assertEqual(BITS["M02"], 1 << 12)
+        self.assertEqual(BITS["M03"], 1 << 13)
+
+    def test_agility_talents_keep_native_stat_auras_for_immediate_stat_recalculation(self):
+        nodes, tuning = mastery_data.load()
+        for key in ("T1_06", "T2_03"):
+            for entry, amount in zip(nodes[key]["rank_spell_ids"], tuning["nodes"][key]["values"]):
+                row = self.spells.by_id(entry)
+                self.assertEqual(row[95], 268)
+                self.assertEqual(row[110], 1)
+                self.assertEqual(row[80], amount - 1)
+        self.assertEqual(tuning["nodes"]["T2_03"]["values"], [10, 20, 30, 40, 50])
+
+    def test_image_modifier_helpers_are_native_hidden_isolated_and_unlearned(self):
+        data = deception_data.load()
+        lines = DBC.read(self.output / "DBFilesClient/skilllineability.dbc")
+        learned = {lines.words(r)[2] for r in lines.records}
+        for key, aura, misc in (("image_accuracy_spell_id", 54, 0), ("image_threat_spell_id", 10, 1)):
+            row = self.spells.by_id(data[key])
+            self.assertEqual(row[71:74], [6, 0, 0])
+            self.assertEqual(row[95:98], [aura, 0, 0])
+            self.assertEqual(row[110], misc)
+            self.assertTrue(row[4] & 0x80)
+            self.assertEqual(row[208:212], [FAMILY, 0, 0, 0])
+            self.assertNotIn(row[0], learned)
+
+    def test_active_window_discount_matches_cost_probes_and_preserves_energy_floor(self):
+        data = deception_data.load()
+        row = self.spells.by_id(data["window_cost_spell_id"])
+        attacks = [key for key in BITS if key not in ("M02", "M03")]
+        self.assertEqual(row[95], 107)
+        self.assertEqual(row[110], 14)
+        self.assertEqual(row[122:125], [mask(attacks), 0, 0])
+        self.assertEqual(row[36], 0)  # continuous window, never one charge per target
+        self.assertEqual(row[209:212], [0, 0, 0])
+        self.assertTrue(row[122] & self.spells.by_id(903010)[209])
+        self.assertTrue(row[122] & self.spells.by_id(903011)[209])
+        self.assertFalse(row[122] & BITS["M02"])
+        self.assertFalse(row[122] & BITS["M03"])
+        self.assertIn(str(row[0]), (FEATURE / "sql/006_deception_charges.sql").read_text())
+        minimums = deception_data.minimum_class_costs(data)
+        self.assertEqual(min(minimums.values()), 11)
+        self.assertGreaterEqual(min(minimums.values()), 5)
+
+    def test_final_deception_multipliers_have_bounded_count_duration_and_damage(self):
+        data = deception_data.load()
+        nodes = data["nodes"]
+        passive = sum(max(nodes[k]["values"]) for k in ("T2_04", "T2_08", "T2_19", "T2_24")) + data["finisher_echo_bonus"]
+        active = sum(max(nodes[k]["values"]) for k in ("T2_16", "T2_19", "T2_24", "T2_27"))
+        self.assertEqual(passive, 90)
+        self.assertEqual(active, 45)
+        self.assertEqual(data["passive_repeat_cap"], passive)
+        self.assertEqual(data["active_repeat_cap"], active)
+        self.assertEqual(self.tuning["images"]["active_count"], 3)
+        self.assertEqual(self.tuning["images"]["passive_cap"], 3)
+        self.assertEqual(self.tuning["images"]["active_duration_ms"] + max(nodes["T2_23"]["values"]), 18000)
+        self.assertLessEqual(max(nodes["T2_21"]["values"]), 20)
+
     def test_first_tree_has_all_27_implemented_nodes(self):
         catalog = json.loads((FEATURE / "class-catalog.json").read_text())
         talents = DBC.read(self.output / "DBFilesClient/talent.dbc")
@@ -529,7 +597,7 @@ class CombatDataTests(unittest.TestCase):
     def test_discount_helpers_are_single_charged_native_cost_mods_not_energy_refunds(self):
         _, tuning = mastery_data.load()
         for key, affected in (("tempo_discount_spell_id", ["A01"]),
-                              ("leap_discount_spell_id", ["A01", "A02", "A03", "T1_07", "T1_27"])):
+                              ("leap_discount_spell_id", ["A01", "A02", "A03", "T1_07", "T1_27", "T2_07", "T2_13"])):
             row = self.spells.by_id(tuning[key])
             self.assertEqual(row[71:74], [6, 0, 0])
             self.assertEqual(row[95:98], [107, 0, 0])

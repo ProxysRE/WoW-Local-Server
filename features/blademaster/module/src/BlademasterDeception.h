@@ -21,6 +21,7 @@ struct EchoPacket
 {
     std::vector<EchoHit> hits;
     float range = 5.0f;
+    bool singleTarget = true;
 };
 void BeginImageCast(Player* player, std::shared_ptr<CastBudget> const& budget);
 void RecordImageHit(Player* player, unsigned int spell, ObjectGuid target, std::int32_t damage);

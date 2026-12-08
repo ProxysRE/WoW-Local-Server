@@ -74,6 +74,8 @@ int MasteryDamageBonus(Player* player, unsigned int spell)
     int amount = TalentAmount(player, CLEAN_TECHNIQUE);
     if (AuraEffect* rhythm = player->GetAuraEffect(CONTINUOUS_RHYTHM[0], EFFECT_0))
         amount += rhythm->GetAmount();
+    if (player->HasAura(SPELL_MIRROR_IMAGES))
+        amount += TalentAmount(player, WOVEN_REFLECTIONS);
     if (spell == SPELL_PRECISE_CUT || spell == SPELL_CROSS_STRIKE)
         amount += TalentAmount(player, REPEAT_PRECISION);
     if (spell == SPELL_CROSS_STRIKE)

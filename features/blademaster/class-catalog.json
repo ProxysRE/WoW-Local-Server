@@ -721,7 +721,7 @@
           ],
           "kind": "passive",
           "design": "Дополнительная сила атаки от ловкости, несовместимая по сложению с аналогом первой ветки.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_04",
@@ -752,7 +752,7 @@
           ],
           "kind": "passive",
           "design": "Умеренно повышает здоровье образов. Защиты от АоЕ нет.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_06",
@@ -813,7 +813,7 @@
           ],
           "kind": "passive",
           "design": "Улучшает доступность M02 вне боя, не разрешая применять его в бою.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_10",
@@ -829,7 +829,7 @@
           ],
           "kind": "passive",
           "design": "Повышает точность атак образов, в том числе по движущейся допустимой цели.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_11",
@@ -860,7 +860,7 @@
           ],
           "kind": "passive",
           "design": "Снижает угрозу от урона образов, продолжающую начисляться хозяину.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_13",
@@ -905,7 +905,7 @@
           ],
           "kind": "passive",
           "design": "Улучшает эффективность обычных атак активных образов без копирования дополнительных эффектов.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_16",
@@ -936,7 +936,7 @@
           ],
           "kind": "passive",
           "design": "B01 эффективнее во время общего активного призыва; не даёт энергию за действия копий.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_18",
@@ -982,7 +982,7 @@
           ],
           "kind": "passive",
           "design": "Умеренно усиливает личные атаки во время A08; потери копий не должны превращать сам талант в наказание. Деталь личного усиления — новое предложение, ранее не утверждена.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_21",
@@ -997,7 +997,7 @@
           ],
           "kind": "passive",
           "design": "Небольшой шанс дополнительной пассивной копии при достижении порога. Общий предел сохраняется; не использовать одновременно с другими крупными множителями без расчёта.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_22",
@@ -1012,7 +1012,7 @@
           ],
           "kind": "passive",
           "design": "Улучшает доступность M03, без сброса боя или неуязвимости.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_23",
@@ -1028,7 +1028,7 @@
           ],
           "kind": "passive",
           "design": "Продлевает жизнь активных образов; суммарное время ограничено.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_24",
@@ -1043,7 +1043,7 @@
           ],
           "kind": "passive",
           "design": "Улучшает эффективность одиночных повторов; АоЕ балансируется отдельно.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_25",
@@ -1059,7 +1059,7 @@
           ],
           "kind": "passive",
           "design": "Повышает урон автоатак пассивных копий, оставляя первый повтор главным отличительным действием.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_26",
@@ -1074,7 +1074,7 @@
           ],
           "kind": "passive",
           "design": "Снижает энергетические затраты личных атак в активном окне, с нижним пределом стоимости.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_27",
@@ -1088,7 +1088,7 @@
           ],
           "kind": "mechanic",
           "design": "Усиливает общий A08 и его копирование приёмов. Не создаёт отдельную активную способность. Окончательный вариант — либо улучшение коэффициента, либо одна дополнительная активная копия, выбрать после расчёта.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         }
       ]
     },

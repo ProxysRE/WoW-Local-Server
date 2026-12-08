@@ -22,7 +22,7 @@ def load():
         raise DBCError("Invalid Perfect Cut exposure budget")
     limits = {"T1_02": 6, "T1_10": 20, "T1_11": 6, "T1_12": 1500, "T1_14": 6,
               "T1_15": 25, "T1_16": 30, "T1_17": 2, "T1_18": 6, "T1_19": 15, "T1_20": 20,
-              "T2_11": 3000, "T1_21": 3, "T1_22": 5, "T1_23": 3, "T1_24": 6, "T1_25": 10000, "T1_26": 10}
+              "T2_09": 10000, "T2_22": 4000, "T2_23": 3000, "T2_11": 3000, "T1_21": 3, "T1_22": 5, "T1_23": 3, "T1_24": 6, "T1_25": 10000, "T1_26": 10}
     base_cost, floor = tuning["cross_strike_base_cost"], tuning["cross_strike_client_floor"]
     if not 0 < floor < base_cost <= 100 or base_cost - floor != tuning["nodes"]["T1_24"]["values"][-1]:
         raise DBCError("Cross Strike client/server cost contract changed")
@@ -173,7 +173,7 @@ def append(tables, base, weapon_mask, gcd_ms, abilities):
     for entry, en, ru, affected in (
             (tuning["tempo_discount_spell_id"], "Preserved Tempo", "Сохранённый темп", ["A01"]),
             (tuning["leap_discount_spell_id"], "Confident Step", "Уверенный шаг",
-             ["A01", "A02", "A03", "T1_07", "T1_27"])):
+             ["A01", "A02", "A03", "T1_07", "T1_27", "T2_07", "T2_13"])):
         row = base(entry, en, ru, "Следующий подходящий приём стоит меньше энергии. Один заряд, 5 сек.")
         row[36], row[40], row[71], row[74], row[80], row[86] = 1, 28, 6, 1, 0xFFFFFFFE, 1
         row[95], row[110], row[122:125] = 107, 14, [mask(affected), 0, 0]

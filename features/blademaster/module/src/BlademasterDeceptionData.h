@@ -6,9 +6,12 @@ namespace Blademaster
 {
 inline constexpr std::uint32_t SPELL_TWIN_FOLLOWUP = 903014;
 inline constexpr std::uint32_t FINISHER_ECHO_BONUS = 10;
-inline constexpr std::uint32_t PASSIVE_REPEAT_CAP = 80;
-inline constexpr std::uint32_t ACTIVE_REPEAT_CAP = 30;
+inline constexpr std::uint32_t PASSIVE_REPEAT_CAP = 90;
+inline constexpr std::uint32_t ACTIVE_REPEAT_CAP = 45;
 inline constexpr std::uint32_t ACTIVE_REPLAY_QUEUE_CAP = 2;
+inline constexpr std::uint32_t SPELL_WINDOW_COST = 903015;
+inline constexpr std::uint32_t SPELL_IMAGE_ACCURACY = 903016;
+inline constexpr std::uint32_t SPELL_IMAGE_THREAT = 903017;
 inline constexpr std::uint32_t SPELL_MOVEMENT_CHARGES = 903012;
 inline constexpr std::uint32_t SPELL_IMAGE_REPLAY = 903013;
 inline constexpr std::uint32_t IMPRINT_THRESHOLD = 5;

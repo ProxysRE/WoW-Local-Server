@@ -164,11 +164,186 @@
         15
       ],
       "description": "В течение 10 сек. следующий подходящий атакующий приём усиливает свои повторы образами на {value} процентных пунктов. Расходуется при применении приёма, даже если он полностью промахнулся."
+    },
+    "T2_03": {
+      "name_en": "Light Blade",
+      "symbol": "LIGHT_BLADE",
+      "aura": 268,
+      "misc": 1,
+      "values": [
+        10,
+        20,
+        30,
+        40,
+        50
+      ],
+      "description": "Дополнительная сила атаки равна {value}% ловкости. С аналогом Мастерства клинка действует только больший бонус."
+    },
+    "T2_05": {
+      "name_en": "Clear Silhouette",
+      "symbol": "CLEAR_SILHOUETTE",
+      "aura": 4,
+      "values": [
+        10,
+        20
+      ],
+      "description": "Здоровье образов повышено на {value}%. Не защищает от АоЕ."
+    },
+    "T2_09": {
+      "name_en": "Silent Approach",
+      "symbol": "SILENT_APPROACH",
+      "aura": 107,
+      "misc": 11,
+      "sign": -1,
+      "affects": [
+        "M02"
+      ],
+      "values": [
+        5000,
+        10000
+      ],
+      "description": "Перезарядка Поступи ветра сокращена на {value} мс. По-прежнему нельзя применять в бою."
+    },
+    "T2_10": {
+      "name_en": "Reflected Technique",
+      "symbol": "REFLECTED_TECHNIQUE",
+      "aura": 4,
+      "values": [
+        1,
+        2,
+        3
+      ],
+      "description": "Меткость автоатак и повторов образов повышена на {value} процентных пункта. Дальность и видимость цели по-прежнему обязательны."
+    },
+    "T2_12": {
+      "name_en": "Concealed Design",
+      "symbol": "CONCEALED_DESIGN",
+      "aura": 4,
+      "values": [
+        10,
+        20
+      ],
+      "description": "Угроза от физического урона образов снижена на {value}%. Оставшаяся угроза по-прежнему начисляется хозяину."
+    },
+    "T2_15": {
+      "name_en": "Clear Command",
+      "symbol": "CLEAR_COMMAND",
+      "aura": 4,
+      "values": [
+        5,
+        10
+      ],
+      "description": "Урон автоатак активных образов повышен на {value}%. Не усиливает их повторы."
+    },
+    "T2_17": {
+      "name_en": "Preserve Energy",
+      "symbol": "PRESERVE_ENERGY",
+      "aura": 4,
+      "requires": "T2_16",
+      "values": [
+        5,
+        10
+      ],
+      "description": "Сосредоточение восстанавливает на {value} больше энергии, пока существует хотя бы один активный образ. Действия копий не восстанавливают энергию."
+    },
+    "T2_20": {
+      "name_en": "Woven Reflections",
+      "symbol": "WOVEN_REFLECTIONS",
+      "aura": 4,
+      "values": [
+        2,
+        4,
+        6
+      ],
+      "description": "Пока действует общий активный призыв, личный урон классовых приёмов и автоатак повышен на {value}%. Бонус не зависит от числа оставшихся копий."
+    },
+    "T2_21": {
+      "name_en": "Double Echo",
+      "symbol": "DOUBLE_ECHO",
+      "aura": 4,
+      "requires": "T2_04",
+      "values": [
+        10,
+        20
+      ],
+      "description": "При достижении порога с вероятностью {value}% появляется ещё один пассивный образ. Максимум три пассивные копии; порог не снижается."
+    },
+    "T2_22": {
+      "name_en": "Deliberate Step",
+      "symbol": "DELIBERATE_STEP",
+      "aura": 107,
+      "misc": 11,
+      "sign": -1,
+      "affects": [
+        "M03"
+      ],
+      "values": [
+        2000,
+        4000
+      ],
+      "description": "Перезарядка Отступающего шага сокращена на {value} мс. Не снимает бой и не даёт неуязвимость."
+    },
+    "T2_23": {
+      "name_en": "Lasting Resonance",
+      "symbol": "LASTING_RESONANCE",
+      "aura": 4,
+      "values": [
+        1000,
+        2000,
+        3000
+      ],
+      "description": "Время жизни активных образов увеличено на {value} мс, до 18 сек. при полном ранге."
+    },
+    "T2_24": {
+      "name_en": "Unified Strike",
+      "symbol": "UNIFIED_STRIKE",
+      "aura": 4,
+      "requires": "T2_16",
+      "values": [
+        5,
+        10
+      ],
+      "description": "Доля урона повторов одиночных приёмов повышена на {value} процентных пунктов. Массовые приёмы не усиливаются даже при попадании по одной цели."
+    },
+    "T2_25": {
+      "name_en": "Unfading Trace",
+      "symbol": "UNFADING_TRACE",
+      "aura": 4,
+      "requires": "T2_04",
+      "values": [
+        5,
+        10,
+        15
+      ],
+      "description": "Урон автоатак пассивных образов повышен на {value}%. Не усиливает первый повтор."
+    },
+    "T2_26": {
+      "name_en": "Unbroken Tempo",
+      "symbol": "UNBROKEN_TEMPO",
+      "aura": 4,
+      "values": [
+        2,
+        4
+      ],
+      "description": "Пока действует общий активный призыв, стоимость личных классовых оружейных приёмов снижена на {value} энергии. Классовые скидки оставляют не менее 5 энергии."
+    },
+    "T2_27": {
+      "name_en": "Master of Reflections",
+      "symbol": "MASTER_OF_REFLECTIONS",
+      "aura": 4,
+      "requires": "T2_16",
+      "values": [
+        5
+      ],
+      "description": "Доля урона повторов активных образов повышена на {value} процентных пунктов. Не создаёт дополнительную кнопку или четвёртую активную копию."
     }
   },
   "twin_followup_spell_id": 903014,
   "finisher_echo_bonus": 10,
-  "passive_repeat_cap": 80,
-  "active_repeat_cap": 30,
-  "active_queue_cap": 2
+  "passive_repeat_cap": 90,
+  "active_repeat_cap": 45,
+  "active_queue_cap": 2,
+  "window_cost_spell_id": 903015,
+  "image_accuracy_spell_id": 903016,
+  "image_threat_spell_id": 903017
 }

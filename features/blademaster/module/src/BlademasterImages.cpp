@@ -54,6 +54,15 @@ constexpr char ImageRepeatKey[] = "Blademaster.ImageRepeat";
 
 static constexpr char ImageStateKey[] = "Blademaster.Images";
 
+template<std::size_t N>
+int ImageTalent(Player* owner, std::array<std::uint32_t, N> const& ranks)
+{
+    for (auto it = ranks.rbegin(); it != ranks.rend(); ++it)
+        if (AuraEffect* effect = owner->GetAuraEffect(*it, EFFECT_0))
+            return std::max(0, effect->GetAmount());
+    return 0;
+}
+
 bool ImageTemplateAvailable()
 {
     CreatureTemplate const* data = sObjectMgr->GetCreatureTemplate(NPC_IMAGE);
@@ -252,9 +261,21 @@ private:
         if (!owner || _group != ImageGroup::Active)
             return;
         ClearImages(owner, _group);
+        uint32 const lifetime = IMAGE_LIFETIME_MS + uint32(ImageTalent(owner, LASTING_RESONANCE));
         for (uint32 i = 0; i < IMAGE_COUNT; ++i)
-            CreateImage(owner, _group, IMAGE_LIFETIME_MS, float(2.0 * M_PI * i / IMAGE_COUNT));
+            CreateImage(owner, _group, lifetime, float(2.0 * M_PI * i / IMAGE_COUNT));
         SyncImages(owner, _group);
+        int const discount = ImageTalent(owner, UNBROKEN_TEMPO);
+        if (discount && owner->HasAura(SPELL_MIRROR_IMAGES))
+        {
+            owner->CastCustomSpell(SPELL_WINDOW_COST, SPELLVALUE_BASE_POINT0, -discount, owner, true);
+            if (Aura* aura = owner->GetAura(SPELL_WINDOW_COST))
+                if (Aura* group = owner->GetAura(SPELL_MIRROR_IMAGES))
+                {
+                    aura->SetMaxDuration(group->GetMaxDuration());
+                    aura->SetDuration(group->GetDuration());
+                }
+        }
     }
 
     void Tick(AuraEffect const* /*effect*/)
@@ -267,7 +288,11 @@ private:
     void Remove(AuraEffect const* /*effect*/, AuraEffectHandleModes /*mode*/)
     {
         if (Player* owner = GetTarget()->ToPlayer())
+        {
+            if (_group == ImageGroup::Active)
+                owner->RemoveAura(SPELL_WINDOW_COST);
             ClearImages(owner, _group);
+        }
     }
 
     void Register() override
@@ -287,6 +312,8 @@ struct npc_blademaster_image : ScriptedAI
     bool dismissed = false;
     bool repeatStarted = false;
     bool repeatCompleted = false;
+    float snapshotLow = 0.0f;
+    float snapshotHigh = 0.0f;
 
     Player* Owner() const
     {
@@ -391,7 +418,8 @@ struct npc_blademaster_image : ScriptedAI
         if (Item* weapon = owner->GetWeaponForAttack(BASE_ATTACK, true))
             me->SetVirtualItem(0, weapon->GetEntry());
         me->SetSheath(SHEATH_STATE_MELEE);
-        uint64 const reserve = uint64(owner->GetMaxHealth()) * IMAGE_HEALTH_PERCENT / 100;
+        uint64 const reserve = uint64(owner->GetMaxHealth()) * IMAGE_HEALTH_PERCENT
+            * uint64(100 + ImageTalent(owner, CLEAR_SILHOUETTE)) / 10000;
         uint32 const health = uint32(std::clamp<uint64>(reserve, 1, std::numeric_limits<uint32>::max()));
         me->SetStatFlatModifier(UNIT_MOD_HEALTH, BASE_VALUE, float(health));
         me->SetHealth(me->GetMaxHealth());
@@ -403,9 +431,17 @@ struct npc_blademaster_image : ScriptedAI
         float low, high;
         owner->CalculateMinMaxDamage(BASE_ATTACK, false, true, low, high, 0);
         float const factor = float(IMAGE_DAMAGE_PERCENT) / 100.0f / me->GetAPMultiplier(BASE_ATTACK, false);
-        me->SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, std::max(0.0f, low * factor));
-        me->SetBaseWeaponDamage(BASE_ATTACK, MAXDAMAGE, std::max(0.0f, high * factor));
+        snapshotLow = std::max(0.0f, low * factor);
+        snapshotHigh = std::max(0.0f, high * factor);
+        me->SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, snapshotLow);
+        me->SetBaseWeaponDamage(BASE_ATTACK, MAXDAMAGE, snapshotHigh);
         me->UpdateDamagePhysical(BASE_ATTACK);
+        int const accuracy = ImageTalent(owner, REFLECTED_TECHNIQUE);
+        int const threat = ImageTalent(owner, CONCEALED_DESIGN);
+        if (accuracy)
+            me->CastCustomSpell(SPELL_IMAGE_ACCURACY, SPELLVALUE_BASE_POINT0, accuracy, me, true);
+        if (threat)
+            me->CastCustomSpell(SPELL_IMAGE_THREAT, SPELLVALUE_BASE_POINT0, -threat, me, true);
         me->GetThreatMgr().RegisterRedirectThreat(SPELL_MIRROR_IMAGES, owner->GetGUID(), 100);
         owner->CastSpell(me, SPELL_IMAGE_APPEARANCE, true);
         scheduler.Schedule(Milliseconds(IMAGE_SCAN_MS), [this](TaskContext context)
@@ -433,10 +469,25 @@ struct npc_blademaster_image : ScriptedAI
         });
     }
 
+    void ApplyGroupDamage()
+    {
+        Player* owner = Owner();
+        if (!owner)
+            return;
+        float const factor = 1.0f + float(group == ImageGroup::Active
+            ? ImageTalent(owner, CLEAR_COMMAND) : ImageTalent(owner, UNFADING_TRACE)) / 100.0f;
+        me->SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, snapshotLow * factor);
+        me->SetBaseWeaponDamage(BASE_ATTACK, MAXDAMAGE, snapshotHigh * factor);
+        me->UpdateDamagePhysical(BASE_ATTACK);
+    }
+
     void SetData(uint32 id, uint32 value) override
     {
         if (id == DATA_IMAGE_GROUP && value <= uint32(ImageGroup::Passive))
+        {
             group = ImageGroup(value);
+            ApplyGroupDamage();
+        }
         if (id == DATA_DISMISSED && value)
         {
             dismissed = true;
