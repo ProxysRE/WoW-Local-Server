@@ -25,8 +25,10 @@ inline constexpr std::array<std::uint32_t, 2> LONG_ARC = { 900180, 900181 };
 inline constexpr std::array<std::uint32_t, 3> CONFIDENT_STEP = { 900185, 900186, 900187 };
 inline constexpr std::array<std::uint32_t, 1> CONTINUOUS_RHYTHM = { 900190 };
 inline constexpr std::array<std::uint32_t, 3> REPEAT_PRECISION = { 900195, 900196, 900197 };
+inline constexpr std::array<std::uint32_t, 3> UNERRING_TECHNIQUE = { 900200, 900201, 900202 };
 inline constexpr std::array<std::uint32_t, 2> RELIABLE_BLADE = { 900205, 900206 };
 inline constexpr std::array<std::uint32_t, 3> CRITICAL_STRIKE_MASTER = { 900210, 900211, 900212 };
+inline constexpr std::array<std::uint32_t, 2> FULL_EXPOSURE = { 900215, 900216 };
 inline constexpr std::array<std::uint32_t, 2> ONE_DESIGN = { 900220, 900221 };
 inline constexpr std::array<std::uint32_t, 3> CLEAN_TECHNIQUE = { 900225, 900226, 900227 };
 inline constexpr std::array<std::uint32_t, 1> PERFECT_CUT = { 900230 };
@@ -38,6 +40,8 @@ inline constexpr std::uint32_t RHYTHM_DURATION_MS = 30000;
 inline constexpr std::uint32_t RHYTHM_EXTENSION_STEP_MS = 500;
 inline constexpr std::uint32_t SPELL_TEMPO_DISCOUNT = 903008;
 inline constexpr std::uint32_t SPELL_LEAP_DISCOUNT = 903009;
+inline constexpr std::uint32_t CROSS_STRIKE_BASE_COST = 40;
+inline constexpr std::uint32_t CROSS_STRIKE_CLIENT_FLOOR = 34;
 inline constexpr std::uint32_t PERFECT_EXPOSURE_BONUS_PERCENT = 25;
 }
 #endif

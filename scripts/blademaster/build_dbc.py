@@ -200,8 +200,14 @@ def build(source: Path, destination: Path, *, combat: bool = False) -> dict:
 
     combat_manifest = None
     if combat:
-        from combat_data import append_combat
+        from combat_data import append_combat, generated_sources
+        for path, expected in generated_sources().items():
+            if not path.exists() or path.read_text(encoding="utf-8") != expected:
+                raise DBCError(f"Stale shared contract: {path.name}; run combat_data.py --write")
         combat_manifest = append_combat(tables, source)
+        addon = Path(__file__).resolve().parents[2] / "features/blademaster/client/ACBlademaster"
+        combat_manifest["required_client_addon"] = {
+            p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(addon.iterdir()) if p.is_file()}
 
     # Verify original records byte-for-byte, with only the unused class's gt block exempt.
     for name, old in originals.items():
@@ -231,6 +237,9 @@ def build(source: Path, destination: Path, *, combat: bool = False) -> dict:
             data = table.bytes()
             DBC(data)  # structural round-trip validation before publication
             (folder / (name + ".dbc")).write_bytes(data)
+        if combat:
+            addon = Path(__file__).resolve().parents[2] / "features/blademaster/client/ACBlademaster"
+            shutil.copytree(addon, temporary / "Interface/AddOns/ACBlademaster")
         (temporary / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2),
                                                  encoding="utf-8")
         temporary.rename(destination)

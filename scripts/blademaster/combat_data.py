@@ -256,7 +256,7 @@ def append_combat(tables: dict[str, DBC], source: Path) -> dict:
     leap[86:88], leap[213] = [6, 6], 2
     leap[216:218] = [float_bits(1)] * 2
     spells.append(leap)
-    implemented_talents = mastery_data.append(tables, base, WEAPON_MASK, tuning["global_cooldown_ms"])
+    implemented_talents = mastery_data.append(tables, base, WEAPON_MASK, tuning["global_cooldown_ms"], abilities)
 
     exposure = base(tuning["exposure"]["spell_id"], "Exposure", "Раскрытие",
                     "Следующий Перекрёстный удар этого Мастера клинка наносит дополнительный урон.")

@@ -1,0 +1,6 @@
+## Interface: 30300
+## Title: AC Blademaster
+## Notes: Conditional Cross Strike cost for the matching custom class build.
+## Version: internal
+Data.lua
+Cost.lua

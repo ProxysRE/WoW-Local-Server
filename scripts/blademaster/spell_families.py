@@ -35,6 +35,8 @@ def apply(tables, source, abilities, nodes):
     mapping = {abilities[code]["spell_id"]: bit for code, bit in BITS.items() if code in abilities}
     mapping.update({entry: BITS[code] for code in BITS if code in nodes
                     for entry in nodes[code]["rank_spell_ids"]})
+    # Read-only native cost references; blocked from casting by their SpellScript.
+    mapping.update({903010: BITS["A03"], 903011: BITS["A03"]})
     spells = tables["spell"]
     for index in range(len(old.records), len(spells.records)):
         row = spells.words(spells.records[index])

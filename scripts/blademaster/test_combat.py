@@ -58,7 +58,7 @@ class CombatDataTests(unittest.TestCase):
                 self.assertEqual(row[71:74], [121, 31, 0])
                 self.assertEqual(row[68:71], [2, WEAPON_MASK, 1 << 17])
                 self.assertEqual(row[80:82], [0xFFFFFFFF, data["weapon_percent"] - 1])
-                self.assertEqual(row[41:43], [3, data["energy"]])
+                self.assertEqual(row[41:43], [3, 34 if code == "A03" else data["energy"]])
                 self.assertEqual(row[29], data["cooldown_ms"])
                 self.assertEqual(row[205:207], [133, 1000])
                 self.assertEqual(row[12:16], [0] * 4)
@@ -386,12 +386,13 @@ class CombatDataTests(unittest.TestCase):
             self.assertEqual(row[95:98], [47, 0, 0])
             self.assertEqual(row[68:71], [2, WEAPON_MASK, 1 << 17])
 
-    def test_unimplemented_cost_and_spellmod_talents_are_absent_instead_of_placeholders(self):
+    def test_first_tree_has_all_27_implemented_nodes(self):
         catalog = json.loads((FEATURE / "class-catalog.json").read_text())
         talents = DBC.read(self.output / "DBFilesClient/talent.dbc")
         ids = {talents.words(r)[0] for r in talents.records}
         pending = [node for node in catalog["talent_trees"][0]["nodes"] if node["implementation"] == "pending"]
-        self.assertEqual({n["key"] for n in pending}, {"T1_21", "T1_24"})
+        self.assertEqual(pending, [])
+        self.assertEqual(len(catalog["talent_trees"][0]["nodes"]), 27)
         for node in pending:
             self.assertNotIn(node["talent_id"], ids)
 
@@ -454,6 +455,34 @@ class CombatDataTests(unittest.TestCase):
             if code == "T1_07":
                 remaining -= leap
             self.assertGreaterEqual(remaining, 18)
+
+    def test_target_cost_references_are_nonlearned_blocked_metadata_with_exact_cost_masks(self):
+        nodes, tuning = mastery_data.load()
+        lines = DBC.read(self.output / "DBFilesClient/skilllineability.dbc")
+        for key, amount in (("cost_probe_full_spell_id", 40), ("cost_probe_mid_spell_id", 37)):
+            row = self.spells.by_id(tuning[key])
+            self.assertEqual(row[42], amount)
+            self.assertEqual(row[71:74], [3, 0, 0])
+            self.assertEqual(row[208:212], [FAMILY, BITS["A03"], 0, 0])
+            self.assertEqual(row[34:37], [0, 0, 0])
+            self.assertFalse(any(lines.words(r)[2] == row[0] for r in lines.records))
+            sql = (FEATURE / "sql/002_combat_scripts.sql").read_text()
+            self.assertIn(f"({row[0]}, 'spell_blademaster_cost_probe')", sql)
+        for key in ("T1_21", "T1_24"):
+            for entry in nodes[key]["rank_spell_ids"]:
+                row = self.spells.by_id(entry)
+                self.assertEqual(row[95:98], [4, 0, 0])
+                self.assertEqual(row[110], 0)  # not a misleading RESIST_MISS modifier
+        self.assertEqual(self.row("A03")[42], 34)
+        self.assertEqual(tuning["cross_strike_base_cost"], 40)
+
+    def test_combat_output_stages_the_matching_required_cost_addon(self):
+        folder = self.output / "Interface/AddOns/ACBlademaster"
+        import hashlib
+        for name, digest in self.manifest["combat"]["required_client_addon"].items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), digest)
+        self.assertEqual(set(self.manifest["combat"]["required_client_addon"]),
+                         {"ACBlademaster.toc", "Data.lua", "Cost.lua"})
 
 
 if __name__ == "__main__":

@@ -573,7 +573,7 @@
           ],
           "kind": "passive",
           "design": "Уменьшает вероятность потери урона особых приёмов из-за избегания противником.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T1_22",
@@ -619,7 +619,7 @@
           ],
           "kind": "passive",
           "design": "Снижает стоимость A03 при наличии своего «Раскрытия».",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T1_25",

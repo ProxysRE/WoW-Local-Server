@@ -7,9 +7,11 @@
 #include "PlayerScript.h"
 #include "SpellAuraEffects.h"
 #include "SpellInfo.h"
+#include "Spell.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
+#include "UnitScript.h"
 
 #include <algorithm>
 
@@ -18,7 +20,7 @@ namespace Blademaster
 namespace
 {
 template<std::size_t N>
-int TalentAmount(Player* player, std::array<std::uint32_t, N> const& ranks)
+int TalentAmount(Player const* player, std::array<std::uint32_t, N> const& ranks)
 {
     if (player)
         for (auto it = ranks.rbegin(); it != ranks.rend(); ++it)
@@ -109,6 +111,54 @@ void MasteryAfterCast(Player* player, unsigned int spell)
     if (discount > 0)
         player->CastCustomSpell(SPELL_TEMPO_DISCOUNT, SPELLVALUE_BASE_POINT0, -discount, player, true);
 }
+
+class BlademasterTargetModifiers : public UnitScript
+{
+public:
+    BlademasterTargetModifiers() : UnitScript("BlademasterTargetModifiers", true,
+        { UNITHOOK_MODIFY_MELEE_SPELL_AVOIDANCE, UNITHOOK_MODIFY_SPELL_BASE_POWER_COST }) { }
+
+    void ModifyMeleeSpellAvoidance(Unit const* attacker, Unit const* /*target*/,
+        SpellInfo const* spell, bool /*parry*/, int32& chance) override
+    {
+        Player const* player = attacker ? attacker->ToPlayer() : nullptr;
+        if (player && player->getClass() == CLASS_BLADEMASTER && spell && IsSpecial(spell->Id))
+            chance -= TalentAmount(player, UNERRING_TECHNIQUE) * 100;
+        // The native caller still enforces cannot-dodge/parry and clamps zero.
+    }
+
+    void ModifySpellBasePowerCost(Unit const* caster, SpellInfo const* spell,
+        Spell const* cast, int32& cost) override
+    {
+        Player const* player = caster ? caster->ToPlayer() : nullptr;
+        if (!player || player->getClass() != CLASS_BLADEMASTER || !spell || spell->Id != SPELL_CROSS_STRIKE)
+            return;
+        if (spell->ManaCost != CROSS_STRIKE_CLIENT_FLOOR)
+            return; // A mismatched dataset is rejected by the attack's CheckCast.
+        Unit* target = cast ? cast->m_targets.GetUnitTarget()
+            : (player->IsInWorld() ? player->GetSelectedUnit() : nullptr);
+        int discount = 0;
+        if (target && target->HasAura(SPELL_EXPOSURE, player->GetGUID()))
+            discount = std::clamp(TalentAmount(player, FULL_EXPOSURE), 0,
+                int(CROSS_STRIKE_BASE_COST - CROSS_STRIKE_CLIENT_FLOOR));
+        cost += int(CROSS_STRIKE_BASE_COST - CROSS_STRIKE_CLIENT_FLOOR) - discount;
+        // Runs BEFORE native flat/pct cost modifiers. No power refund or target
+        // selection substitution: an explicit cast uses its actual unit target.
+    }
+};
+
+class spell_blademaster_cost_probe : public SpellScript
+{
+    PrepareSpellScript(spell_blademaster_cost_probe);
+    SpellCastResult CheckCast()
+    {
+        return SPELL_FAILED_SPELL_UNAVAILABLE;
+    }
+    void Register() override
+    {
+        OnCheckCast += SpellCheckCastFn(spell_blademaster_cost_probe::CheckCast);
+    }
+};
 
 class spell_blademaster_rhythm : public SpellScript
 {
@@ -273,6 +323,8 @@ public:
 
 void RegisterMasteryScripts()
 {
+    new BlademasterTargetModifiers();
+    RegisterSpellScriptWithArgs(spell_blademaster_cost_probe, "spell_blademaster_cost_probe");
     RegisterSpellScriptWithArgs(aura_blademaster_critical_observer, "aura_blademaster_critical_observer");
     RegisterSpellScriptWithArgs(spell_blademaster_rhythm, "spell_blademaster_rhythm");
     RegisterSpellScriptWithArgs(aura_blademaster_rhythm, "aura_blademaster_rhythm");

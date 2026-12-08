@@ -259,6 +259,17 @@
       "aura": 4,
       "description": "Личный урон Точного разреза и Перекрёстного удара повышен на {value}%. Не повышает урон автоатак образов."
     },
+    "T1_21": {
+      "name_en": "Unerring Technique",
+      "symbol": "UNERRING_TECHNIQUE",
+      "aura": 4,
+      "values": [
+        1,
+        2,
+        3
+      ],
+      "description": "Снижает вероятность уклонения и парирования против Мгновения слабости и Веера разрезов на {value} процентных пункта. Не меняет шанс промаха."
+    },
     "T1_22": {
       "name_en": "Reliable Blade",
       "symbol": "RELIABLE_BLADE",
@@ -288,6 +299,16 @@
         3
       ],
       "description": "Вероятность критического удара Точного разреза, Перекрёстного удара, обоих приёмов после крита и Совершенного разреза повышена на {value} процентных пункта."
+    },
+    "T1_24": {
+      "name_en": "Full Exposure",
+      "symbol": "FULL_EXPOSURE",
+      "aura": 4,
+      "values": [
+        3,
+        6
+      ],
+      "description": "Стоимость Перекрёстного удара по цели с вашим Раскрытием снижена на {value} энергии. Чужая метка не даёт скидку."
     },
     "T1_25": {
       "name_en": "One Design",
@@ -330,5 +351,9 @@
   "rhythm_extension_step_ms": 500,
   "perfect_exposure_bonus_percent": 25,
   "tempo_discount_spell_id": 903008,
-  "leap_discount_spell_id": 903009
+  "leap_discount_spell_id": 903009,
+  "cross_strike_client_floor": 34,
+  "cross_strike_base_cost": 40,
+  "cost_probe_full_spell_id": 903010,
+  "cost_probe_mid_spell_id": 903011
 }

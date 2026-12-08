@@ -92,6 +92,8 @@ private:
         Player* player = caster ? caster->ToPlayer() : nullptr;
         if (!player || player->getClass() != CLASS_BLADEMASTER)
             return SPELL_FAILED_BAD_TARGETS;
+        if (GetSpellInfo()->Id == SPELL_CROSS_STRIKE && GetSpellInfo()->ManaCost != CROSS_STRIKE_CLIENT_FLOOR)
+            return SPELL_FAILED_SPELL_UNAVAILABLE;
 
         // Native CheckCast validates energy, equipment, range, facing and cooldowns.
         return SPELL_CAST_OK;

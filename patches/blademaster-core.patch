@@ -192,6 +192,28 @@ index 24c025ac6..e6d5fa5f2 100644
          116.890707f     // Druid
      };
  
+diff --git a/src/server/game/Entities/Unit/Unit.cpp b/src/server/game/Entities/Unit/Unit.cpp
+index 03eafa28e..d58e6e87c 100644
+--- a/src/server/game/Entities/Unit/Unit.cpp
++++ b/src/server/game/Entities/Unit/Unit.cpp
+@@ -3485,6 +3485,8 @@ SpellMissInfo Unit::MeleeSpellHitResult(Unit* victim, SpellInfo const* spellInfo
+         else
+             dodgeChance -= GetTotalAuraModifier(SPELL_AURA_MOD_EXPERTISE) * 25;
+ 
++        sScriptMgr->ModifyMeleeSpellAvoidance(this, victim, spellInfo, false, dodgeChance);
++
+         // xinef: cant dodge while casting or while stunned
+         if (dodgeChance < 0 || victim->IsNonMeleeSpellCast(false, false, true) || victim->HasUnitState(UNIT_STATE_CONTROLLED))
+             dodgeChance = 0;
+@@ -3504,6 +3506,8 @@ SpellMissInfo Unit::MeleeSpellHitResult(Unit* victim, SpellInfo const* spellInfo
+         else
+             parryChance -= GetTotalAuraModifier(SPELL_AURA_MOD_EXPERTISE) * 25;
+ 
++        sScriptMgr->ModifyMeleeSpellAvoidance(this, victim, spellInfo, true, parryChance);
++
+         // xinef: cant parry while casting or while stunned
+         if (parryChance < 0 || victim->IsNonMeleeSpellCast(false, false, true) || victim->HasUnitState(UNIT_STATE_CONTROLLED))
+             parryChance = 0;
 diff --git a/src/server/game/Globals/ObjectMgr.cpp b/src/server/game/Globals/ObjectMgr.cpp
 index 89f1466e9..47ea74e10 100644
 --- a/src/server/game/Globals/ObjectMgr.cpp
@@ -266,6 +288,92 @@ index 32c8c425a..bcbbbdfec 100644
              {
                  LOG_ERROR("sql.sql", "Table `mail_server_template_conditions` has conditionType 'Class' with invalid conditionValue ({}) for templateID {}, skipped.", conditionValue, templateID);
                  continue;
+diff --git a/src/server/game/Scripting/ScriptDefines/UnitScript.cpp b/src/server/game/Scripting/ScriptDefines/UnitScript.cpp
+index eb365fdcb..b71b1ff81 100644
+--- a/src/server/game/Scripting/ScriptDefines/UnitScript.cpp
++++ b/src/server/game/Scripting/ScriptDefines/UnitScript.cpp
+@@ -39,6 +39,19 @@ void ScriptMgr::ModifyMeleeDamage(Unit* target, Unit* attacker, uint32& damage)
+     CALL_ENABLED_HOOKS(UnitScript, UNITHOOK_MODIFY_MELEE_DAMAGE, script->ModifyMeleeDamage(target, attacker, damage));
+ }
+ 
++void ScriptMgr::ModifyMeleeSpellAvoidance(Unit const* attacker, Unit const* target,
++    SpellInfo const* spell, bool parry, int32& chance)
++{
++    CALL_ENABLED_HOOKS(UnitScript, UNITHOOK_MODIFY_MELEE_SPELL_AVOIDANCE,
++        script->ModifyMeleeSpellAvoidance(attacker, target, spell, parry, chance));
++}
++
++void ScriptMgr::ModifySpellBasePowerCost(Unit const* caster, SpellInfo const* spell, Spell const* cast, int32& cost)
++{
++    CALL_ENABLED_HOOKS(UnitScript, UNITHOOK_MODIFY_SPELL_BASE_POWER_COST,
++        script->ModifySpellBasePowerCost(caster, spell, cast, cost));
++}
++
+ void ScriptMgr::ModifySpellDamageTaken(Unit* target, Unit* attacker, int32& damage, SpellInfo const* spellInfo)
+ {
+     CALL_ENABLED_HOOKS(UnitScript, UNITHOOK_MODIFY_SPELL_DAMAGE_TAKEN, script->ModifySpellDamageTaken(target, attacker, damage, spellInfo));
+diff --git a/src/server/game/Scripting/ScriptDefines/UnitScript.h b/src/server/game/Scripting/ScriptDefines/UnitScript.h
+index 8df6eea40..77172c98d 100644
+--- a/src/server/game/Scripting/ScriptDefines/UnitScript.h
++++ b/src/server/game/Scripting/ScriptDefines/UnitScript.h
+@@ -44,11 +44,14 @@ enum UnitHook
+     UNITHOOK_ON_UNIT_EXIT_COMBAT,
+     UNITHOOK_ON_UNIT_DEATH,
+     UNITHOOK_ON_UNIT_SET_SHAPESHIFT_FORM,
++    UNITHOOK_MODIFY_MELEE_SPELL_AVOIDANCE,
++    UNITHOOK_MODIFY_SPELL_BASE_POWER_COST,
+     UNITHOOK_END
+ };
+ 
+ enum ReputationRank : uint8;
+ class ByteBuffer;
++class Spell;
+ struct BuildValuesCachePosPointers;
+ 
+ class UnitScript : public ScriptObject
+@@ -70,6 +73,14 @@ public:
+     // Called when Melee Damage is being Dealt
+     virtual void ModifyMeleeDamage(Unit* /*target*/, Unit* /*attacker*/, uint32& /*damage*/) { }
+ 
++    // Chance is in hundredths of one percent, after expertise, before native clamps.
++    virtual void ModifyMeleeSpellAvoidance(Unit const* /*attacker*/, Unit const* /*target*/,
++        SpellInfo const* /*spell*/, bool /*parry*/, int32& /*chance*/) { }
++
++    // Runs before flat/percentage aura modifiers; cast may be null for queries.
++    virtual void ModifySpellBasePowerCost(Unit const* /*caster*/, SpellInfo const* /*spell*/,
++        Spell const* /*cast*/, int32& /*cost*/) { }
++
+     // Called when Spell Damage is being Dealt
+     virtual void ModifySpellDamageTaken(Unit* /*target*/, Unit* /*attacker*/, int32& /*damage*/, SpellInfo const* /*spellInfo*/) { }
+ 
+diff --git a/src/server/game/Scripting/ScriptMgr.h b/src/server/game/Scripting/ScriptMgr.h
+index eb04c145f..c270b5b48 100644
+--- a/src/server/game/Scripting/ScriptMgr.h
++++ b/src/server/game/Scripting/ScriptMgr.h
+@@ -567,6 +567,9 @@ public: /* UnitScript */
+     void OnDamage(Unit* attacker, Unit* victim, uint32& damage);
+     void ModifyPeriodicDamageAurasTick(Unit* target, Unit* attacker, uint32& damage, SpellInfo const* spellInfo);
+     void ModifyMeleeDamage(Unit* target, Unit* attacker, uint32& damage);
++    void ModifyMeleeSpellAvoidance(Unit const* attacker, Unit const* target,
++        SpellInfo const* spell, bool parry, int32& chance);
++    void ModifySpellBasePowerCost(Unit const* caster, SpellInfo const* spell, Spell const* cast, int32& cost);
+     void ModifySpellDamageTaken(Unit* target, Unit* attacker, int32& damage, SpellInfo const* spellInfo);
+     void ModifyHealReceived(Unit* target, Unit* healer, uint32& addHealth, SpellInfo const* spellInfo);
+     uint32 DealDamage(Unit* AttackerUnit, Unit* pVictim, uint32 damage, DamageEffectType damagetype);
+diff --git a/src/server/game/Spells/SpellInfo.cpp b/src/server/game/Spells/SpellInfo.cpp
+index 3fc1e7b3c..fab860601 100644
+--- a/src/server/game/Spells/SpellInfo.cpp
++++ b/src/server/game/Spells/SpellInfo.cpp
+@@ -2889,6 +2889,9 @@ int32 SpellInfo::CalcPowerCost(WorldObject const* caster, SpellSchoolMask school
+                 return 0;
+         }
+     }
++
++    sScriptMgr->ModifySpellBasePowerCost(unitCaster, this, spell, powerCost);
++
+     SpellSchools school = GetFirstSchoolInMask(schoolMask);
+     // Flat mod from caster auras by spell school
+     powerCost += unitCaster->GetInt32Value(static_cast<uint16>(UNIT_FIELD_POWER_COST_MODIFIER) + school);
 diff --git a/src/server/game/Spells/SpellMgr.cpp b/src/server/game/Spells/SpellMgr.cpp
 index 30eb06314..2b15a9790 100644
 --- a/src/server/game/Spells/SpellMgr.cpp

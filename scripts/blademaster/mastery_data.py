@@ -19,7 +19,12 @@ def load():
         raise DBCError("Invalid Perfect Cut exposure budget")
     limits = {"T1_02": 6, "T1_10": 20, "T1_11": 6, "T1_12": 1500, "T1_14": 6,
               "T1_15": 25, "T1_16": 30, "T1_17": 2, "T1_18": 6, "T1_19": 15, "T1_20": 20,
-              "T1_22": 5, "T1_23": 3, "T1_25": 10000, "T1_26": 10}
+              "T1_21": 3, "T1_22": 5, "T1_23": 3, "T1_24": 6, "T1_25": 10000, "T1_26": 10}
+    base_cost, floor = tuning["cross_strike_base_cost"], tuning["cross_strike_client_floor"]
+    if not 0 < floor < base_cost <= 100 or base_cost - floor != tuning["nodes"]["T1_24"]["values"][-1]:
+        raise DBCError("Cross Strike client/server cost contract changed")
+    if (tuning["cost_probe_full_spell_id"], tuning["cost_probe_mid_spell_id"]) != (903010, 903011):
+        raise DBCError("Cost reference IDs must match their reserved private flags")
     for key, data in tuning["nodes"].items():
         if key not in nodes or len(data["values"]) != nodes[key]["ranks"]:
             raise DBCError("Invalid mastery rank count: " + key)
@@ -55,6 +60,8 @@ def bindings():
             result += [(entry, script) for entry in nodes[key]["rank_spell_ids"]]
     result.append((nodes["T1_13"]["rank_spell_ids"][0], "spell_blademaster_cone"))
     result.append((nodes["T1_19"]["rank_spell_ids"][0], "aura_blademaster_rhythm"))
+    result += [(tuning[key], "spell_blademaster_cost_probe")
+               for key in ("cost_probe_full_spell_id", "cost_probe_mid_spell_id")]
     return result
 
 
@@ -76,6 +83,8 @@ def sources():
                   ("rhythm_extension_step_ms", "RHYTHM_EXTENSION_STEP_MS"),
                   ("tempo_discount_spell_id", "SPELL_TEMPO_DISCOUNT"),
                   ("leap_discount_spell_id", "SPELL_LEAP_DISCOUNT"),
+                  ("cross_strike_base_cost", "CROSS_STRIKE_BASE_COST"),
+                  ("cross_strike_client_floor", "CROSS_STRIKE_CLIENT_FLOOR"),
                   ("perfect_exposure_bonus_percent", "PERFECT_EXPOSURE_BONUS_PERCENT")))
               + "\n}\n#endif\n")
     observer, window = tuning["observer_spell_id"], tuning["window_spell_id"]
@@ -91,11 +100,15 @@ def sources():
                 f"DELETE FROM `spell_custom_attr` WHERE `spell_id` = {entry} AND `attributes` = 0;\n"
                 f"INSERT IGNORE INTO `spell_custom_attr` (`spell_id`, `attributes`) VALUES ({entry}, 0);\n"
                 f"UPDATE `spell_custom_attr` SET `attributes` = `attributes` | 16777216 WHERE `spell_id` = {entry};\n")
+    lua_data = ("-- Generated client cost contract. Never edit separately from mastery tuning.\n"
+                "ACBlademasterData = { spell = 900002, exposure = 903000, talent = 9523,\n"
+                f"    probeFull = {tuning['cost_probe_full_spell_id']}, probeMid = {tuning['cost_probe_mid_spell_id']} }}\n")
     return {FEATURE / "module/src/BlademasterMasteryData.h": header,
-            FEATURE / "sql/005_mastery_procs.sql": sql}
+            FEATURE / "sql/005_mastery_procs.sql": sql,
+            FEATURE / "client/ACBlademaster/Data.lua": lua_data}
 
 
-def append(tables, base, weapon_mask, gcd_ms):
+def append(tables, base, weapon_mask, gcd_ms, abilities):
     nodes, tuning = load()
     spells, talents = tables["spell"], tables["talent"]
     talents.require(23)
@@ -161,4 +174,24 @@ def append(tables, base, weapon_mask, gcd_ms):
         row[36], row[40], row[71], row[74], row[80], row[86] = 1, 28, 6, 1, 0xFFFFFFFE, 1
         row[95], row[110], row[122:125] = 107, 14, [mask(affected), 0, 0]
         spells.append(row)
+    entry = abilities["A03"]["spell_id"]
+    row = spells.by_id(entry)
+    if row[42] != tuning["cross_strike_base_cost"]:
+        raise DBCError("Cross Strike base cost differs from its authoritative contract")
+    for index, record in enumerate(spells.records):
+        if spells.words(record)[0] == entry:
+            row[42] = tuning["cross_strike_client_floor"]
+            spells.records[index] = spells.pack(row)
+            break
+    # Metadata-only references let the client ask its native calculator about
+    # each possible base cost, including current flat/pct modifiers and rounding.
+    for key, cost in (("cost_probe_full_spell_id", tuning["cross_strike_base_cost"]),
+                      ("cost_probe_mid_spell_id", tuning["cross_strike_base_cost"] - tuning["nodes"]["T1_24"]["values"][0])):
+        probe = list(row)
+        probe[0], probe[29], probe[42], probe[46] = tuning[key], 0, cost, 1
+        probe[19], probe[24], probe[205], probe[206], probe[213] = 0, 0, 0, 0, 0
+        probe[71:74], probe[74:77], probe[80:83] = [3, 0, 0], [1, 0, 0], [0, 0, 0]
+        probe[86:89] = [1, 0, 0]
+        spells.localized(probe, 136, f"Cost Reference {cost}", f"Служебная стоимость {cost}")
+        spells.append(probe)
     return list(tuning["nodes"])
