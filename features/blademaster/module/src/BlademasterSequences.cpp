@@ -1,6 +1,7 @@
 // Local Blademaster implementation. SPDX-License-Identifier: GPL-2.0-or-later
 #include "BlademasterCombatData.h"
 #include "BlademasterCastBudget.h"
+#include "BlademasterWeaponAdvantage.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "Spell.h"
@@ -48,6 +49,7 @@ private:
             _previous = context->current;
             _owner = player->GetGUID();
             _budget = std::make_shared<CastBudget>();
+            _budget->weaponBonus = ConsumeWeaponAdvantage(player);
             context->current = _budget;
         }
     }
@@ -119,7 +121,7 @@ private:
 
     void Register() override
     {
-        BeforeCast += SpellCastFn(spell_blademaster_sweep::Begin);
+        OnCast += SpellCastFn(spell_blademaster_sweep::Begin);
         OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(
             spell_blademaster_sweep::Filter, EFFECT_ALL, TARGET_UNIT_SRC_AREA_ENEMY);
         AfterCast += SpellCastFn(spell_blademaster_sweep::QueueSecond);

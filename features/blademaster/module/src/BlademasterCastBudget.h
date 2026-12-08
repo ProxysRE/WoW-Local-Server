@@ -11,6 +11,7 @@ namespace Blademaster
 {
 struct CastBudget
 {
+    int weaponBonus = 0;
     bool criticalConsumed = false;
     bool hitConsumed = false;
     bool TakeCritical()

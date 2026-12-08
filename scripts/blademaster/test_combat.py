@@ -224,6 +224,61 @@ class CombatDataTests(unittest.TestCase):
             self.assertIn(f"({row[0]}, 0)", sql)
         self.assertIn("`attributes` = `attributes` | 16777216", sql)
 
+    def test_group_power_buff_uses_native_raid_ap_without_replacing_shared_stack_rules(self):
+        row = self.row("B02")
+        self.assertEqual(row[71:74], [6, 0, 0])
+        self.assertEqual(row[95:98], [99, 0, 0])
+        self.assertEqual(row[86:89], [56, 0, 0])  # raid, including the caster
+        self.assertEqual(row[92], 10)  # 30 yards
+        self.assertEqual(row[40], 6)  # 10 minutes
+        sql = (FEATURE / "sql/004_attack_power_group.sql").read_text()
+        self.assertIn(f"`id` = 1004 AND `spell_id` = {row[0]}", sql)
+        self.assertIn(f"VALUES (1004, {row[0]})", sql)
+        self.assertNotIn("UPDATE", sql)
+        self.assertNotIn("spell_group_stack_rules", sql)
+
+    def test_weapon_advantage_is_a_charged_marker_not_a_global_physical_damage_aura(self):
+        row = self.row("B03")
+        self.assertEqual(row[71:74], [6, 0, 0])
+        self.assertEqual(row[95:98], [4, 0, 0])
+        self.assertEqual(row[37], 3)
+        self.assertEqual(row[34:37], [0, 0, 0])  # no native per-target proc charge use
+        self.assertEqual(row[68:71], [2, WEAPON_MASK, 1 << 17])
+        self.assertEqual(row[40], 8)
+
+    def test_cover_transfers_only_damage_without_native_spell_or_attack_redirection(self):
+        row = self.row("D04")
+        self.assertEqual(row[71:74], [6, 0, 0])
+        self.assertEqual(row[95:98], [81, 0, 0])  # split, not hit redirect aura 111
+        self.assertEqual(row[110:113], [1, 0, 0])  # physical only
+        self.assertEqual(row[80], 99)  # remaining damage, 100%
+        self.assertEqual(row[86:89], [21, 0, 0])
+        self.assertEqual(row[34:37], [0, 0, 0])
+        self.assertEqual(row[40], 32)
+
+    def test_movement_casts_do_not_inherit_teleport_stun_immunity_or_damage(self):
+        for code in ("M01", "M03"):
+            with self.subTest(code=code):
+                row = self.row(code)
+                self.assertEqual(row[71:74], [3, 0, 0])
+                self.assertEqual(row[95:98], [0, 0, 0])
+                self.assertEqual(row[3], 0)  # no stun mechanic
+                self.assertEqual(row[12:16], [0, 0, 0, 0])
+                self.assertEqual(row[205:207], [133, 1000])
+                self.assertEqual(row[208:212], [0, 0, 0, 0])
+                self.assertFalse(row[4] & 0x20000000)  # no immunity bypass
+
+    def test_leap_damage_is_separate_free_normalized_impact_without_its_own_jump(self):
+        row = self.spells.by_id(self.tuning["movement"]["impact_spell_id"])
+        self.assertEqual(row[71:74], [121, 31, 0])
+        self.assertEqual(row[80:82], [0xFFFFFFFF, 74])
+        self.assertEqual(row[86:88], [6, 6])
+        self.assertEqual(row[68:71], [2, WEAPON_MASK, 1 << 17])
+        self.assertEqual(row[29], 0)
+        self.assertEqual(row[42], 0)
+        self.assertEqual(row[205:207], [0, 0])
+        self.assertTrue(row[7] & 0x200)  # preserve native defender/gear procs
+
 
 if __name__ == "__main__":
     unittest.main()

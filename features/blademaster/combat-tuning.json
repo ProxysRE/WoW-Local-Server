@@ -228,6 +228,58 @@
       "kind": "mass_taunt",
       "duration_ms": 3000,
       "duration_id": 27
+    },
+    "B02": {
+      "level": 12,
+      "energy": 10,
+      "cooldown_ms": 0,
+      "target": "party",
+      "range_id": 1,
+      "radius_id": 10,
+      "kind": "attack_power",
+      "duration_ms": 600000,
+      "duration_id": 6,
+      "attack_power_per_level": 5
+    },
+    "B03": {
+      "level": 28,
+      "energy": 15,
+      "cooldown_ms": 45000,
+      "target": "self",
+      "range_id": 1,
+      "kind": "weapon_advantage",
+      "duration_ms": 15000,
+      "duration_id": 8,
+      "bonus_percent": 20,
+      "charges": 3
+    },
+    "D04": {
+      "level": 30,
+      "energy": 10,
+      "cooldown_ms": 30000,
+      "target": "ally",
+      "range_id": 2,
+      "kind": "cover",
+      "duration_ms": 6000,
+      "duration_id": 32
+    },
+    "M01": {
+      "level": 4,
+      "energy": 20,
+      "cooldown_ms": 20000,
+      "target": "enemy",
+      "range_id": 34,
+      "kind": "leap",
+      "impact_weapon_percent": 75
+    },
+    "M03": {
+      "level": 18,
+      "energy": 10,
+      "cooldown_ms": 20000,
+      "target": "self",
+      "range_id": 1,
+      "kind": "backstep",
+      "distance": 4.0
     }
   },
   "images": {
@@ -242,5 +294,12 @@
     "clone_spell_id": 903003,
     "passive_aura_id": 903002,
     "sweep_followup_spell_id": 903001
+  },
+  "movement": {
+    "impact_spell_id": 903004,
+    "speed_xy": 20.0,
+    "speed_z": 4.0,
+    "landing_poll_ms": 50,
+    "landing_max_polls": 40
   }
 }

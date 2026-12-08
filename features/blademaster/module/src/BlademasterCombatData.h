@@ -28,13 +28,19 @@ enum Spells : std::uint32_t
     SPELL_GATHER_STRENGTH = 900022,
     SPELL_WINDWALK = 900024,
     SPELL_DIVERT_ATTENTION = 900026,
+    SPELL_INSPIRING_EXAMPLE = 900020,
+    SPELL_WEAPON_ADVANTAGE = 900021,
+    SPELL_COVER_ALLY = 900017,
+    SPELL_BLADE_LEAP = 900023,
+    SPELL_RETREATING_STEP = 900025,
     SPELL_MIRROR_IMAGES = 900007,
     SPELL_CHALLENGE_TO_BATTLE = 900012,
     SPELL_CIRCULAR_SEQUENCE = 900004,
     SPELL_EXPOSURE = 903000,
     SPELL_SWEEP_FOLLOWUP = 903001,
     SPELL_PASSIVE_IMAGES = 903002,
-    SPELL_IMAGE_APPEARANCE = 903003
+    SPELL_IMAGE_APPEARANCE = 903003,
+    SPELL_LEAP_IMPACT = 903004
 };
 
 inline constexpr std::uint32_t CROSS_STRIKE_BONUS_PERCENT = 35;
@@ -51,6 +57,11 @@ inline constexpr std::uint32_t IMAGE_SCAN_MS = 200;
 inline constexpr std::uint32_t IMAGE_LIFETIME_MS = 15000;
 inline constexpr std::uint32_t PASSIVE_IMAGE_LIFETIME_MS = 6000;
 inline constexpr std::uint32_t SWEEP_DELAY_MS = 250;
+inline constexpr std::uint32_t LANDING_POLL_MS = 50;
+inline constexpr std::uint32_t LANDING_MAX_POLLS = 40;
+inline constexpr float JUMP_SPEED_XY = 20.0f;
+inline constexpr float JUMP_SPEED_Z = 4.0f;
+inline constexpr float BACKSTEP_DISTANCE = 4.0f;
 }
 
 #endif

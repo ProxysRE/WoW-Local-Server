@@ -13,11 +13,17 @@ UTILITY_NAMES = {
     "D05": ("Persistence", "SPELL_PERSISTENCE"),
     "H01": ("Gather Strength", "SPELL_GATHER_STRENGTH"),
     "M02": ("Windwalk", "SPELL_WINDWALK"),
-    "U01": ("Divert Attention", "SPELL_DIVERT_ATTENTION")
+    "U01": ("Divert Attention", "SPELL_DIVERT_ATTENTION"),
+    "B02": ("Inspiring Example", "SPELL_INSPIRING_EXAMPLE"),
+    "B03": ("Weapon Advantage", "SPELL_WEAPON_ADVANTAGE"),
+    "D04": ("Cover Ally", "SPELL_COVER_ALLY"),
+    "M01": ("Blade Leap", "SPELL_BLADE_LEAP"),
+    "M03": ("Retreating Step", "SPELL_RETREATING_STEP")
 }
 UTILITY_APPEARANCES = {"C01": 6552, "C02": 1715, "C03": 676, "C04": 355, "C06": 23694,
                        "D01": 5277, "D02": 19263, "D03": 18499, "D05": 12975,
-                       "H01": 20577, "M02": 2983, "U01": 1966}
+                       "H01": 20577, "M02": 2983, "U01": 1966,
+                       "B02": 6673, "B03": 12328, "D04": 3411, "M01": 47482, "M03": 781}
 
 
 def bindings(abilities):
@@ -25,6 +31,10 @@ def bindings(abilities):
     result += [(abilities["D05"]["spell_id"], "aura_blademaster_reserve"),
                (abilities["H01"]["spell_id"], "aura_blademaster_recovery"),
                (abilities["U01"]["spell_id"], "spell_blademaster_threat_drop")]
+    result += [(abilities["B02"]["spell_id"], "aura_blademaster_example"),
+               (abilities["D04"]["spell_id"], "aura_blademaster_cover"),
+               (abilities["M01"]["spell_id"], "spell_blademaster_movement"),
+               (abilities["M03"]["spell_id"], "spell_blademaster_movement")]
     return result
 
 
@@ -55,6 +65,16 @@ def describe(code, data):
         return f"Вне боя даёт невидимость и +{data['speed_percent']}% скорости на {duration:g} сек. Атака, применение заклинания, урон и вход в бой снимают эффект."
     if code == "U01":
         return f"Снижает накопленную угрозу на {data['threat_reduction_percent']}% у всех преследующих вас существ. Не обнуляет угрозу и не прекращает бой."
+    if code == "B02":
+        return f"На 10 мин. повышает силу атаки участников группы или рейда в радиусе 30 м. на {data['attack_power_per_level']} за каждый уровень хозяина. Не складывается с аналогичными усилениями."
+    if code == "B03":
+        return f"На {duration:g} сек. усиливает следующие {data['charges']} прямые оружейные атаки на {data['bonus_percent']}%. Одна попытка атаки или применение приёма расходует один заряд независимо от числа целей."
+    if code == "D04":
+        return f"На {duration:g} сек. готовится принять один одиночный физический удар по союзнику группы в пределах 5 м. Переносится оставшийся после его защиты урон, не дебаффы. АоЕ и периодический урон не перехватываются."
+    if code == "M01":
+        return f"Прыгает к противнику в пределах 25 м. После приземления наносит {data['impact_weapon_percent']}% нормализованного урона оружия. Без оглушения. Требует прямого проходимого пути и данных навигации."
+    if code == "M03":
+        return f"Отступает на {data['distance']:g} м. назад по прямому проходимому пути. Не снимает контроль и не прекращает бой."
     raise DBCError("Missing utility description: " + code)
 
 
@@ -68,10 +88,10 @@ def populate(row, code, data, refs, weapon_mask, gcd_ms):
     enemy = data["target"] == "enemy"
     if enemy:
         row[4] |= 0x04000000  # negative, with normal immunity/hit handling
-    target = 6 if enemy else 1
+    target = 6 if enemy else (21 if code == "D04" else 1)
     row[86] = target
     # Native weapon requirements only on techniques that actually use a blade.
-    if code in ("C01", "C02", "C03", "C06", "D02"):
+    if code in ("C01", "C02", "C03", "C06", "D02", "B03", "M01"):
         row[7] |= 0x400
         row[68:71] = [2, weapon_mask, 1 << 17]
         row[4] |= 0x40000
@@ -133,5 +153,19 @@ def populate(row, code, data, refs, weapon_mask, gcd_ms):
     elif code == "U01":
         row[5] |= 0x400  # no new threat/engagement from the self-targeted helper cast
         effect(0, 3)  # script modifies existing threats, without creating new references
+    elif code == "B02":
+        row[205:207] = [133, gcd_ms]
+        effect(0, 6, data["attack_power_per_level"], aura=99)
+        row[86], row[92] = 56, data["radius_id"]  # caster-area raid, includes owner
+    elif code == "B03":
+        effect(0, 6, data["bonus_percent"], aura=4)
+        row[37] = data["charges"]  # manual per-cast/swing charges, no proc flags
+    elif code == "D04":
+        effect(0, 6, 100, aura=81, misc=1)  # split only physical damage, never whole spell
+    elif code in ("M01", "M03"):
+        effect(0, 3)  # validated movement, no donor jump/charge/stun effects
+        row[205:207] = [133, gcd_ms]
+        if code == "M01":
+            row[4] |= 0x04000000
     else:
         raise DBCError("Unimplemented utility " + code)

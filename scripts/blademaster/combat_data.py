@@ -39,7 +39,9 @@ def load_data():
     abilities = {a["code"]: a for a in catalog["abilities"]}
     if set(tuning["abilities"]) != set(NAMES):
         raise DBCError("Combat implementation and tuning entries differ")
-    ids = [abilities[code]["spell_id"] for code in NAMES] + [tuning["exposure"]["spell_id"]]
+    ids = [abilities[code]["spell_id"] for code in NAMES] + [tuning["exposure"]["spell_id"],
+           tuning["images"]["sweep_followup_spell_id"], tuning["images"]["passive_aura_id"],
+           tuning["images"]["clone_spell_id"], tuning["movement"]["impact_spell_id"]]
     if len(set(ids)) != len(ids):
         raise DBCError("Combat/helper spell ID collision")
     for data in tuning["abilities"].values():
@@ -49,7 +51,7 @@ def load_data():
             raise DBCError("Weapon coefficient outside the initial tuning budget")
         if "restore_energy" in data and not 1 <= data["restore_energy"] <= 100:
             raise DBCError("Energy restoration outside the resource budget")
-        if "duration_ms" in data and not 0 < data["duration_ms"] <= 30000:
+        if "duration_ms" in data and not 0 < data["duration_ms"] <= (600000 if data.get("kind") == "attack_power" else 30000):
             raise DBCError("Utility duration outside the initial budget")
         for field in ("slow_percent", "dodge_percent", "parry_percent", "health_percent",
                       "heal_percent_per_tick", "speed_percent"):
@@ -59,6 +61,16 @@ def load_data():
             raise DBCError("Invalid recovery tick interval")
     if not 0 < tuning["abilities"]["U01"]["threat_reduction_percent"] < 100:
         raise DBCError("Threat reduction must preserve some accumulated threat")
+    if not (1 <= tuning["abilities"]["B03"]["charges"] <= 5
+            and 1 <= tuning["abilities"]["B03"]["bonus_percent"] <= 50
+            and 1 <= tuning["abilities"]["B02"]["attack_power_per_level"] <= 10
+            and 1 <= tuning["abilities"]["M01"]["impact_weapon_percent"] <= 150
+            and 1 <= tuning["abilities"]["M03"]["distance"] <= 5):
+        raise DBCError("Invalid buff/movement budget")
+    movement = tuning["movement"]
+    if not (10 <= movement["speed_xy"] <= 30 and 1 <= movement["speed_z"] <= 6
+            and 20 <= movement["landing_poll_ms"] <= 100 and 1 <= movement["landing_max_polls"] <= 100):
+        raise DBCError("Invalid landing budget")
     area = tuning["area"]
     if not (1 <= area["max_targets"] <= 10 and 0 < area["max_vertical_delta"] <= 5
             and 0 < area["line_half_width"] <= 3):
@@ -83,7 +95,8 @@ def generated_sources() -> dict[Path, str]:
         + "\n".join(entries) + f"\n    SPELL_EXPOSURE = {tuning['exposure']['spell_id']},\n"
         + f"    SPELL_SWEEP_FOLLOWUP = {tuning['images']['sweep_followup_spell_id']},\n"
         + f"    SPELL_PASSIVE_IMAGES = {tuning['images']['passive_aura_id']},\n"
-        + f"    SPELL_IMAGE_APPEARANCE = {tuning['images']['clone_spell_id']}\n}};\n\n"
+        + f"    SPELL_IMAGE_APPEARANCE = {tuning['images']['clone_spell_id']},\n"
+        + f"    SPELL_LEAP_IMPACT = {tuning['movement']['impact_spell_id']}\n}};\n\n"
         + f"inline constexpr std::uint32_t CROSS_STRIKE_BONUS_PERCENT = {tuning['exposure']['cross_strike_bonus_percent']};\n"
         + f"inline constexpr std::uint32_t MAX_AREA_TARGETS = {tuning['area']['max_targets']};\n"
         + f"inline constexpr float MAX_VERTICAL_DELTA = {tuning['area']['max_vertical_delta']}f;\n"
@@ -95,12 +108,18 @@ def generated_sources() -> dict[Path, str]:
             "IMAGE_DAMAGE_PERCENT": tuning["images"]["damage_percent"], "IMAGE_SCAN_MS": tuning["images"]["scan_ms"],
             "IMAGE_LIFETIME_MS": tuning["images"]["active_duration_ms"],
             "PASSIVE_IMAGE_LIFETIME_MS": tuning["images"]["passive_duration_ms"],
-            "SWEEP_DELAY_MS": tuning["abilities"]["A05"]["second_delay_ms"]}.items()) + "\n"
+            "SWEEP_DELAY_MS": tuning["abilities"]["A05"]["second_delay_ms"],
+            "LANDING_POLL_MS": tuning["movement"]["landing_poll_ms"],
+            "LANDING_MAX_POLLS": tuning["movement"]["landing_max_polls"]}.items()) + "\n"
+        + f"inline constexpr float JUMP_SPEED_XY = {tuning['movement']['speed_xy']}f;\n"
+        + f"inline constexpr float JUMP_SPEED_Z = {tuning['movement']['speed_z']}f;\n"
+        + f"inline constexpr float BACKSTEP_DISTANCE = {tuning['abilities']['M03']['distance']}f;\n"
         + "}\n\n#endif\n"
     )
     bindings = [(abilities[c]["spell_id"], f"spell_blademaster_{'focus' if c == 'B01' else 'attack'}")
                 for c in NAMES if c not in UTILITY_NAMES and c not in advanced_data.NAMES]
     bindings += utility_bindings(abilities)
+    bindings += [(tuning["movement"]["impact_spell_id"], "spell_blademaster_attack")]
     bindings += advanced_data.bindings(abilities, tuning)
     bindings += [(abilities["A04"]["spell_id"], "spell_blademaster_cone"),
                  (abilities["A06"]["spell_id"], "spell_blademaster_line")]
@@ -114,8 +133,16 @@ def generated_sources() -> dict[Path, str]:
         + "\n".join(deletes) + "\nINSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES\n"
         + ",\n".join(rows) + ";\n\nCOMMIT;\n"
     )
+    group = abilities["B02"]["spell_id"]
+    ap_sql = (
+        "-- Join the existing Flat AP Buffs exclusive-highest category.\n"
+        "-- Do not replace its shared rules or its other member spells.\n"
+        f"DELETE FROM `spell_group` WHERE `id` = 1004 AND `spell_id` = {group};\n"
+        f"INSERT INTO `spell_group` (`id`, `spell_id`) VALUES (1004, {group});\n"
+    )
     return {FEATURE / "module/src/BlademasterCombatData.h": header,
             FEATURE / "sql/002_combat_scripts.sql": sql,
+            FEATURE / "sql/004_attack_power_group.sql": ap_sql,
             FEATURE / "sql/003_image_template.sql": advanced_data.template_sql(abilities, tuning)}
 
 
@@ -139,6 +166,8 @@ def append_combat(tables: dict[str, DBC], source: Path) -> dict:
         raise DBCError("Taunt range must remain 0-30 yards")
     if refs["spellradius"].by_id(13)[1:] != [float_bits(10), 0, float_bits(10)]:
         raise DBCError("Mass challenge radius must remain 10 yards")
+    if refs["spellradius"].by_id(10)[1:] != [float_bits(30), 0, float_bits(30)]:
+        raise DBCError("Raid buff radius must remain 30 yards")
     if refs["spellduration"].by_id(21)[1] != 0xFFFFFFFF:
         raise DBCError("Clone appearance must not expire before its image")
     spells = tables["spell"]
@@ -213,6 +242,15 @@ def append_combat(tables: dict[str, DBC], source: Path) -> dict:
             spells.append(row)
 
     advanced_data.append_helpers(spells, base, abilities, tuning)
+    leap = base(tuning["movement"]["impact_spell_id"], "Blade Leap: impact", "Прыжок клинка: удар",
+                "Удар после подтверждённого приземления, без повторной оплаты энергии.")
+    leap[4], leap[7], leap[19], leap[46] = 0x40010, 0x600, 1, 2
+    leap[68:71] = [2, WEAPON_MASK, 1 << 17]
+    leap[71:73], leap[74:76] = [121, 31], [1, 1]
+    leap[80:82] = [0xFFFFFFFF, tuning["abilities"]["M01"]["impact_weapon_percent"] - 1]
+    leap[86:88], leap[213] = [6, 6], 2
+    leap[216:218] = [float_bits(1)] * 2
+    spells.append(leap)
 
     exposure = base(tuning["exposure"]["spell_id"], "Exposure", "Раскрытие",
                     "Следующий Перекрёстный удар этого Мастера клинка наносит дополнительный урон.")

@@ -42,6 +42,20 @@ class spell_blademaster_utility : public SpellScript
             if (!target || !target->CanHaveThreatList())
                 return SPELL_FAILED_BAD_TARGETS;
         }
+        if (spell == SPELL_COVER_ALLY)
+        {
+            Unit* target = GetExplTargetUnit();
+            Player* ally = target ? target->ToPlayer() : nullptr;
+            if (!ally || ally == player || !player->IsInSameRaidWith(ally)
+                || !player->IsFriendlyTo(ally) || !ally->IsAlive())
+                return SPELL_FAILED_BAD_TARGETS;
+            if (!player->IsWithinDistInMap(ally, 5.0f))
+                return SPELL_FAILED_OUT_OF_RANGE;
+            if (!player->IsWithinLOSInMap(ally))
+                return SPELL_FAILED_LINE_OF_SIGHT;
+            if (ally->HasAura(SPELL_COVER_ALLY))
+                return SPELL_FAILED_AURA_BOUNCED;
+        }
 
         return SPELL_CAST_OK;
     }
@@ -49,6 +63,61 @@ class spell_blademaster_utility : public SpellScript
     void Register() override
     {
         OnCheckCast += SpellCheckCastFn(spell_blademaster_utility::CheckCast);
+    }
+};
+
+class aura_blademaster_example : public AuraScript
+{
+    PrepareAuraScript(aura_blademaster_example);
+
+    void CalculatePower(AuraEffect const* /*effect*/, int32& amount, bool& canBeRecalculated)
+    {
+        canBeRecalculated = false;
+        Unit* caster = GetCaster();
+        amount = caster ? amount * caster->GetLevel() : 0;
+    }
+
+    void Register() override
+    {
+        DoEffectCalcAmount += AuraEffectCalcAmountFn(
+            aura_blademaster_example::CalculatePower, EFFECT_0, SPELL_AURA_MOD_ATTACK_POWER);
+    }
+};
+
+class aura_blademaster_cover : public AuraScript
+{
+    PrepareAuraScript(aura_blademaster_cover);
+    bool _spent = false;
+
+    void Split(AuraEffect* /*effect*/, DamageInfo& damage, uint32& amount)
+    {
+        Unit* guard = GetCaster();
+        Unit* ally = GetTarget();
+        Unit* attacker = damage.GetAttacker();
+        SpellInfo const* spell = damage.GetSpellInfo();
+        Player* player = guard ? guard->ToPlayer() : nullptr;
+        Player* target = ally ? ally->ToPlayer() : nullptr;
+        if (_spent || !player || !target || !attacker || attacker == ally || attacker->IsFriendlyTo(ally)
+            || !player->IsAlive() || player->getClass() != CLASS_BLADEMASTER
+            || !player->IsInSameRaidWith(target) || !player->IsFriendlyTo(target)
+            || !player->IsWithinDistInMap(target, 5.0f) || !player->IsWithinLOSInMap(target)
+            || damage.GetSchoolMask() != SPELL_SCHOOL_MASK_NORMAL
+            || (damage.GetDamageType() != DIRECT_DAMAGE && damage.GetDamageType() != SPELL_DIRECT_DAMAGE)
+            || (spell && (spell->IsAffectingArea() || spell->IsTargetingArea())) || !amount)
+        {
+            amount = 0;
+            return;
+        }
+        _spent = true;
+        // Native split uses damage left after the ally's mitigation/shields.
+        // It processes the guard's shields, cannot recursively split again,
+        // and never redirects any other effects of the original spell.
+        Remove(AURA_REMOVE_BY_EXPIRE);
+    }
+
+    void Register() override
+    {
+        OnEffectSplit += AuraEffectSplitFn(aura_blademaster_cover::Split, EFFECT_0);
     }
 };
 
@@ -146,6 +215,8 @@ public:
 
 void RegisterUtilityScripts()
 {
+    RegisterSpellScriptWithArgs(aura_blademaster_example, "aura_blademaster_example");
+    RegisterSpellScriptWithArgs(aura_blademaster_cover, "aura_blademaster_cover");
     RegisterSpellScriptWithArgs(spell_blademaster_utility, "spell_blademaster_utility");
     RegisterSpellScriptWithArgs(aura_blademaster_reserve, "aura_blademaster_reserve");
     RegisterSpellScriptWithArgs(aura_blademaster_recovery, "aura_blademaster_recovery");

@@ -1,6 +1,8 @@
 // Local Blademaster implementation. SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "BlademasterCombatData.h"
+#include "BlademasterCastBudget.h"
+#include "BlademasterWeaponAdvantage.h"
 #include "Player.h"
 #include "SpellAuraEffects.h"
 #include "SpellInfo.h"
@@ -18,12 +20,21 @@ namespace Blademaster
 void RegisterUtilityScripts();
 void RegisterSequenceScripts();
 void RegisterImageScripts();
+void RegisterMovementScripts();
 
 class spell_blademaster_attack : public SpellScript
 {
     PrepareSpellScript(spell_blademaster_attack);
 
     bool _hit = false;
+    int _weaponBonus = 0;
+
+    void SnapshotAdvantage()
+    {
+        uint32 const spell = GetSpellInfo()->Id;
+        if (spell != SPELL_CIRCULAR_SEQUENCE && spell != SPELL_SWEEP_FOLLOWUP)
+            _weaponBonus = ConsumeWeaponAdvantage(GetCaster() ? GetCaster()->ToPlayer() : nullptr);
+    }
 
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
@@ -43,12 +54,22 @@ class spell_blademaster_attack : public SpellScript
 
     void HandleDamage()
     {
-        if (!_hit || GetSpellInfo()->Id != SPELL_CROSS_STRIKE || GetHitDamage() <= 0)
+        if (!_hit || GetHitDamage() <= 0)
             return;
 
         Unit* target = GetHitUnit();
         Unit* caster = GetCaster();
         if (!target || !caster || target->IsImmunedToDamage(caster, GetSpellInfo()))
+            return;
+
+        int bonus = _weaponBonus;
+        if (CastBudget* budget = GetSweepBudget(caster->ToPlayer(), GetSpellInfo()->Id))
+            bonus = budget->weaponBonus;
+        if (bonus)
+            SetHitDamage(int32(std::min<int64>(int64(GetHitDamage()) * (100 + bonus) / 100,
+                std::numeric_limits<int32>::max())));
+
+        if (GetSpellInfo()->Id != SPELL_CROSS_STRIKE)
             return;
 
         // Aura lookup/removal always includes its owner. Other Blademasters'
@@ -82,6 +103,7 @@ class spell_blademaster_attack : public SpellScript
     void Register() override
     {
         OnCheckCast += SpellCheckCastFn(spell_blademaster_attack::CheckCast);
+        OnCast += SpellCastFn(spell_blademaster_attack::SnapshotAdvantage);
         BeforeHit += BeforeSpellHitFn(spell_blademaster_attack::BeforeTarget);
         OnHit += SpellHitFn(spell_blademaster_attack::HandleDamage);
         AfterHit += SpellHitFn(spell_blademaster_attack::HandleExposure);
@@ -174,6 +196,8 @@ void Addmod_blademasterScripts()
     Blademaster::RegisterUtilityScripts();
     Blademaster::RegisterSequenceScripts();
     Blademaster::RegisterImageScripts();
+    Blademaster::RegisterMovementScripts();
+    Blademaster::RegisterWeaponAdvantageScripts();
     RegisterSpellScriptWithArgs(Blademaster::spell_blademaster_attack, "spell_blademaster_attack");
     RegisterSpellScriptWithArgs(Blademaster::spell_blademaster_focus, "spell_blademaster_focus");
     RegisterSpellScriptWithArgs(Blademaster::spell_blademaster_area, "spell_blademaster_cone",

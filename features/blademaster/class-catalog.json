@@ -163,7 +163,8 @@
       "spell_id": 900017,
       "name_ru": "Прикрыть союзника",
       "design": "Ближний защитный приём: принимает на себя следующий подходящий одиночный физический удар по выбранному союзнику. Не перехватывает АоЕ, не перебрасывает дебаффы босса автоматически. Требует отдельной проверки взаимодействий.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "buffs_cover_movement"
     },
     {
       "code": "D05",
@@ -186,14 +187,16 @@
       "spell_id": 900020,
       "name_ru": "Вдохновляющий пример",
       "design": "Длительное групповое усиление силы атаки. Использует существующую категорию несовместимых аналогичных усилений; не складывается с более сильным аналогом.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "buffs_cover_movement"
     },
     {
       "code": "B03",
       "spell_id": 900021,
       "name_ru": "Превосходство оружия",
       "design": "Краткое личное усиление нескольких следующих прямых оружейных атак. Умеренная перезарядка; один заряд за применение, не за каждую цель. Не переносить бонус на копию повторно после уже учтённого усиления оригинала.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "buffs_cover_movement"
     },
     {
       "code": "H01",
@@ -208,7 +211,8 @@
       "spell_id": 900023,
       "name_ru": "Прыжок клинка",
       "design": "Утверждённый прыжок к вражеской цели с прямым уроном, без оглушения. Не проходит сквозь стены и недоступные перепады высот.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "buffs_cover_movement"
     },
     {
       "code": "M02",
@@ -223,7 +227,8 @@
       "spell_id": 900025,
       "name_ru": "Отступающий шаг",
       "design": "Короткое перемещение назад по доступной поверхности. Без невосприимчивости, снятия контроля и принудительного разрыва боя. Если навигация окажется сложной, заменить обычным кратким ускорением назад/от противника.",
-      "implementation": "pending"
+      "implementation": "source_added_uncompiled",
+      "implementation_group": "buffs_cover_movement"
     },
     {
       "code": "U01",
