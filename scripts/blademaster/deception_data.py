@@ -29,7 +29,8 @@ def minimum_class_costs(data):
     defense = json.loads((FEATURE / 'defense-tuning.json').read_text())['nodes']
     costs['A04'] -= top(defense, 'T3_06')
     costs['A05'] -= top(defense, 'T3_06')
-    costs['T3_07'] = defense['T3_07']['energy'] - leap - window
+    costs['T3_07'] = defense['T3_07']['energy'] - top(defense, 'T3_23') - leap - window
+    costs['T3_13'] = defense['T3_13']['energy'] - top(defense, 'T3_06') - window
     return costs
 
 
@@ -128,7 +129,7 @@ def append_helpers(spells, base):
     from spell_families import mask
     cost = base(data['window_cost_spell_id'], 'Unbroken Tempo', 'Без потери темпа', '')
     cost[4], cost[40], cost[71], cost[74], cost[80], cost[86], cost[95], cost[110] = 0x80, 21, 6, 1, 0xFFFFFFFE, 1, 107, 14
-    cost[122:125] = [mask(['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07', 'T1_07', 'T1_13', 'T1_27', 'T2_07', 'T2_13', 'T3_07']), 0, 0]
+    cost[122:125] = [mask(['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07', 'T1_07', 'T1_13', 'T1_27', 'T2_07', 'T2_13', 'T3_07', 'T3_13']), 0, 0]
     spells.append(cost)
     for key, name, aura, misc in (('image_accuracy_spell_id', 'Image Accuracy', 54, 0),
                                   ('image_threat_spell_id', 'Image Threat', 10, 1)):

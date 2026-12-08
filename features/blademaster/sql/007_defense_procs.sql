@@ -8,3 +8,6 @@ UPDATE `spell_custom_attr` SET `attributes` = `attributes` | 16777216 WHERE `spe
 DELETE FROM `spell_custom_attr` WHERE `spell_id` = 903020 AND `attributes` = 0;
 INSERT IGNORE INTO `spell_custom_attr` (`spell_id`, `attributes`) VALUES (903020, 0);
 UPDATE `spell_custom_attr` SET `attributes` = `attributes` | 16777216 WHERE `spell_id` = 903020;
+DELETE FROM `spell_custom_attr` WHERE `spell_id` = 902190 AND `attributes` = 0;
+INSERT IGNORE INTO `spell_custom_attr` (`spell_id`, `attributes`) VALUES (902190, 0);
+UPDATE `spell_custom_attr` SET `attributes` = `attributes` | 16777216 WHERE `spell_id` = 902190;

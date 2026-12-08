@@ -57,7 +57,8 @@ bool IsPersonalAttack(uint32 spell)
             return true;
         default:
             return IsSpecial(spell) || spell == PERFECT_CUT[0] || spell == RESONANT_STRIKE[0]
-                || spell == TWIN_LUNGE[0] || spell == SPELL_TWIN_FOLLOWUP || spell == COUNTER_BLADE[0];
+                || spell == TWIN_LUNGE[0] || spell == SPELL_TWIN_FOLLOWUP
+                || spell == COUNTER_BLADE[0] || spell == REPLY_CIRCLE[0];
     }
 }
 }

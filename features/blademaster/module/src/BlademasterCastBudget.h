@@ -14,6 +14,7 @@ struct CastBudget
 {
     int weaponBonus = 0;
     int masteryBonus = 0;
+    int defensePenalty = 0;
     unsigned int sequenceSpell = 0;
     unsigned int preparedBonus = 0;
     unsigned int passiveBonus = 0;

@@ -1,6 +1,7 @@
 // Local Blademaster implementation. SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "BlademasterCombatData.h"
+#include "BlademasterDefense.h"
 #include "BlademasterDeceptionData.h"
 #include "BlademasterCastBudget.h"
 #include "BlademasterWeaponAdvantage.h"
@@ -36,6 +37,7 @@ class spell_blademaster_attack : public SpellScript
     bool _hit = false;
     int _weaponBonus = 0;
     int _masteryBonus = 0;
+    int _defensePenalty = 0;
     std::shared_ptr<CastBudget> _budget;
     std::shared_ptr<CastBudget> _previous;
     unsigned int _previousSpell = 0;
@@ -68,6 +70,7 @@ private:
             {
                 _weaponBonus = ConsumeWeaponAdvantage(player);
                 _masteryBonus = MasteryDamageBonus(player, spell);
+                _defensePenalty = DefenseDamagePenalty(player);
                 auto* context = player->CustomData.GetDefault<AttackContext>(AttackContextKey);
                 _owner = player->GetGUID();
                 _previous = context->current;
@@ -134,10 +137,12 @@ private:
 
         int bonus = _weaponBonus;
         int mastery = _masteryBonus;
+        int penalty = _defensePenalty;
         if (CastBudget* budget = GetSweepBudget(caster->ToPlayer(), GetSpellInfo()->Id))
         {
             bonus = budget->weaponBonus;
             mastery = budget->masteryBonus;
+            penalty = budget->defensePenalty;
         }
         if (bonus)
             SetHitDamage(int32(std::min<int64>(int64(GetHitDamage()) * (100 + bonus) / 100,
@@ -145,6 +150,9 @@ private:
         if (mastery)
             SetHitDamage(int32(std::min<int64>(int64(GetHitDamage()) * (100 + mastery) / 100,
                 std::numeric_limits<int32>::max())));
+
+        if (penalty)
+            SetHitDamage(int32(int64(GetHitDamage()) * (100 - penalty) / 100));
 
         bool const perfect = GetSpellInfo()->Id == PERFECT_CUT[0];
         if (GetSpellInfo()->Id != SPELL_CROSS_STRIKE && !perfect)
@@ -220,7 +228,8 @@ private:
         }
 
         bool const line = GetSpellInfo()->Id == SPELL_PIERCING_BLADE;
-        targets.remove_if([caster, line](WorldObject* object)
+        bool const circle = GetSpellInfo()->Id == REPLY_CIRCLE[0];
+        targets.remove_if([caster, line, circle](WorldObject* object)
         {
             Unit* target = object->ToUnit();
             if (!target || !caster->IsWithinLOSInMap(target))
@@ -233,7 +242,7 @@ private:
             if (line)
                 return !caster->HasInLine(target, LINE_HALF_WIDTH);
 
-            return !caster->isInFront(target, float(M_PI / 2.0));
+            return !circle && !caster->isInFront(target, float(M_PI / 2.0));
         });
         targets.sort([caster](WorldObject* left, WorldObject* right)
         {
@@ -312,5 +321,7 @@ void Addmod_blademasterScripts()
     RegisterSpellScriptWithArgs(Blademaster::spell_blademaster_area, "spell_blademaster_cone",
         TARGET_UNIT_CONE_ENEMY_24);
     RegisterSpellScriptWithArgs(Blademaster::spell_blademaster_area, "spell_blademaster_line",
+        TARGET_UNIT_SRC_AREA_ENEMY);
+    RegisterSpellScriptWithArgs(Blademaster::spell_blademaster_area, "spell_blademaster_circle",
         TARGET_UNIT_SRC_AREA_ENEMY);
 }

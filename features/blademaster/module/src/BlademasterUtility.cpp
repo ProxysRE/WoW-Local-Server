@@ -1,6 +1,7 @@
 // Local Blademaster implementation. SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "BlademasterCombatData.h"
+#include "BlademasterDefense.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerScript.h"
@@ -94,7 +95,6 @@ class aura_blademaster_cover : public AuraScript
         Unit* guard = GetCaster();
         Unit* ally = GetTarget();
         Unit* attacker = damage.GetAttacker();
-        SpellInfo const* spell = damage.GetSpellInfo();
         Player* player = guard ? guard->ToPlayer() : nullptr;
         Player* target = ally ? ally->ToPlayer() : nullptr;
         if (_spent || !player || !target || !attacker || attacker == ally || attacker->IsFriendlyTo(ally)
@@ -102,13 +102,18 @@ class aura_blademaster_cover : public AuraScript
             || !player->IsInSameRaidWith(target) || !player->IsFriendlyTo(target)
             || !player->IsWithinDistInMap(target, 5.0f) || !player->IsWithinLOSInMap(target)
             || damage.GetSchoolMask() != SPELL_SCHOOL_MASK_NORMAL
-            || (damage.GetDamageType() != DIRECT_DAMAGE && damage.GetDamageType() != SPELL_DIRECT_DAMAGE)
-            || (spell && (spell->IsAffectingArea() || spell->IsTargetingArea())) || !amount)
+            || !IsDefenseDirectDamage(damage) || !amount)
         {
             amount = 0;
             return;
         }
         _spent = true;
+        amount = std::min(amount, damage.GetDamage());
+        uint32 const prevented = uint32(uint64(amount) * uint32(DefenseCoverReduction(player)) / 100);
+        damage.AbsorbDamage(prevented);
+        amount -= prevented;
+        // The extra reduction is recorded as absorption on the original hit;
+        // only the remaining split reaches the guard, with no residual on ally.
         // Native split uses damage left after the ally's mitigation/shields.
         // It processes the guard's shields, cannot recursively split again,
         // and never redirects any other effects of the original spell.
@@ -135,7 +140,8 @@ class aura_blademaster_reserve : public AuraScript
             return;
         }
 
-        uint64 const reserve = uint64(target->GetMaxHealth()) * uint32(std::clamp(amount, 0, 100)) / 100;
+        int const percent = std::clamp(amount + DefenseReserveBonus(target->ToPlayer()), 0, 100);
+        uint64 const reserve = uint64(target->GetMaxHealth()) * uint32(percent) / 100;
         amount = int32(std::min<uint64>(reserve, std::numeric_limits<int32>::max()));
         // Aura 34 itself adds current+maximum health on apply and removes the
         // fixed amount on expiration/cancellation, leaving living units at >=1 HP.

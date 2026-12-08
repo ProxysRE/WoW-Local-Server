@@ -216,10 +216,19 @@ index 24c025ac6..e6d5fa5f2 100644
      };
  
 diff --git a/src/server/game/Entities/Unit/Unit.cpp b/src/server/game/Entities/Unit/Unit.cpp
-index 03eafa28e..92d5099dc 100644
+index 03eafa28e..cfb583700 100644
 --- a/src/server/game/Entities/Unit/Unit.cpp
 +++ b/src/server/game/Entities/Unit/Unit.cpp
-@@ -1954,6 +1954,7 @@ void Unit::CalculateMeleeDamage(Unit* victim, CalcDamageInfo* damageInfo, Weapon
+@@ -1798,6 +1798,8 @@ void Unit::CalculateMeleeDamage(Unit* victim, CalcDamageInfo* damageInfo, Weapon
+     {
+         damageInfo->hitOutCome = MELEE_HIT_CRIT;
+     }
++    if (damageInfo->hitOutCome == MELEE_HIT_PARRY)
++        sScriptMgr->OnMeleeParry(this, victim, nullptr);
+     switch (damageInfo->hitOutCome)
+     {
+         case MELEE_HIT_EVADE:
+@@ -1954,6 +1956,7 @@ void Unit::CalculateMeleeDamage(Unit* victim, CalcDamageInfo* damageInfo, Weapon
          damageInfo->HitInfo |= HITINFO_AFFECTS_VICTIM;
  
      uint32 tmpHitInfo[MAX_ITEM_PROTO_DAMAGES] = { };
@@ -227,7 +236,7 @@ index 03eafa28e..92d5099dc 100644
  
      for (uint8 i = 0; i < MAX_ITEM_PROTO_DAMAGES; ++i)
      {
-@@ -1998,6 +1999,8 @@ void Unit::CalculateMeleeDamage(Unit* victim, CalcDamageInfo* damageInfo, Weapon
+@@ -1998,6 +2001,8 @@ void Unit::CalculateMeleeDamage(Unit* victim, CalcDamageInfo* damageInfo, Weapon
          }
      }
  
@@ -236,7 +245,7 @@ index 03eafa28e..92d5099dc 100644
      // set proper HitInfo flags
      if ((tmpHitInfo[0] & HITINFO_FULL_ABSORB) != 0)
      {
-@@ -3485,6 +3488,8 @@ SpellMissInfo Unit::MeleeSpellHitResult(Unit* victim, SpellInfo const* spellInfo
+@@ -3485,6 +3490,8 @@ SpellMissInfo Unit::MeleeSpellHitResult(Unit* victim, SpellInfo const* spellInfo
          else
              dodgeChance -= GetTotalAuraModifier(SPELL_AURA_MOD_EXPERTISE) * 25;
  
@@ -245,7 +254,7 @@ index 03eafa28e..92d5099dc 100644
          // xinef: cant dodge while casting or while stunned
          if (dodgeChance < 0 || victim->IsNonMeleeSpellCast(false, false, true) || victim->HasUnitState(UNIT_STATE_CONTROLLED))
              dodgeChance = 0;
-@@ -3504,6 +3509,8 @@ SpellMissInfo Unit::MeleeSpellHitResult(Unit* victim, SpellInfo const* spellInfo
+@@ -3504,6 +3511,8 @@ SpellMissInfo Unit::MeleeSpellHitResult(Unit* victim, SpellInfo const* spellInfo
          else
              parryChance -= GetTotalAuraModifier(SPELL_AURA_MOD_EXPERTISE) * 25;
  
@@ -254,6 +263,22 @@ index 03eafa28e..92d5099dc 100644
          // xinef: cant parry while casting or while stunned
          if (parryChance < 0 || victim->IsNonMeleeSpellCast(false, false, true) || victim->HasUnitState(UNIT_STATE_CONTROLLED))
              parryChance = 0;
+@@ -3685,6 +3694,7 @@ float Unit::GetUnitCriticalChance(WeaponAttackType attackType, Unit const* victi
+     // xinef: SPELL_AURA_MOD_ATTACKER_SPELL_AND_WEAPON_CRIT_CHANCE should be calculated at the end
+     crit += victim->GetTotalAuraModifier(SPELL_AURA_MOD_ATTACKER_SPELL_AND_WEAPON_CRIT_CHANCE);
+ 
++    sScriptMgr->ModifyCriticalChance(this, victim, nullptr, crit);
+     if (crit < 0.0f)
+         crit = 0.0f;
+     return crit;
+@@ -9193,6 +9203,7 @@ float Unit::SpellTakenCritChance(Unit const* caster, SpellInfo const* spellProto
+     if (!spellProto->IsPositive())
+         crit_chance += GetTotalAuraModifier(SPELL_AURA_MOD_ATTACKER_SPELL_AND_WEAPON_CRIT_CHANCE);
+ 
++    sScriptMgr->ModifyCriticalChance(caster, this, spellProto, crit_chance);
+     // xinef: can be negative!
+     return crit_chance;
+ }
 diff --git a/src/server/game/Globals/ObjectMgr.cpp b/src/server/game/Globals/ObjectMgr.cpp
 index 89f1466e9..47ea74e10 100644
 --- a/src/server/game/Globals/ObjectMgr.cpp
@@ -329,10 +354,10 @@ index 32c8c425a..bcbbbdfec 100644
                  LOG_ERROR("sql.sql", "Table `mail_server_template_conditions` has conditionType 'Class' with invalid conditionValue ({}) for templateID {}, skipped.", conditionValue, templateID);
                  continue;
 diff --git a/src/server/game/Scripting/ScriptDefines/UnitScript.cpp b/src/server/game/Scripting/ScriptDefines/UnitScript.cpp
-index eb365fdcb..bd8232c85 100644
+index eb365fdcb..2a93eb2f1 100644
 --- a/src/server/game/Scripting/ScriptDefines/UnitScript.cpp
 +++ b/src/server/game/Scripting/ScriptDefines/UnitScript.cpp
-@@ -39,6 +39,30 @@ void ScriptMgr::ModifyMeleeDamage(Unit* target, Unit* attacker, uint32& damage)
+@@ -39,6 +39,41 @@ void ScriptMgr::ModifyMeleeDamage(Unit* target, Unit* attacker, uint32& damage)
      CALL_ENABLED_HOOKS(UnitScript, UNITHOOK_MODIFY_MELEE_DAMAGE, script->ModifyMeleeDamage(target, attacker, damage));
  }
  
@@ -347,6 +372,17 @@ index eb365fdcb..bd8232c85 100644
 +{
 +    CALL_ENABLED_HOOKS(UnitScript, UNITHOOK_MODIFY_SPELL_BASE_POWER_COST,
 +        script->ModifySpellBasePowerCost(caster, spell, cast, cost));
++}
++
++void ScriptMgr::ModifyCriticalChance(Unit const* attacker, Unit const* victim, SpellInfo const* spell, float& chance)
++{
++    CALL_ENABLED_HOOKS(UnitScript, UNITHOOK_MODIFY_CRITICAL_CHANCE,
++        script->ModifyCriticalChance(attacker, victim, spell, chance));
++}
++
++void ScriptMgr::OnMeleeParry(Unit* attacker, Unit* victim, SpellInfo const* spell)
++{
++    CALL_ENABLED_HOOKS(UnitScript, UNITHOOK_ON_MELEE_PARRY, script->OnMeleeParry(attacker, victim, spell));
 +}
 +
 +void ScriptMgr::OnMeleeAbsorbGroup(Unit* attacker, Unit* victim, bool begin)
@@ -364,10 +400,10 @@ index eb365fdcb..bd8232c85 100644
  {
      CALL_ENABLED_HOOKS(UnitScript, UNITHOOK_MODIFY_SPELL_DAMAGE_TAKEN, script->ModifySpellDamageTaken(target, attacker, damage, spellInfo));
 diff --git a/src/server/game/Scripting/ScriptDefines/UnitScript.h b/src/server/game/Scripting/ScriptDefines/UnitScript.h
-index 8df6eea40..f464f5f24 100644
+index 8df6eea40..280d4a0e6 100644
 --- a/src/server/game/Scripting/ScriptDefines/UnitScript.h
 +++ b/src/server/game/Scripting/ScriptDefines/UnitScript.h
-@@ -44,11 +44,16 @@ enum UnitHook
+@@ -44,11 +44,18 @@ enum UnitHook
      UNITHOOK_ON_UNIT_EXIT_COMBAT,
      UNITHOOK_ON_UNIT_DEATH,
      UNITHOOK_ON_UNIT_SET_SHAPESHIFT_FORM,
@@ -375,6 +411,8 @@ index 8df6eea40..f464f5f24 100644
 +    UNITHOOK_MODIFY_SPELL_BASE_POWER_COST,
 +    UNITHOOK_ON_MELEE_ABSORB_GROUP,
 +    UNITHOOK_MODIFY_THREAT,
++    UNITHOOK_MODIFY_CRITICAL_CHANCE,
++    UNITHOOK_ON_MELEE_PARRY,
      UNITHOOK_END
  };
  
@@ -384,7 +422,7 @@ index 8df6eea40..f464f5f24 100644
  struct BuildValuesCachePosPointers;
  
  class UnitScript : public ScriptObject
-@@ -70,6 +75,20 @@ public:
+@@ -70,6 +77,27 @@ public:
      // Called when Melee Damage is being Dealt
      virtual void ModifyMeleeDamage(Unit* /*target*/, Unit* /*attacker*/, uint32& /*damage*/) { }
  
@@ -402,25 +440,49 @@ index 8df6eea40..f464f5f24 100644
 +    // Called once before redirection, after native threat modifiers; redirects skip it.
 +    virtual void ModifyThreat(Unit const* /*source*/, SpellInfo const* /*spell*/, float& /*amount*/) { }
 +
++    // Chance is in percentage points, after ordinary victim modifiers.
++    virtual void ModifyCriticalChance(Unit const* /*attacker*/, Unit const* /*victim*/,
++        SpellInfo const* /*spell*/, float& /*chance*/) { }
++
++    // Notification only: the native roll already produced a parry.
++    virtual void OnMeleeParry(Unit* /*attacker*/, Unit* /*victim*/, SpellInfo const* /*spell*/) { }
++
      // Called when Spell Damage is being Dealt
      virtual void ModifySpellDamageTaken(Unit* /*target*/, Unit* /*attacker*/, int32& /*damage*/, SpellInfo const* /*spellInfo*/) { }
  
 diff --git a/src/server/game/Scripting/ScriptMgr.h b/src/server/game/Scripting/ScriptMgr.h
-index eb04c145f..420dffa57 100644
+index eb04c145f..686491b6e 100644
 --- a/src/server/game/Scripting/ScriptMgr.h
 +++ b/src/server/game/Scripting/ScriptMgr.h
-@@ -567,6 +567,11 @@ public: /* UnitScript */
+@@ -567,6 +567,13 @@ public: /* UnitScript */
      void OnDamage(Unit* attacker, Unit* victim, uint32& damage);
      void ModifyPeriodicDamageAurasTick(Unit* target, Unit* attacker, uint32& damage, SpellInfo const* spellInfo);
      void ModifyMeleeDamage(Unit* target, Unit* attacker, uint32& damage);
 +    void ModifyMeleeSpellAvoidance(Unit const* attacker, Unit const* target,
 +        SpellInfo const* spell, bool parry, int32& chance);
 +    void ModifySpellBasePowerCost(Unit const* caster, SpellInfo const* spell, Spell const* cast, int32& cost);
++    void ModifyCriticalChance(Unit const* attacker, Unit const* victim, SpellInfo const* spell, float& chance);
++    void OnMeleeParry(Unit* attacker, Unit* victim, SpellInfo const* spell);
 +    void OnMeleeAbsorbGroup(Unit* attacker, Unit* victim, bool begin);
 +    void ModifyThreat(Unit const* source, SpellInfo const* spell, float& amount);
      void ModifySpellDamageTaken(Unit* target, Unit* attacker, int32& damage, SpellInfo const* spellInfo);
      void ModifyHealReceived(Unit* target, Unit* healer, uint32& addHealth, SpellInfo const* spellInfo);
      uint32 DealDamage(Unit* AttackerUnit, Unit* pVictim, uint32 damage, DamageEffectType damagetype);
+diff --git a/src/server/game/Spells/Spell.cpp b/src/server/game/Spells/Spell.cpp
+index ae9a74efc..246bc22d1 100644
+--- a/src/server/game/Spells/Spell.cpp
++++ b/src/server/game/Spells/Spell.cpp
+@@ -2466,6 +2466,10 @@ void Spell::AddUnitTarget(Unit* target, uint32 effectMask, bool checkIfValid /*=
+         targetInfo.missCondition = SPELL_MISS_NONE;
+     }
+ 
++    // Notify only the committed target roll, not reusable SpellHitResult queries.
++    if (targetInfo.missCondition == SPELL_MISS_PARRY)
++        sScriptMgr->OnMeleeParry(caster->ToUnit(), target, m_spellInfo);
++
+     // Spell have speed - need calculate incoming time
+     // Incoming time is zero for self casts. At least I think so.
+     if (m_spellInfo->Speed > 0.0f && m_caster != target)
 diff --git a/src/server/game/Spells/SpellInfo.cpp b/src/server/game/Spells/SpellInfo.cpp
 index 3fc1e7b3c..fab860601 100644
 --- a/src/server/game/Spells/SpellInfo.cpp

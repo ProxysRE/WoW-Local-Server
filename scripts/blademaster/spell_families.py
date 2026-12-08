@@ -4,7 +4,7 @@ from dbc import DBC, DBCError
 FAMILY = 18
 # Append-only: these indices are shared with the client's spell-mod packets.
 BITS = {code: 1 << index for index, code in enumerate(
-    ("A01", "A02", "A03", "A04", "A05", "A06", "A07", "T1_07", "T1_13", "T1_27", "T2_07", "T2_13", "M02", "M03", "T3_07"))}
+    ("A01", "A02", "A03", "A04", "A05", "A06", "A07", "T1_07", "T1_13", "T1_27", "T2_07", "T2_13", "M02", "M03", "T3_07", "T3_13", "C04", "C02", "D04"))}
 
 
 def mask(codes):

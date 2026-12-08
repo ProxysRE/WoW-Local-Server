@@ -77,13 +77,14 @@
       "sign": -1,
       "affects": [
         "A04",
-        "A05"
+        "A05",
+        "T3_13"
       ],
       "values": [
         3,
         6
       ],
-      "description": "Стоимость Широкой дуги и Круговой связки снижена на {value} энергии."
+      "description": "Стоимость Широкой дуги, Круговой связки и Ответного круга снижена на {value} энергии."
     },
     "T3_07": {
       "name_en": "Counter Blade",
@@ -156,6 +157,159 @@
         3000
       ],
       "description": "Срок защитных зарядов контратаки увеличен на {value} мс. Не распространяет защиту на АоЕ или периодический урон."
+    },
+    "T3_09": {
+      "name_en": "Stand Firm",
+      "symbol": "STAND_FIRM",
+      "aura": 107,
+      "misc": 11,
+      "sign": -1,
+      "affects": [
+        "C04"
+      ],
+      "values": [
+        2000,
+        4000
+      ],
+      "description": "Перезарядка Отвлекающего выпада сокращена на {value} мс. Иммунитет и штатные правила провокации сохраняются."
+    },
+    "T3_10": {
+      "name_en": "Unshakable",
+      "symbol": "UNSHAKABLE",
+      "aura": 4,
+      "values": [
+        2,
+        4,
+        6
+      ],
+      "description": "Обычный шанс получить крит от неподконтрольных игрокам NPC снижен на {value} процентных пункта при подходящем двуручнике. На PvP и принудительные сценарные криты не действует."
+    },
+    "T3_13": {
+      "name_en": "Reply Circle",
+      "symbol": "REPLY_CIRCLE",
+      "active": true,
+      "needs_window": false,
+      "energy": 40,
+      "target": "circle",
+      "range_id": 1,
+      "radius_id": 8,
+      "cooldown_ms": 8000,
+      "values": [
+        110
+      ],
+      "description": "Наносит {value}% нормализованного урона оружия максимум пяти врагам в радиусе 5 м с повышенной угрозой. Не требует окна контратаки и не даёт защитные заряды."
+    },
+    "T3_15": {
+      "name_en": "Control Surroundings",
+      "symbol": "CONTROL_SURROUNDINGS",
+      "aura": 4,
+      "values": [
+        15,
+        30,
+        45
+      ],
+      "description": "Дополнительно повышает угрозу Широкой дуги и Круговой связки на {value}% исходной угрозы. Не выдаёт дополнительную энергию за цели."
+    },
+    "T3_17": {
+      "name_en": "Hold the Foe",
+      "symbol": "HOLD_THE_FOE",
+      "aura": 107,
+      "misc": 3,
+      "sign": -1,
+      "affects": [
+        "C02"
+      ],
+      "values": [
+        5,
+        10
+      ],
+      "description": "Подсечка замедляет ещё на {value} процентных пунктов, до 60%. Не действует на иммунных противников."
+    },
+    "T3_19": {
+      "name_en": "Catch the Strike",
+      "symbol": "CATCH_THE_STRIKE",
+      "active": true,
+      "mode": "buff",
+      "energy": 15,
+      "target": "self",
+      "range_id": 1,
+      "cooldown_ms": 90000,
+      "duration_id": 27,
+      "charges": 1,
+      "values": [
+        1
+      ],
+      "description": "На 3 сек. готовит парирование одной допускающей парирование физической атаки спереди. Не расходуется на промах или уклонение. Не отражает магию и не действует в контроле или при разоружении."
+    },
+    "T3_20": {
+      "name_en": "Ally Screen",
+      "symbol": "ALLY_SCREEN",
+      "aura": 107,
+      "misc": 11,
+      "sign": -1,
+      "affects": [
+        "D04"
+      ],
+      "values": [
+        2000,
+        4000,
+        6000
+      ],
+      "description": "Перезарядка Прикрыть союзника сокращена на {value} мс. Каждый ранг также предотвращает 5% перехватываемого урона, максимум 15%."
+    },
+    "T3_22": {
+      "name_en": "Remain in Ranks",
+      "symbol": "REMAIN_IN_RANKS",
+      "aura": 4,
+      "values": [
+        5,
+        10
+      ],
+      "description": "Резерв здоровья Упорства повышен ещё на {value} процентных пунктов, максимум до 40% исходного максимального здоровья."
+    },
+    "T3_23": {
+      "name_en": "Swift Response",
+      "symbol": "SWIFT_RESPONSE",
+      "aura": 107,
+      "misc": 14,
+      "sign": -1,
+      "affects": [
+        "T3_07"
+      ],
+      "requires": "T3_07",
+      "values": [
+        2,
+        4,
+        6
+      ],
+      "description": "Стоимость Ответного клинка снижена на {value} энергии. Требование уклонения/парирования сохраняется."
+    },
+    "T3_24": {
+      "name_en": "Steel Intent",
+      "symbol": "STEEL_INTENT",
+      "aura": 4,
+      "penalty_divisor": 10,
+      "values": [
+        50,
+        100
+      ],
+      "description": "Угроза ваших личных оружейных атак повышена ещё на {value}% исходной угрозы, но их урон снижен на {penalty}%. Постоянный талант, не стойка."
+    },
+    "T3_25": {
+      "name_en": "None Shall Pass",
+      "symbol": "NONE_SHALL_PASS",
+      "aura": 4,
+      "requires": "T3_13",
+      "values": [
+        20,
+        40,
+        60
+      ],
+      "description": "Дополнительно повышает угрозу Ответного круга на {value}% исходной угрозы."
     }
-  }
+  },
+  "circle_base_threat_percent": 100,
+  "cover_absorb_per_rank": 5,
+  "steel_penalty_divisor": 10,
+  "catch_duration_ms": 3000
 }

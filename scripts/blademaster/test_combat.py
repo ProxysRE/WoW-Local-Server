@@ -121,8 +121,8 @@ class CombatDataTests(unittest.TestCase):
         self.assertEqual(slow[80], (-51) & 0xFFFFFFFF)
         self.assertEqual(disarm[95:98], [67, 0, 0])  # no immunity/ranged disarm from the donor
         self.assertEqual(disarm[3], 3)
-        for row in (interrupt, slow, disarm):
-            self.assertEqual(row[208:212], [FAMILY, 0, 0, 0])
+        for code, row in zip(("C01", "C02", "C03"), (interrupt, slow, disarm)):
+            self.assertEqual(row[208:212], [FAMILY, BITS.get(code, 0), 0, 0])
             self.assertEqual(row[12:16], [0, 0, 0, 0])
             self.assertFalse(row[4] & 0x20000000)  # never pierce invulnerability
             self.assertEqual(row[34:37], [0, 0, 0])
@@ -527,7 +527,7 @@ class CombatDataTests(unittest.TestCase):
     def test_active_window_discount_matches_cost_probes_and_preserves_energy_floor(self):
         data = deception_data.load()
         row = self.spells.by_id(data["window_cost_spell_id"])
-        attacks = [key for key in BITS if key not in ("M02", "M03")]
+        attacks = [key for key in BITS if key not in ("M02", "M03", "C04", "C02", "D04")]
         self.assertEqual(row[95], 107)
         self.assertEqual(row[110], 14)
         self.assertEqual(row[122:125], [mask(attacks), 0, 0])
@@ -539,7 +539,7 @@ class CombatDataTests(unittest.TestCase):
         self.assertFalse(row[122] & BITS["M03"])
         self.assertIn(str(row[0]), (FEATURE / "sql/006_deception_charges.sql").read_text())
         minimums = deception_data.minimum_class_costs(data)
-        self.assertEqual(min(minimums.values()), 11)
+        self.assertEqual(min(minimums.values()), 9)
         self.assertGreaterEqual(min(minimums.values()), 5)
 
     def test_final_deception_multipliers_have_bounded_count_duration_and_damage(self):
@@ -638,13 +638,13 @@ class CombatDataTests(unittest.TestCase):
         lines = DBC.read(self.output / "DBFilesClient/skilllineability.dbc")
         self.assertNotIn(row[0], {lines.words(r)[2] for r in lines.records})
 
-    def test_defense_catalog_emits_only_twelve_working_source_nodes(self):
+    def test_defense_catalog_emits_only_twenty_three_working_source_nodes(self):
         data = defense_data.load()
         catalog = json.loads((FEATURE / "class-catalog.json").read_text())
         tree = catalog["talent_trees"][2]
         active = {n["key"] for n in tree["nodes"] if n["implementation"] == "source_added_uncompiled"}
         self.assertEqual(active, set(data["nodes"]))
-        self.assertEqual(len(active), 12)
+        self.assertEqual(len(active), 23)
         talents = DBC.read(self.output / "DBFilesClient/talent.dbc")
         ids = {talents.words(r)[0] for r in talents.records}
         for node in tree["nodes"]:
@@ -653,6 +653,80 @@ class CombatDataTests(unittest.TestCase):
             else:
                 self.assertNotIn(node["talent_id"], ids)
         self.assertIn("defense-tuning.json", self.manifest["combat"]["design_sha256"])
+
+    def test_reply_circle_is_a_separate_area_attack_without_guard_or_counter_window(self):
+        row = self.spells.by_id(902160)
+        self.assertEqual(row[71:74], [121, 31, 0])
+        self.assertEqual(row[80:82], [0xFFFFFFFF, 109])
+        self.assertEqual(row[86:88], [22, 22])
+        self.assertEqual(row[89:91], [15, 15])
+        self.assertEqual(row[92:94], [8, 8])
+        self.assertEqual(row[19], 0)  # source-centred circle, no explicit facing target
+        self.assertEqual(row[24], 0)  # never consumes the counter opportunity
+        self.assertEqual(row[42], 40)
+        self.assertEqual(row[29], 8000)
+        self.assertEqual(row[209:212], [BITS["T3_13"], 0, 0])
+        self.assertEqual(BITS["T3_13"], 1 << 15)
+        sql = (FEATURE / "sql/002_combat_scripts.sql").read_text()
+        self.assertIn("(902160, 'spell_blademaster_circle')", sql)
+        self.assertIn("(902160, 'spell_blademaster_attack')", sql)
+        self.assertNotIn("(902160, 'spell_blademaster_counter')", sql)
+
+    def test_catch_strike_is_one_short_preparation_without_stat_or_magic_immunity(self):
+        row = self.spells.by_id(902190)
+        self.assertEqual(row[71:74], [6, 0, 0])
+        self.assertEqual(row[95:98], [4, 0, 0])  # script handles eligible parry rolls
+        self.assertEqual(row[36], 1)
+        self.assertEqual(row[34], 0)  # notification consumes it, never generic proc charges
+        self.assertEqual(row[40], 27)
+        self.assertEqual(row[29], 90000)
+        self.assertEqual(row[42], 15)
+        self.assertEqual(row[68:71], [2, WEAPON_MASK, 1 << 17])
+        self.assertEqual(row[209:212], [0, 0, 0])
+        self.assertIn('902190', (FEATURE / "sql/007_defense_procs.sql").read_text())
+        self.assertIn("(902190, 'spell_blademaster_catch_strike')",
+                      (FEATURE / "sql/002_combat_scripts.sql").read_text())
+
+    def test_tank_cooldown_slow_and_counter_cost_modifiers_have_exact_native_masks(self):
+        nodes, tuning = mastery_data.load()
+        for key, op, code in (("T3_09", 11, "C04"), ("T3_17", 3, "C02"),
+                              ("T3_20", 11, "D04"), ("T3_23", 14, "T3_07")):
+            for entry, amount in zip(nodes[key]["rank_spell_ids"], tuning["nodes"][key]["values"]):
+                row = self.spells.by_id(entry)
+                self.assertEqual(row[95], 107)
+                self.assertEqual(row[110], op)
+                self.assertEqual(row[80], (-amount - 1) & 0xFFFFFFFF)
+                self.assertEqual(row[122:125], [BITS[code], 0, 0])
+        self.assertEqual([BITS[c] for c in ("C04", "C02", "D04")], [1 << 16, 1 << 17, 1 << 18])
+        self.assertEqual(self.spells.by_id(902126)[122], mask(["A04", "A05", "T3_13"]))
+        self.assertEqual(deception_data.minimum_class_costs(deception_data.load())["T3_07"], 9)
+        self.assertEqual(deception_data.minimum_class_costs(deception_data.load())["T3_13"], 30)
+
+    def test_npc_crit_and_steel_tradeoff_are_scoped_script_talents_not_global_aura197(self):
+        nodes, tuning = mastery_data.load()
+        for key in ("T3_10", "T3_24"):
+            for entry in nodes[key]["rank_spell_ids"]:
+                self.assertEqual(self.spells.by_id(entry)[95:98], [4, 0, 0])
+        self.assertEqual(tuning["nodes"]["T3_10"]["values"], [2, 4, 6])
+        self.assertEqual(tuning["nodes"]["T3_24"]["values"], [50, 100])
+        self.assertEqual(tuning["nodes"]["T3_24"]["penalty_divisor"], 10)
+        for entry, loss in zip(nodes["T3_24"]["rank_spell_ids"], [5, 10]):
+            row = self.spells.by_id(entry)
+            offset = row[178]  # ruRU description
+            end = self.spells.strings.index(0, offset)
+            self.assertIn(f"{loss}%", self.spells.strings[offset:end].decode("utf-8"))
+
+    def test_ally_cover_and_reserve_budget_preserve_original_native_effects(self):
+        data = defense_data.load()
+        self.assertEqual(data["cover_absorb_per_rank"] * 3, 15)
+        self.assertEqual(self.tuning["abilities"]["D05"]["health_percent"]
+                         + max(data["nodes"]["T3_22"]["values"]), 40)
+        cover = self.spells.by_id(self.abilities["D04"]["spell_id"])
+        reserve = self.spells.by_id(self.abilities["D05"]["spell_id"])
+        self.assertEqual(cover[95:98], [81, 0, 0])
+        self.assertEqual(cover[80], 99)  # split stays 100%; reduction is separately absorbed
+        self.assertEqual(reserve[95:98], [34, 0, 0])
+        self.assertEqual(reserve[80], 29)
 
     def test_first_tree_has_all_27_implemented_nodes(self):
         catalog = json.loads((FEATURE / "class-catalog.json").read_text())

@@ -16,6 +16,14 @@ def load():
         raise DBCError('Counter guard reduction exceeds 35 percent')
     if 1 + max(data['nodes']['T3_14']['values']) > 3 or max(data['nodes']['T3_16']['values']) > 3000:
         raise DBCError('Counter guard charge/duration limit exceeded')
+    if max(data['nodes']['T3_24']['values']) > 100:
+        raise DBCError('Steel Intent damage penalty exceeds its ten-percent budget')
+    if data['nodes']['T3_24']['penalty_divisor'] != data['steel_penalty_divisor'] or data['steel_penalty_divisor'] != 10:
+        raise DBCError('Steel Intent damage/threat tradeoff changed')
+    if max(data['nodes']['T3_10']['values']) > 6 or data['cover_absorb_per_rank'] * 3 > 15:
+        raise DBCError('NPC crit or cover reduction exceeds initial budget')
+    if data['catch_duration_ms'] != 3000 or data['nodes']['T3_19']['duration_id'] != 27:
+        raise DBCError('Catch the Strike must retain its short window')
     return data
 
 
@@ -23,6 +31,7 @@ def bindings():
     data = load()
     return [(data['observer_spell_id'], 'aura_blademaster_defense_observer'),
             (902130, 'spell_blademaster_counter'),
+            (902160, 'spell_blademaster_circle'),
             (data['guard_spell_id'], 'aura_blademaster_counter_guard')]
 
 
@@ -34,6 +43,8 @@ def sources():
               + '\n'.join(f'inline constexpr std::uint32_t {symbol} = {data[key]};' for key, symbol in (
                   ('observer_spell_id', 'SPELL_DEFENSE_OBSERVER'), ('window_spell_id', 'SPELL_DEFENSE_WINDOW'),
                   ('guard_spell_id', 'SPELL_COUNTER_GUARD'), ('energy_spell_id', 'SPELL_DEFENSE_ENERGY'),
+                  ('circle_base_threat_percent', 'CIRCLE_BASE_THREAT_PERCENT'),
+                  ('cover_absorb_per_rank', 'COVER_ABSORB_PER_RANK'), ('steel_penalty_divisor', 'STEEL_PENALTY_DIVISOR'),
                   ('window_ms', 'DEFENSE_WINDOW_MS'), ('guard_duration_ms', 'GUARD_DURATION_MS'),
                   ('guard_percent', 'GUARD_PERCENT'), ('energy_cooldown_ms', 'DEFENSE_ENERGY_COOLDOWN_MS')))
               + '\n}\n#endif\n')
@@ -42,8 +53,8 @@ def sources():
            f'DELETE FROM `spell_proc` WHERE `SpellId` = {observer};\n'
            'INSERT INTO `spell_proc` (`SpellId`, `ProcFlags`, `SpellTypeMask`, `SpellPhaseMask`, `HitMask`, `AttributesMask`, `Chance`) VALUES\n'
            f'({observer}, 40, 0, 2, 48, 2, 100);\n')
-    for key in ('window_spell_id', 'guard_spell_id'):
-        entry = data[key]
+    for key in ('window_spell_id', 'guard_spell_id', 'catch_spell_id'):
+        entry = 902190 if key == 'catch_spell_id' else data[key]
         sql += (f'DELETE FROM `spell_custom_attr` WHERE `spell_id` = {entry} AND `attributes` = 0;\n'
                 f'INSERT IGNORE INTO `spell_custom_attr` (`spell_id`, `attributes`) VALUES ({entry}, 0);\n'
                 f'UPDATE `spell_custom_attr` SET `attributes` = `attributes` | 16777216 WHERE `spell_id` = {entry};\n')

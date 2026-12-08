@@ -1,5 +1,6 @@
 // Local Blademaster implementation. SPDX-License-Identifier: GPL-2.0-or-later
 #include "BlademasterCombatData.h"
+#include "BlademasterDefense.h"
 #include "BlademasterWeaponAdvantage.h"
 #include "BlademasterMastery.h"
 #include "Item.h"
@@ -60,6 +61,9 @@ public:
             if (effect->GetBase()->GetCharges())
                 damage = uint32(std::min<uint64>(uint64(damage) * (100 + effect->GetAmount()) / 100,
                     std::numeric_limits<uint32>::max()));
+        int const penalty = DefenseDamagePenalty(player);
+        if (penalty)
+            damage = uint32(uint64(damage) * uint32(100 - penalty) / 100);
     }
 
     void OnBeforeRollMeleeOutcomeAgainst(Unit const* attacker, Unit const* /*victim*/, WeaponAttackType /*attackType*/,

@@ -1237,7 +1237,7 @@
           ],
           "kind": "passive",
           "design": "Улучшает доступность C04 без обхода иммунитетов и сценариев босса.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_10",
@@ -1253,7 +1253,7 @@
           ],
           "kind": "passive",
           "design": "Снижает вероятность получить крит от NPC до необходимого танку значения при полном вложении. PvP-правила рассмотреть отдельно.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_11",
@@ -1298,7 +1298,7 @@
           ],
           "kind": "active",
           "design": "Отдельная массовая оружейная атака с повышенной угрозой и перезарядкой. Не является контратакой и не выдаёт защитных зарядов.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_14",
@@ -1329,7 +1329,7 @@
           ],
           "kind": "passive",
           "design": "Усиливает угрозу A04/A05; попадания не множат возврат энергии.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_16",
@@ -1360,7 +1360,7 @@
           ],
           "kind": "passive",
           "design": "Улучшает C02 для удержания обычных противников; не замедляет иммунных боссов.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_18",
@@ -1390,7 +1390,7 @@
           ],
           "kind": "active",
           "design": "Очень короткая подготовка гарантированного парирования следующей допускающей парирование физической атаки, с большой перезарядкой. Не отражает магию, не защищает от непарируемых ударов. Может требовать замены, если слишком дублирует D02.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_20",
@@ -1406,7 +1406,7 @@
           ],
           "kind": "passive",
           "design": "Улучшает доступность D04 и выживание при перехвате без переноса чужих особых механик босса.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_21",
@@ -1437,7 +1437,7 @@
           ],
           "kind": "passive",
           "design": "Улучшает D05 как резерв здоровья, не добавляет магическую невосприимчивость.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_23",
@@ -1453,7 +1453,7 @@
           ],
           "kind": "passive",
           "design": "Снижает стоимость контратаки. Её доступность всё равно требует уклонения/парирования.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_24",
@@ -1468,7 +1468,7 @@
           ],
           "kind": "passive",
           "design": "Поддерживает угрозу основных атак в обмен на часть личного урона; постоянный талант, не стойка или переключатель.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_25",
@@ -1484,7 +1484,7 @@
           ],
           "kind": "passive",
           "design": "Улучшает угрозу отдельной массовой атаки «Ответный круг».",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_26",

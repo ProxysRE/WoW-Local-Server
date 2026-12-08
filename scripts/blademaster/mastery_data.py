@@ -24,7 +24,7 @@ def load():
         raise DBCError("Invalid Perfect Cut exposure budget")
     limits = {"T1_02": 6, "T1_10": 20, "T1_11": 6, "T1_12": 1500, "T1_14": 6,
               "T1_15": 25, "T1_16": 30, "T1_17": 2, "T1_18": 6, "T1_19": 15, "T1_20": 20,
-              "T3_16": 3000, "T2_09": 10000, "T2_22": 4000, "T2_23": 3000, "T2_11": 3000, "T1_21": 3, "T1_22": 5, "T1_23": 3, "T1_24": 6, "T1_25": 10000, "T1_26": 10}
+              "T3_09": 4000, "T3_20": 6000, "T3_16": 3000, "T2_09": 10000, "T2_22": 4000, "T2_23": 3000, "T2_11": 3000, "T1_21": 3, "T1_22": 5, "T1_23": 3, "T1_24": 6, "T1_25": 10000, "T1_26": 10}
     base_cost, floor = tuning["cross_strike_base_cost"], tuning["cross_strike_client_floor"]
     if not 0 < floor < base_cost <= 100 or base_cost - floor != tuning["nodes"]["T1_24"]["values"][-1]:
         raise DBCError("Cross Strike client/server cost contract changed")
@@ -61,7 +61,8 @@ def bindings():
     result = [(tuning["observer_spell_id"], "aura_blademaster_critical_observer")]
     for key, data in tuning["nodes"].items():
         if data.get("active"):
-            script = ("spell_blademaster_prepared_strike" if key == "T2_19" else
+            script = ("spell_blademaster_catch_strike" if key == "T3_19" else
+                      "spell_blademaster_prepared_strike" if key == "T2_19" else
                       "spell_blademaster_rhythm" if data.get("mode") == "buff" else "spell_blademaster_attack")
             result += [(entry, script) for entry in nodes[key]["rank_spell_ids"]]
     result.append((nodes["T1_13"]["rank_spell_ids"][0], "spell_blademaster_cone"))
@@ -121,12 +122,12 @@ def append(tables, base, weapon_mask, gcd_ms, abilities):
     for key, data in tuning["nodes"].items():
         node = nodes[key]
         for rank, (entry, value) in enumerate(zip(node["rank_spell_ids"], data["values"]), 1):
-            row = base(entry, data["name_en"], node["name_ru"], data["description"].format(value=value))
+            row = base(entry, data["name_en"], node["name_ru"], data["description"].format(value=value, penalty=value // data.get("penalty_divisor", 1)))
             row[40], row[74], row[80], row[86] = 21, 1, value - 1, 1
             spells.localized(row, 153, f"Rank {rank}", f"Уровень {rank}")
             if data.get("mode") == "buff":
                 row[4], row[7], row[29], row[40] = 0x40010, 0x400, data["cooldown_ms"], data["duration_id"]
-                row[42], row[46], row[71], row[95] = data["energy"], data["range_id"], 6, 4
+                row[36], row[42], row[46], row[71], row[95] = data.get("charges", 0), data["energy"], data["range_id"], 6, 4
                 row[68:71], row[205:207] = [2, weapon_mask, 1 << 17], [133, gcd_ms]
             elif data.get("active"):
                 row[4], row[7], row[19] = 0x40010, 0x400, 1
@@ -134,14 +135,16 @@ def append(tables, base, weapon_mask, gcd_ms, abilities):
                 row[29] = data.get("cooldown_ms", 0)
                 row[40], row[42], row[46] = 0, data["energy"], data["range_id"]
                 row[71:73], row[74:76], row[80:82] = [121, 31], [1, 1], [0xFFFFFFFF, value - 1]
-                target = 24 if data["target"] == "cone" else 6
+                target = {"cone": 24, "circle": 22, "enemy": 6}[data["target"]]
                 row[86:88] = [target, target]
                 row[92:94] = [data.get("radius_id", 0)] * 2
                 row[205:207], row[213] = [133, gcd_ms], 2
                 row[216:218] = [0x3F800000, 0x3F800000]
                 row[68:71] = [2, weapon_mask, 1 << 17]
-                if data["target"] == "cone":
+                if data["target"] in ("cone", "circle"):
                     row[19] = 0
+                if data["target"] == "circle":
+                    row[89:91] = [15, 15]
             else:
                 row[4], row[71], row[95], row[110] = 0x40, 6, data["aura"], data.get("misc", 0)
                 row[80] = (value * data.get("sign", 1) - 1) & 0xFFFFFFFF

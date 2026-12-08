@@ -1,5 +1,6 @@
 // Local Blademaster implementation. SPDX-License-Identifier: GPL-2.0-or-later
 #include "BlademasterCombatData.h"
+#include "BlademasterDefense.h"
 #include "BlademasterDeceptionData.h"
 #include "BlademasterMasteryData.h"
 #include "BlademasterCastBudget.h"
@@ -70,6 +71,7 @@ private:
             BeginImageCast(player, _budget);
             _budget->weaponBonus = ConsumeWeaponAdvantage(player);
             _budget->masteryBonus = MasteryDamageBonus(player, GetSpellInfo()->Id);
+            _budget->defensePenalty = DefenseDamagePenalty(player);
             context->current = _budget;
         }
     }

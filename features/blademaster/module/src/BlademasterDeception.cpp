@@ -74,7 +74,8 @@ void RecordImageHit(Player* player, unsigned int spell, ObjectGuid target, std::
     // Capture once AFTER personal bonuses/exposure, BEFORE armor/crit/absorb.
     // The repeat will bypass a second done/taken bonus calculation, not armor.
     budget->echo->singleTarget = spell != SPELL_BROAD_ARC && spell != SPELL_CIRCULAR_SEQUENCE
-        && spell != SPELL_SWEEP_FOLLOWUP && spell != SPELL_PIERCING_BLADE && spell != FAN_OF_CUTS[0];
+        && spell != SPELL_SWEEP_FOLLOWUP && spell != SPELL_PIERCING_BLADE
+        && spell != FAN_OF_CUTS[0] && spell != REPLY_CIRCLE[0];
     budget->echo->range = spell == SPELL_THROWN_BLADE ? 25.0f : (spell == SPELL_PIERCING_BLADE ? 12.0f : 5.0f);
     budget->echo->hits.push_back({ target, damage, spell == SPELL_SWEEP_FOLLOWUP || spell == SPELL_TWIN_FOLLOWUP });
 }

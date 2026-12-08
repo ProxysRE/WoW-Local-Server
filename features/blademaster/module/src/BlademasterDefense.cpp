@@ -1,6 +1,7 @@
 // Local Blademaster implementation. SPDX-License-Identifier: GPL-2.0-or-later
 #include "BlademasterCombatData.h"
 #include "BlademasterDefenseData.h"
+#include "BlademasterDefense.h"
 #include "BlademasterMastery.h"
 #include "BlademasterMasteryData.h"
 #include "GameTime.h"
@@ -33,6 +34,7 @@ struct DefenseState : DataMap::Base
     uint32 percent = 0;
     std::vector<GuardGroup> meleeGroups;
 };
+constexpr int32 GuaranteedParryChance = 1000000; // exceeds the full native roll after ordinary reductions
 constexpr char DefenseStateKey[] = "Blademaster.Defense";
 
 template<std::size_t N>
@@ -81,6 +83,41 @@ uint32 Reservations(DefenseState const* state)
     }));
 }
 }
+
+bool IsDefenseDirectDamage(DamageInfo const& damage) { return EligibleGuardDamage(damage); }
+
+int DefenseDamagePenalty(Player const* player)
+{
+    return std::clamp(DefenseTalent(player, STEEL_INTENT) / int(STEEL_PENALTY_DIVISOR), 0, 100);
+}
+
+int DefenseReserveBonus(Player const* player)
+{
+    return DefenseTalent(player, REMAIN_IN_RANKS);
+}
+
+int DefenseCoverReduction(Player const* player)
+{
+    if (player)
+        for (std::size_t rank = ALLY_SCREEN.size(); rank > 0; --rank)
+            if (player->HasAura(ALLY_SCREEN[rank - 1]))
+                return int(rank * COVER_ABSORB_PER_RANK);
+    return 0;
+}
+
+class spell_blademaster_catch_strike : public SpellScript
+{
+    PrepareSpellScript(spell_blademaster_catch_strike);
+    SpellCastResult CheckCast()
+    {
+        return HasDefenseWeapon(GetCaster() ? GetCaster()->ToPlayer() : nullptr)
+            ? SPELL_CAST_OK : SPELL_FAILED_EQUIPPED_ITEM_CLASS;
+    }
+    void Register() override
+    {
+        OnCheckCast += SpellCheckCastFn(spell_blademaster_catch_strike::CheckCast);
+    }
+};
 
 class aura_blademaster_counter_guard : public AuraScript
 {
@@ -222,7 +259,45 @@ class BlademasterDefenseHooks : public UnitScript
 {
 public:
     BlademasterDefenseHooks() : UnitScript("BlademasterDefenseHooks", true,
-        { UNITHOOK_ON_MELEE_ABSORB_GROUP, UNITHOOK_MODIFY_THREAT }) { }
+        { UNITHOOK_ON_MELEE_ABSORB_GROUP, UNITHOOK_MODIFY_THREAT, UNITHOOK_MODIFY_CRITICAL_CHANCE,
+          UNITHOOK_ON_BEFORE_ROLL_MELEE_OUTCOME_AGAINST, UNITHOOK_MODIFY_MELEE_SPELL_AVOIDANCE,
+          UNITHOOK_ON_MELEE_PARRY }) { }
+
+    void ModifyCriticalChance(Unit const* attacker, Unit const* victim, SpellInfo const* spell, float& chance) override
+    {
+        Player const* player = victim ? victim->ToPlayer() : nullptr;
+        if (!HasDefenseWeapon(player) || !attacker || !attacker->IsCreature()
+            || attacker->GetCharmerOrOwnerPlayerOrPlayerItself() || (spell && spell->IsPositive()))
+            return;
+        chance -= float(DefenseTalent(player, UNSHAKABLE));
+    }
+
+    void OnBeforeRollMeleeOutcomeAgainst(Unit const* /*attacker*/, Unit const* victim, WeaponAttackType /*attackType*/,
+        int32& /*attackerMaxSkill*/, int32& /*victimMaxSkill*/, int32& /*weaponSkill*/, int32& /*defenseSkill*/,
+        int32& /*crit*/, int32& /*miss*/, int32& /*dodge*/, int32& parry, int32& /*block*/) override
+    {
+        Player const* player = victim ? victim->ToPlayer() : nullptr;
+        if (HasDefenseWeapon(player) && player->HasAura(CATCH_THE_STRIKE[0]) && victim->GetUnitParryChance() > 0.0f)
+            parry = GuaranteedParryChance;
+        // Native front-facing/control/expertise rules still follow this hook.
+        // Miss and dodge precede parry and leave the preparation intact.
+    }
+
+    void ModifyMeleeSpellAvoidance(Unit const* /*attacker*/, Unit const* victim,
+        SpellInfo const* spell, bool parry, int32& chance) override
+    {
+        Player const* player = victim ? victim->ToPlayer() : nullptr;
+        if (parry && spell && spell->GetSchoolMask() == SPELL_SCHOOL_MASK_NORMAL
+            && HasDefenseWeapon(player) && player->HasAura(CATCH_THE_STRIKE[0]) && victim->GetUnitParryChance() > 0.0f)
+            chance = GuaranteedParryChance;
+    }
+
+    void OnMeleeParry(Unit* /*attacker*/, Unit* victim, SpellInfo const* spell) override
+    {
+        Player* player = victim ? victim->ToPlayer() : nullptr;
+        if (HasDefenseWeapon(player) && (!spell || spell->GetSchoolMask() == SPELL_SCHOOL_MASK_NORMAL))
+            player->RemoveAura(CATCH_THE_STRIKE[0]);
+    }
 
     void OnMeleeAbsorbGroup(Unit* /*attacker*/, Unit* victim, bool begin) override
     {
@@ -249,9 +324,14 @@ public:
         Player const* player = source ? source->ToPlayer() : nullptr;
         if (!HasDefenseWeapon(player) || amount <= 0.0f || (spell && !IsPersonalWeaponAttack(spell->Id)))
             return;
-        int bonus = DefenseTalent(player, BLADE_THREAT);
+        int bonus = DefenseTalent(player, BLADE_THREAT) + DefenseTalent(player, STEEL_INTENT);
         if (spell && spell->Id == COUNTER_BLADE[0])
             bonus += DefenseTalent(player, STRONG_RESPONSE);
+        if (spell && (spell->Id == SPELL_BROAD_ARC || spell->Id == SPELL_CIRCULAR_SEQUENCE
+            || spell->Id == SPELL_SWEEP_FOLLOWUP))
+            bonus += DefenseTalent(player, CONTROL_SURROUNDINGS);
+        if (spell && spell->Id == REPLY_CIRCLE[0])
+            bonus += int(CIRCLE_BASE_THREAT_PERCENT) + DefenseTalent(player, NONE_SHALL_PASS);
         amount *= 1.0f + float(bonus) / 100.0f;
     }
 };
@@ -278,6 +358,7 @@ public:
         // unwind it if death or aura removal occurred inside absorption.
         player->RemoveAura(SPELL_DEFENSE_WINDOW);
         player->RemoveAura(SPELL_COUNTER_GUARD);
+        player->RemoveAura(CATCH_THE_STRIKE[0]);
     }
     static void Ensure(Player* player)
     {
@@ -312,6 +393,7 @@ public:
 
 void RegisterDefenseScripts()
 {
+    RegisterSpellScriptWithArgs(spell_blademaster_catch_strike, "spell_blademaster_catch_strike");
     RegisterSpellScriptWithArgs(aura_blademaster_counter_guard, "aura_blademaster_counter_guard");
     RegisterSpellScriptWithArgs(spell_blademaster_counter, "spell_blademaster_counter");
     RegisterSpellScriptWithArgs(aura_blademaster_defense_observer, "aura_blademaster_defense_observer");
