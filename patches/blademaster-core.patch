@@ -34,6 +34,29 @@ index 210d7818e..cf90948c8 100644
              {
                  LOG_ERROR("sql.sql", "Table `achievement_criteria_data` (Entry: {} Type: {}) for data type ACHIEVEMENT_CRITERIA_DATA_TYPE_S_PLAYER_CLASS_RACE ({}) has non-existing class in value1 ({}), ignored.",
                                   criteria->ID, criteria->requiredType, dataType, classRace.class_id);
+diff --git a/src/server/game/Combat/ThreatManager.cpp b/src/server/game/Combat/ThreatManager.cpp
+index 7c4f9efde..35279e760 100644
+--- a/src/server/game/Combat/ThreatManager.cpp
++++ b/src/server/game/Combat/ThreatManager.cpp
+@@ -35,6 +35,7 @@
+ #include "SpellAuraEffects.h"
+ #include "SpellInfo.h"
+ #include "SpellMgr.h"
++#include "ScriptMgr.h"
+ #include "TemporarySummon.h"
+ #include "Unit.h"
+ #include "UnitAI.h"
+@@ -443,7 +444,10 @@ void ThreatManager::AddThreat(Unit* target, float amount, SpellInfo const* spell
+ 
+     // apply threat modifiers to the amount
+     if (!ignoreModifiers)
++    {
+         amount = CalculateModifiedThreat(amount, target, spell);
++        sScriptMgr->ModifyThreat(target, spell, amount);
++    }
+ 
+     // the owner's AI sees the threat once, before any of it is redirected; the redirected shares are not reported again
+     if (!ignoreRedirects)
 diff --git a/src/server/game/Conditions/ConditionMgr.cpp b/src/server/game/Conditions/ConditionMgr.cpp
 index 5747ddeda..47a13f36b 100644
 --- a/src/server/game/Conditions/ConditionMgr.cpp
@@ -193,10 +216,27 @@ index 24c025ac6..e6d5fa5f2 100644
      };
  
 diff --git a/src/server/game/Entities/Unit/Unit.cpp b/src/server/game/Entities/Unit/Unit.cpp
-index 03eafa28e..d58e6e87c 100644
+index 03eafa28e..92d5099dc 100644
 --- a/src/server/game/Entities/Unit/Unit.cpp
 +++ b/src/server/game/Entities/Unit/Unit.cpp
-@@ -3485,6 +3485,8 @@ SpellMissInfo Unit::MeleeSpellHitResult(Unit* victim, SpellInfo const* spellInfo
+@@ -1954,6 +1954,7 @@ void Unit::CalculateMeleeDamage(Unit* victim, CalcDamageInfo* damageInfo, Weapon
+         damageInfo->HitInfo |= HITINFO_AFFECTS_VICTIM;
+ 
+     uint32 tmpHitInfo[MAX_ITEM_PROTO_DAMAGES] = { };
++    sScriptMgr->OnMeleeAbsorbGroup(damageInfo->attacker, victim, true);
+ 
+     for (uint8 i = 0; i < MAX_ITEM_PROTO_DAMAGES; ++i)
+     {
+@@ -1998,6 +1999,8 @@ void Unit::CalculateMeleeDamage(Unit* victim, CalcDamageInfo* damageInfo, Weapon
+         }
+     }
+ 
++    sScriptMgr->OnMeleeAbsorbGroup(damageInfo->attacker, victim, false);
++
+     // set proper HitInfo flags
+     if ((tmpHitInfo[0] & HITINFO_FULL_ABSORB) != 0)
+     {
+@@ -3485,6 +3488,8 @@ SpellMissInfo Unit::MeleeSpellHitResult(Unit* victim, SpellInfo const* spellInfo
          else
              dodgeChance -= GetTotalAuraModifier(SPELL_AURA_MOD_EXPERTISE) * 25;
  
@@ -205,7 +245,7 @@ index 03eafa28e..d58e6e87c 100644
          // xinef: cant dodge while casting or while stunned
          if (dodgeChance < 0 || victim->IsNonMeleeSpellCast(false, false, true) || victim->HasUnitState(UNIT_STATE_CONTROLLED))
              dodgeChance = 0;
-@@ -3504,6 +3506,8 @@ SpellMissInfo Unit::MeleeSpellHitResult(Unit* victim, SpellInfo const* spellInfo
+@@ -3504,6 +3509,8 @@ SpellMissInfo Unit::MeleeSpellHitResult(Unit* victim, SpellInfo const* spellInfo
          else
              parryChance -= GetTotalAuraModifier(SPELL_AURA_MOD_EXPERTISE) * 25;
  
@@ -289,10 +329,10 @@ index 32c8c425a..bcbbbdfec 100644
                  LOG_ERROR("sql.sql", "Table `mail_server_template_conditions` has conditionType 'Class' with invalid conditionValue ({}) for templateID {}, skipped.", conditionValue, templateID);
                  continue;
 diff --git a/src/server/game/Scripting/ScriptDefines/UnitScript.cpp b/src/server/game/Scripting/ScriptDefines/UnitScript.cpp
-index eb365fdcb..b71b1ff81 100644
+index eb365fdcb..bd8232c85 100644
 --- a/src/server/game/Scripting/ScriptDefines/UnitScript.cpp
 +++ b/src/server/game/Scripting/ScriptDefines/UnitScript.cpp
-@@ -39,6 +39,19 @@ void ScriptMgr::ModifyMeleeDamage(Unit* target, Unit* attacker, uint32& damage)
+@@ -39,6 +39,30 @@ void ScriptMgr::ModifyMeleeDamage(Unit* target, Unit* attacker, uint32& damage)
      CALL_ENABLED_HOOKS(UnitScript, UNITHOOK_MODIFY_MELEE_DAMAGE, script->ModifyMeleeDamage(target, attacker, damage));
  }
  
@@ -309,19 +349,32 @@ index eb365fdcb..b71b1ff81 100644
 +        script->ModifySpellBasePowerCost(caster, spell, cast, cost));
 +}
 +
++void ScriptMgr::OnMeleeAbsorbGroup(Unit* attacker, Unit* victim, bool begin)
++{
++    CALL_ENABLED_HOOKS(UnitScript, UNITHOOK_ON_MELEE_ABSORB_GROUP,
++        script->OnMeleeAbsorbGroup(attacker, victim, begin));
++}
++
++void ScriptMgr::ModifyThreat(Unit const* source, SpellInfo const* spell, float& amount)
++{
++    CALL_ENABLED_HOOKS(UnitScript, UNITHOOK_MODIFY_THREAT, script->ModifyThreat(source, spell, amount));
++}
++
  void ScriptMgr::ModifySpellDamageTaken(Unit* target, Unit* attacker, int32& damage, SpellInfo const* spellInfo)
  {
      CALL_ENABLED_HOOKS(UnitScript, UNITHOOK_MODIFY_SPELL_DAMAGE_TAKEN, script->ModifySpellDamageTaken(target, attacker, damage, spellInfo));
 diff --git a/src/server/game/Scripting/ScriptDefines/UnitScript.h b/src/server/game/Scripting/ScriptDefines/UnitScript.h
-index 8df6eea40..77172c98d 100644
+index 8df6eea40..f464f5f24 100644
 --- a/src/server/game/Scripting/ScriptDefines/UnitScript.h
 +++ b/src/server/game/Scripting/ScriptDefines/UnitScript.h
-@@ -44,11 +44,14 @@ enum UnitHook
+@@ -44,11 +44,16 @@ enum UnitHook
      UNITHOOK_ON_UNIT_EXIT_COMBAT,
      UNITHOOK_ON_UNIT_DEATH,
      UNITHOOK_ON_UNIT_SET_SHAPESHIFT_FORM,
 +    UNITHOOK_MODIFY_MELEE_SPELL_AVOIDANCE,
 +    UNITHOOK_MODIFY_SPELL_BASE_POWER_COST,
++    UNITHOOK_ON_MELEE_ABSORB_GROUP,
++    UNITHOOK_MODIFY_THREAT,
      UNITHOOK_END
  };
  
@@ -331,7 +384,7 @@ index 8df6eea40..77172c98d 100644
  struct BuildValuesCachePosPointers;
  
  class UnitScript : public ScriptObject
-@@ -70,6 +73,14 @@ public:
+@@ -70,6 +75,20 @@ public:
      // Called when Melee Damage is being Dealt
      virtual void ModifyMeleeDamage(Unit* /*target*/, Unit* /*attacker*/, uint32& /*damage*/) { }
  
@@ -343,20 +396,28 @@ index 8df6eea40..77172c98d 100644
 +    virtual void ModifySpellBasePowerCost(Unit const* /*caster*/, SpellInfo const* /*spell*/,
 +        Spell const* /*cast*/, int32& /*cost*/) { }
 +
++    // Boundaries around all school components of one autoattack's absorption.
++    virtual void OnMeleeAbsorbGroup(Unit* /*attacker*/, Unit* /*victim*/, bool /*begin*/) { }
++
++    // Called once before redirection, after native threat modifiers; redirects skip it.
++    virtual void ModifyThreat(Unit const* /*source*/, SpellInfo const* /*spell*/, float& /*amount*/) { }
++
      // Called when Spell Damage is being Dealt
      virtual void ModifySpellDamageTaken(Unit* /*target*/, Unit* /*attacker*/, int32& /*damage*/, SpellInfo const* /*spellInfo*/) { }
  
 diff --git a/src/server/game/Scripting/ScriptMgr.h b/src/server/game/Scripting/ScriptMgr.h
-index eb04c145f..c270b5b48 100644
+index eb04c145f..420dffa57 100644
 --- a/src/server/game/Scripting/ScriptMgr.h
 +++ b/src/server/game/Scripting/ScriptMgr.h
-@@ -567,6 +567,9 @@ public: /* UnitScript */
+@@ -567,6 +567,11 @@ public: /* UnitScript */
      void OnDamage(Unit* attacker, Unit* victim, uint32& damage);
      void ModifyPeriodicDamageAurasTick(Unit* target, Unit* attacker, uint32& damage, SpellInfo const* spellInfo);
      void ModifyMeleeDamage(Unit* target, Unit* attacker, uint32& damage);
 +    void ModifyMeleeSpellAvoidance(Unit const* attacker, Unit const* target,
 +        SpellInfo const* spell, bool parry, int32& chance);
 +    void ModifySpellBasePowerCost(Unit const* caster, SpellInfo const* spell, Spell const* cast, int32& cost);
++    void OnMeleeAbsorbGroup(Unit* attacker, Unit* victim, bool begin);
++    void ModifyThreat(Unit const* source, SpellInfo const* spell, float& amount);
      void ModifySpellDamageTaken(Unit* target, Unit* attacker, int32& damage, SpellInfo const* spellInfo);
      void ModifyHealReceived(Unit* target, Unit* healer, uint32& addHealth, SpellInfo const* spellInfo);
      uint32 DealDamage(Unit* AttackerUnit, Unit* pVictim, uint32 damage, DamageEffectType damagetype);

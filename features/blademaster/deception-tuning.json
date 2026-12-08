@@ -345,5 +345,6 @@
   "active_queue_cap": 2,
   "window_cost_spell_id": 903015,
   "image_accuracy_spell_id": 903016,
-  "image_threat_spell_id": 903017
+  "image_threat_spell_id": 903017,
+  "area_replay_spell_id": 903022
 }

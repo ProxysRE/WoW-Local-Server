@@ -371,7 +371,8 @@ struct npc_blademaster_image : ScriptedAI
             if (damage > 0)
             {
                 me->SetFacingToObject(target);
-                me->CastCustomSpell(SPELL_IMAGE_REPLAY, SPELLVALUE_BASE_POINT0, damage, target, true);
+                me->CastCustomSpell(packet->singleTarget ? SPELL_IMAGE_REPLAY : SPELL_IMAGE_AREA_REPLAY,
+                    SPELLVALUE_BASE_POINT0, damage, target, true);
             }
         }
     }

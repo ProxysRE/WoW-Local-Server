@@ -12,6 +12,7 @@ inline constexpr std::uint32_t ACTIVE_REPLAY_QUEUE_CAP = 2;
 inline constexpr std::uint32_t SPELL_WINDOW_COST = 903015;
 inline constexpr std::uint32_t SPELL_IMAGE_ACCURACY = 903016;
 inline constexpr std::uint32_t SPELL_IMAGE_THREAT = 903017;
+inline constexpr std::uint32_t SPELL_IMAGE_AREA_REPLAY = 903022;
 inline constexpr std::uint32_t SPELL_MOVEMENT_CHARGES = 903012;
 inline constexpr std::uint32_t SPELL_IMAGE_REPLAY = 903013;
 inline constexpr std::uint32_t IMPRINT_THRESHOLD = 5;

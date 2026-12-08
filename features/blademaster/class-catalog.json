@@ -1114,7 +1114,7 @@
           ],
           "kind": "passive",
           "design": "Увеличивает выносливость. Слово «стойкость» не означает игровую стойку.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_02",
@@ -1130,7 +1130,7 @@
           ],
           "kind": "passive",
           "design": "Повышает эффективность брони разрешённого снаряжения. Значения потребуют проверки кожи до 40 и кольчуги после.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_03",
@@ -1145,7 +1145,7 @@
           ],
           "kind": "passive",
           "design": "Повышает угрозу собственных атак с разрешённым двуручником.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_04",
@@ -1161,7 +1161,7 @@
           ],
           "kind": "passive",
           "design": "Повышает уклонение.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_05",
@@ -1177,7 +1177,7 @@
           ],
           "kind": "passive",
           "design": "Повышает парирование.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_06",
@@ -1192,7 +1192,7 @@
           ],
           "kind": "passive",
           "design": "Уменьшает стоимость основных инструментов удержания группы.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_07",
@@ -1206,7 +1206,7 @@
           ],
           "kind": "active",
           "design": "Утверждённая одноцелевая контратака после уклонения/парирования. Даёт защитный заряд даже при промахе по врагу; вне дистанции не применяется.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_08",
@@ -1222,7 +1222,7 @@
           ],
           "kind": "passive",
           "design": "Уклонение/парирование возвращает немного энергии с ограничением частоты против больших групп.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_09",
@@ -1269,7 +1269,7 @@
           ],
           "kind": "passive",
           "design": "Повышает эффективность уменьшения урона зарядами контратаки.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_12",
@@ -1284,7 +1284,7 @@
           ],
           "kind": "passive",
           "design": "Усиливает угрозу контратаки, не превращая её в АоЕ.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_13",
@@ -1313,7 +1313,7 @@
           ],
           "kind": "mechanic",
           "design": "Увеличивает максимум зарядов после контратаки с одного до двух/трёх. Обновление восстанавливает полный максимум и длительность без превышения лимита.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_15",
@@ -1345,7 +1345,7 @@
           ],
           "kind": "passive",
           "design": "Умеренно увеличивает срок сохранения защитных зарядов, не расширяя типы покрываемого урона.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T3_17",

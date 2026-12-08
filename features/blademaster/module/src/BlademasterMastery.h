@@ -6,6 +6,7 @@ class Player;
 
 namespace Blademaster
 {
+bool IsPersonalWeaponAttack(unsigned int spell);
 int MasteryExposureBonus(Player* player);
 int MasteryDamageBonus(Player* player, unsigned int spell);
 int MasteryAutoBonus(Player* player);

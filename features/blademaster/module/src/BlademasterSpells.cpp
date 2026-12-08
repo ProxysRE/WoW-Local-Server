@@ -27,6 +27,7 @@ void RegisterImageScripts();
 void RegisterMovementScripts();
 void RegisterMasteryScripts();
 void RegisterDeceptionScripts();
+void RegisterDefenseScripts();
 
 class spell_blademaster_attack : public SpellScript
 {
@@ -302,6 +303,7 @@ void Addmod_blademasterScripts()
     Blademaster::RegisterSequenceScripts();
     Blademaster::RegisterImageScripts();
     Blademaster::RegisterDeceptionScripts();
+    Blademaster::RegisterDefenseScripts();
     Blademaster::RegisterMovementScripts();
     Blademaster::RegisterWeaponAdvantageScripts();
     Blademaster::RegisterMasteryScripts();

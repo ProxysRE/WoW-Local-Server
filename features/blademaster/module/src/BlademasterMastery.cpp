@@ -57,10 +57,12 @@ bool IsPersonalAttack(uint32 spell)
             return true;
         default:
             return IsSpecial(spell) || spell == PERFECT_CUT[0] || spell == RESONANT_STRIKE[0]
-                || spell == TWIN_LUNGE[0] || spell == SPELL_TWIN_FOLLOWUP;
+                || spell == TWIN_LUNGE[0] || spell == SPELL_TWIN_FOLLOWUP || spell == COUNTER_BLADE[0];
     }
 }
 }
+
+bool IsPersonalWeaponAttack(unsigned int spell) { return IsPersonalAttack(spell); }
 
 int MasteryExposureBonus(Player* player)
 {

@@ -26,6 +26,10 @@ def minimum_class_costs(data):
     costs['T1_27'] -= leap
     costs['T2_07'] = nodes['T2_07']['energy'] - leap - window
     costs['T2_13'] = nodes['T2_13']['energy'] - top(nodes, 'T2_14') - leap - window
+    defense = json.loads((FEATURE / 'defense-tuning.json').read_text())['nodes']
+    costs['A04'] -= top(defense, 'T3_06')
+    costs['A05'] -= top(defense, 'T3_06')
+    costs['T3_07'] = defense['T3_07']['energy'] - leap - window
     return costs
 
 
@@ -41,6 +45,8 @@ def load():
             + data['finisher_echo_bonus'] + data['nodes']['T2_19']['values'][-1]
             + data['nodes']['T2_24']['values'][-1] > data['passive_repeat_cap']):
         raise DBCError('Passive repeat exceeds its initial damage budget')
+    if data['area_replay_spell_id'] != 903022:
+        raise DBCError('Reserved area replay helper changed')
     if data['twin_followup_spell_id'] != 903014 or data['active_queue_cap'] != 2:
         raise DBCError('Twin helper ID or active queue budget changed')
     if (data['nodes']['T2_16']['values'][-1] + data['nodes']['T2_19']['values'][-1]
@@ -62,6 +68,7 @@ def load():
 def bindings():
     data = load()
     return [(data['replay_spell_id'], 'spell_blademaster_image_replay'),
+            (data['area_replay_spell_id'], 'spell_blademaster_image_replay'),
             (901160, 'spell_blademaster_twin_lunge'),
             (data['twin_followup_spell_id'], 'spell_blademaster_attack')]
 
@@ -78,6 +85,7 @@ def sources():
                   ('active_queue_cap', 'ACTIVE_REPLAY_QUEUE_CAP'),
                   ('window_cost_spell_id', 'SPELL_WINDOW_COST'),
                   ('image_accuracy_spell_id', 'SPELL_IMAGE_ACCURACY'), ('image_threat_spell_id', 'SPELL_IMAGE_THREAT'),
+                  ('area_replay_spell_id', 'SPELL_IMAGE_AREA_REPLAY'),
                   ('charge_spell_id', 'SPELL_MOVEMENT_CHARGES'), ('replay_spell_id', 'SPELL_IMAGE_REPLAY'),
                   ('threshold', 'IMPRINT_THRESHOLD'), ('out_of_combat_ms', 'IMPRINT_GRACE_MS'),
                   ('repeat_delay_ms', 'IMAGE_REPEAT_DELAY_MS'), ('max_packet_hits', 'MAX_REPLAY_HITS')))
@@ -105,6 +113,12 @@ def append_helpers(spells, base):
     replay[71], replay[74], replay[80], replay[86], replay[213] = 2, 1, 0, 6, 2
     replay[216] = 0x3F800000
     spells.append(replay)
+    area = list(replay)
+    area[0], area[212] = data['area_replay_spell_id'], 5
+    # Still one explicit recipient per cast, but retain the source AoE category
+    # for defensive hit-charge filters. No neighbour search is introduced.
+    spells.localized(area, 136, 'Image: area echo', 'Образ: массовый повтор')
+    spells.append(area)
     twin = spells.by_id(901160)
     twin[0], twin[29], twin[42], twin[205], twin[206] = data['twin_followup_spell_id'], 0, 0, 0, 0
     twin[7] |= 0x200  # native defender/gear procs; class budgets remain shared
@@ -114,7 +128,7 @@ def append_helpers(spells, base):
     from spell_families import mask
     cost = base(data['window_cost_spell_id'], 'Unbroken Tempo', 'Без потери темпа', '')
     cost[4], cost[40], cost[71], cost[74], cost[80], cost[86], cost[95], cost[110] = 0x80, 21, 6, 1, 0xFFFFFFFE, 1, 107, 14
-    cost[122:125] = [mask(['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07', 'T1_07', 'T1_13', 'T1_27', 'T2_07', 'T2_13']), 0, 0]
+    cost[122:125] = [mask(['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07', 'T1_07', 'T1_13', 'T1_27', 'T2_07', 'T2_13', 'T3_07']), 0, 0]
     spells.append(cost)
     for key, name, aura, misc in (('image_accuracy_spell_id', 'Image Accuracy', 54, 0),
                                   ('image_threat_spell_id', 'Image Threat', 10, 1)):

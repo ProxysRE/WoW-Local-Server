@@ -1,0 +1,161 @@
+{
+  "format": "blademaster.defense-tuning/1",
+  "status": "internal_sources_uncompiled",
+  "observer_spell_id": 903018,
+  "window_spell_id": 903019,
+  "guard_spell_id": 903020,
+  "energy_spell_id": 903021,
+  "window_ms": 5000,
+  "guard_duration_ms": 6000,
+  "guard_percent": 20,
+  "energy_cooldown_ms": 1000,
+  "nodes": {
+    "T3_01": {
+      "name_en": "Bodily Fortitude",
+      "symbol": "BODILY_FORTITUDE",
+      "aura": 137,
+      "misc": 2,
+      "values": [
+        3,
+        6,
+        9,
+        12,
+        15
+      ],
+      "description": "Выносливость повышена на {value}%. Не является стойкой."
+    },
+    "T3_02": {
+      "name_en": "Confident Defense",
+      "symbol": "CONFIDENT_DEFENSE",
+      "aura": 101,
+      "misc": 1,
+      "values": [
+        10,
+        20,
+        30
+      ],
+      "description": "Броня повышена на {value}%. Не позволяет носить запрещённые классу доспехи."
+    },
+    "T3_03": {
+      "name_en": "Blade Threat",
+      "symbol": "BLADE_THREAT",
+      "aura": 4,
+      "values": [
+        50,
+        100
+      ],
+      "description": "Угроза ваших личных оружейных атак с разрешённым двуручником повышена на {value}%. Не усиливает угрозу образов, лечения или предметных проков."
+    },
+    "T3_04": {
+      "name_en": "Read Movement",
+      "symbol": "READ_MOVEMENT",
+      "aura": 49,
+      "values": [
+        1,
+        2,
+        3
+      ],
+      "description": "Вероятность уклонения повышена на {value} процентных пункта."
+    },
+    "T3_05": {
+      "name_en": "Firm Grip",
+      "symbol": "FIRM_GRIP",
+      "aura": 47,
+      "weapon": true,
+      "values": [
+        1,
+        2,
+        3
+      ],
+      "description": "Вероятность парирования с разрешённым двуручником повышена на {value} процентных пункта."
+    },
+    "T3_06": {
+      "name_en": "Defensive Calculation",
+      "symbol": "DEFENSIVE_CALCULATION",
+      "aura": 107,
+      "misc": 14,
+      "sign": -1,
+      "affects": [
+        "A04",
+        "A05"
+      ],
+      "values": [
+        3,
+        6
+      ],
+      "description": "Стоимость Широкой дуги и Круговой связки снижена на {value} энергии."
+    },
+    "T3_07": {
+      "name_en": "Counter Blade",
+      "symbol": "COUNTER_BLADE",
+      "active": true,
+      "needs_window": false,
+      "window_spell_id": 903019,
+      "energy": 25,
+      "target": "enemy",
+      "range_id": 2,
+      "cooldown_ms": 6000,
+      "values": [
+        150
+      ],
+      "description": "После уклонения/парирования наносит {value}% нормализованного урона оружия одной цели. Само применение даёт защиту от следующего прямого урона, даже при промахе."
+    },
+    "T3_08": {
+      "name_en": "Return Breath",
+      "symbol": "RETURN_BREATH",
+      "aura": 4,
+      "values": [
+        2,
+        4,
+        6
+      ],
+      "description": "Уклонение/парирование с разрешённым оружием восстанавливает {value} энергии. Не чаще одного раза в секунду, независимо от числа врагов."
+    },
+    "T3_11": {
+      "name_en": "Closed Line",
+      "symbol": "CLOSED_LINE",
+      "aura": 4,
+      "requires": "T3_07",
+      "values": [
+        5,
+        10,
+        15
+      ],
+      "description": "Защитные заряды контратаки уменьшают прямой урон ещё на {value} процентных пунктов, до 35%. АоЕ и периодический урон не затрагиваются."
+    },
+    "T3_12": {
+      "name_en": "Strong Response",
+      "symbol": "STRONG_RESPONSE",
+      "aura": 4,
+      "requires": "T3_07",
+      "values": [
+        25,
+        50
+      ],
+      "description": "Дополнительно повышает угрозу Ответного клинка на {value}% исходной угрозы. Не добавляет массового урона."
+    },
+    "T3_14": {
+      "name_en": "Depth of Defense",
+      "symbol": "DEPTH_OF_DEFENSE",
+      "aura": 4,
+      "requires": "T3_07",
+      "values": [
+        1,
+        2
+      ],
+      "description": "Контратака восстанавливает на {value} защитных заряда больше: максимум два/три вместо одного. Обновляет полный срок без накопления сверх максимума."
+    },
+    "T3_16": {
+      "name_en": "Short Respite",
+      "symbol": "SHORT_RESPITE",
+      "aura": 4,
+      "requires": "T3_07",
+      "values": [
+        1000,
+        2000,
+        3000
+      ],
+      "description": "Срок защитных зарядов контратаки увеличен на {value} мс. Не распространяет защиту на АоЕ или периодический урон."
+    }
+  }
+}

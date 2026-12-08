@@ -11,6 +11,7 @@ from combat_data import FEATURE, generated_sources, load_data, WEAPON_MASK
 from dbc import DBC
 import mastery_data
 import deception_data
+import defense_data
 from spell_families import FAMILY, BITS, mask
 
 
@@ -555,6 +556,104 @@ class CombatDataTests(unittest.TestCase):
         self.assertEqual(self.tuning["images"]["active_duration_ms"] + max(nodes["T2_23"]["values"]), 18000)
         self.assertLessEqual(max(nodes["T2_21"]["values"]), 20)
 
+    def test_defense_passives_use_native_stamina_armor_dodge_and_weapon_parry(self):
+        nodes, tuning = mastery_data.load()
+        for key, aura, misc in (("T3_01", 137, 2), ("T3_02", 101, 1), ("T3_04", 49, 0), ("T3_05", 47, 0)):
+            for entry, value in zip(nodes[key]["rank_spell_ids"], tuning["nodes"][key]["values"]):
+                row = self.spells.by_id(entry)
+                self.assertEqual(row[95:98], [aura, 0, 0])
+                self.assertEqual(row[110], misc)
+                self.assertEqual(row[80], value - 1)
+                if key == "T3_05":
+                    self.assertEqual(row[68:71], [2, WEAPON_MASK, 1 << 17])
+        self.assertEqual(self.spells.by_id(902111)[95], 4)  # script scopes personal weapon threat
+        self.assertEqual(self.spells.by_id(902156)[95], 4)
+
+    def test_counter_has_its_own_native_window_cost_cooldown_and_single_target(self):
+        data = defense_data.load()
+        row = self.spells.by_id(902130)
+        self.assertEqual(row[24], data["window_spell_id"])
+        self.assertNotEqual(row[24], mastery_data.load()[1]["window_spell_id"])
+        self.assertEqual(row[42], 25)
+        self.assertEqual(row[29], 6000)
+        self.assertEqual(row[71:74], [121, 31, 0])
+        self.assertEqual(row[80:82], [0xFFFFFFFF, 149])
+        self.assertEqual(row[86:88], [6, 6])
+        self.assertEqual(row[92:94], [0, 0])
+        self.assertEqual(row[209:212], [BITS["T3_07"], 0, 0])
+        self.assertEqual(BITS["T3_07"], 1 << 14)
+        sql = (FEATURE / "sql/002_combat_scripts.sql").read_text()
+        self.assertIn("(902130, 'spell_blademaster_attack')", sql)
+        self.assertIn("(902130, 'spell_blademaster_counter')", sql)
+        lines = DBC.read(self.output / "DBFilesClient/skilllineability.dbc")
+        self.assertEqual([lines.words(r)[1] for r in lines.records if lines.words(r)[2] == 902130], [59002])
+
+    def test_counter_guard_is_finite_charges_without_automatic_proc_consumption(self):
+        data = defense_data.load()
+        row = self.spells.by_id(data["guard_spell_id"])
+        self.assertEqual(row[36], 1)
+        self.assertEqual(row[34], 0)  # script consumes actual absorbs, never an extra native proc
+        self.assertEqual(row[71:74], [6, 0, 0])
+        self.assertEqual(row[95:98], [69, 0, 0])
+        self.assertEqual(row[110], 127)  # physical and magic schools
+        self.assertEqual(row[40], 32)
+        self.assertEqual(row[49], 1)  # no accumulated aura stacks on refresh
+        self.assertEqual(data["guard_percent"] + max(data["nodes"]["T3_11"]["values"]), 35)
+        self.assertEqual(1 + max(data["nodes"]["T3_14"]["values"]), 3)
+        self.assertEqual(data["guard_duration_ms"] + max(data["nodes"]["T3_16"]["values"]), 9000)
+
+    def test_defense_observer_allows_zero_damage_dodge_parry_and_helpers_are_unlearned(self):
+        data = defense_data.load()
+        sql = (FEATURE / "sql/007_defense_procs.sql").read_text()
+        self.assertIn(f"({data['observer_spell_id']}, 40, 0, 2, 48, 2, 100)", sql)
+        observer = self.spells.by_id(data["observer_spell_id"])
+        self.assertEqual(observer[34:36], [40, 100])
+        self.assertTrue(observer[4] & 0x40)
+        window = self.spells.by_id(data["window_spell_id"])
+        self.assertEqual(window[40], 28)
+        self.assertEqual(window[36], 0)
+        self.assertEqual(data["energy_cooldown_ms"], 1000)
+        lines = DBC.read(self.output / "DBFilesClient/skilllineability.dbc")
+        learned = {lines.words(r)[2] for r in lines.records}
+        for key in ("observer_spell_id", "window_spell_id", "guard_spell_id", "energy_spell_id"):
+            entry = data[key]
+            self.assertNotIn(entry, learned)
+            self.assertEqual(self.spells.by_id(entry)[208:212], [FAMILY, 0, 0, 0])
+        for key in ("window_spell_id", "guard_spell_id"):
+            self.assertIn(str(data[key]), sql)
+
+    def test_area_replay_preserves_area_category_without_new_target_search(self):
+        data = deception_data.load()
+        row = self.spells.by_id(data["area_replay_spell_id"])
+        solo = self.spells.by_id(data["replay_spell_id"])
+        self.assertEqual(row[71:74], [2, 0, 0])
+        self.assertEqual(row[86:89], [6, 0, 0])  # only explicit original recipient
+        self.assertEqual(row[89:95], [0] * 6)  # no secondary target/area radius
+        self.assertEqual(row[212], 5)
+        self.assertEqual(row[213], solo[213])
+        self.assertEqual(row[6], solo[6])
+        self.assertEqual(row[209:212], [0, 0, 0])
+        sql = (FEATURE / "sql/002_combat_scripts.sql").read_text()
+        self.assertIn(f"({row[0]}, 'spell_blademaster_image_replay')", sql)
+        lines = DBC.read(self.output / "DBFilesClient/skilllineability.dbc")
+        self.assertNotIn(row[0], {lines.words(r)[2] for r in lines.records})
+
+    def test_defense_catalog_emits_only_twelve_working_source_nodes(self):
+        data = defense_data.load()
+        catalog = json.loads((FEATURE / "class-catalog.json").read_text())
+        tree = catalog["talent_trees"][2]
+        active = {n["key"] for n in tree["nodes"] if n["implementation"] == "source_added_uncompiled"}
+        self.assertEqual(active, set(data["nodes"]))
+        self.assertEqual(len(active), 12)
+        talents = DBC.read(self.output / "DBFilesClient/talent.dbc")
+        ids = {talents.words(r)[0] for r in talents.records}
+        for node in tree["nodes"]:
+            if node["key"] in active:
+                self.assertEqual(talents.by_id(node["talent_id"])[1], 9402)
+            else:
+                self.assertNotIn(node["talent_id"], ids)
+        self.assertIn("defense-tuning.json", self.manifest["combat"]["design_sha256"])
+
     def test_first_tree_has_all_27_implemented_nodes(self):
         catalog = json.loads((FEATURE / "class-catalog.json").read_text())
         talents = DBC.read(self.output / "DBFilesClient/talent.dbc")
@@ -597,7 +696,7 @@ class CombatDataTests(unittest.TestCase):
     def test_discount_helpers_are_single_charged_native_cost_mods_not_energy_refunds(self):
         _, tuning = mastery_data.load()
         for key, affected in (("tempo_discount_spell_id", ["A01"]),
-                              ("leap_discount_spell_id", ["A01", "A02", "A03", "T1_07", "T1_27", "T2_07", "T2_13"])):
+                              ("leap_discount_spell_id", ["A01", "A02", "A03", "T1_07", "T1_27", "T2_07", "T2_13", "T3_07"])):
             row = self.spells.by_id(tuning[key])
             self.assertEqual(row[71:74], [6, 0, 0])
             self.assertEqual(row[95:98], [107, 0, 0])
