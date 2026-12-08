@@ -77,7 +77,16 @@ def write_mpq(storm, output: Path, files: dict[str, Path]) -> dict:
     return hashes
 
 
-def package(dbc: Path, client_input: Path, tools: Path, library: Path, output: Path) -> dict:
+def archive_files(dbc_directory, ui_directory, ui_report, addon_directory=None):
+    files = {"DBFilesClient/" + p.name: p for p in dbc_directory.glob('*.dbc')}
+    files.update({name: ui_directory / name for name in ui_report['output_sha256']})
+    if addon_directory is not None:
+        files.update({'Interface/AddOns/ACBlademaster/' + p.name: p
+                      for p in addon_directory.iterdir() if p.is_file()})
+    return files
+
+
+def package(dbc: Path, client_input: Path, tools: Path, library: Path, output: Path, *, combat: bool = False) -> dict:
     output = output.resolve()
     if output.exists():
         raise ValueError("Output must be a new directory")
@@ -90,14 +99,14 @@ def package(dbc: Path, client_input: Path, tools: Path, library: Path, output: P
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
         staging = Path(temp) / "bundle"
         staging.mkdir()
-        build_dbc(dbc, staging / "server-data")
+        build_dbc(dbc, staging / "server-data", combat=combat)
         ui_report = build_interface(client_input, staging / "ui-overlay")
-        files = {"DBFilesClient/" + p.name: p for p in (staging / "server-data/DBFilesClient").iterdir()}
-        files.update({name: staging / "ui-overlay" / name for name in ui_report["output_sha256"]})
+        files = archive_files(staging / 'server-data/DBFilesClient', staging / 'ui-overlay', ui_report,
+                              staging / 'server-data/Interface/AddOns/ACBlademaster' if combat else None)
         mpq = staging / "client/Data/ruRU/patch-ruRU-B.MPQ"
         mpq.parent.mkdir(parents=True)
         hashes = write_mpq(storm, mpq, files)
-        result = {"format": "blademaster.client-package/1", "prototype": "0.2",
+        result = {"format": "blademaster.client-package/1", "prototype": "full-class-sources" if combat else "0.2", "combat": combat,
                   "install_ready": False, "runtime_verified": False,
                   "mpq": mpq.relative_to(staging).as_posix(),
                   "mpq_sha256": hashlib.sha256(mpq.read_bytes()).hexdigest(),
@@ -108,10 +117,11 @@ def package(dbc: Path, client_input: Path, tools: Path, library: Path, output: P
         (staging / "package-manifest.json").write_text(
             json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         (staging / "README.txt").write_text(
-            "Мастер клинка DEV0.2 — промежуточный технический пакет.\n\n"
+            ("Мастер клинка — полный класс, технический кандидат.\n\n" if combat else
+             "Мастер клинка DEV0.2 — промежуточный технический пакет.\n\n") +
             "НЕ УСТАНАВЛИВАТЬ отдельно в рабочий клиент/сервер. Серверный патч и SQL\n"
             "еще не прошли совместную компиляцию и игровой прогон. Боты не изменяются.\n"
-            "MPQ содержит 17 DBC и 4 файла интерфейса. Все 21 извлечены обратно\n"
+            f"MPQ содержит {len(hashes)} файлов DBC/UI/аддона. Все извлечены обратно\n"
             "и сверены побайтно. Это проверка упаковки, а не запуска игры.\n"
             "WoW.exe в пакет не входит и не изменяется. Пакет подготовлен для\n"
             "проверенной ruRU-сборки 3.3.5.12340 с уже измененной загрузкой GlueXML.\n"
@@ -128,6 +138,7 @@ if __name__ == "__main__":
     parser.add_argument("--tools", required=True, type=Path)
     parser.add_argument("--stormlib", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--combat", action="store_true", help="Include all class talents and mandatory cost addon")
     args = parser.parse_args()
-    report = package(args.dbc, args.client_input, args.tools, args.stormlib, args.output)
+    report = package(args.dbc, args.client_input, args.tools, args.stormlib, args.output, combat=args.combat)
     print(f"Packaged and read-back verified {len(report['verified_entries'])} MPQ entries; not installed")
