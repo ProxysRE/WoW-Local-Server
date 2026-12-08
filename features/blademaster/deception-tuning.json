@@ -1,0 +1,73 @@
+{
+  "format": "blademaster.deception-tuning/1",
+  "status": "internal_sources_uncompiled",
+  "charge_spell_id": 903012,
+  "replay_spell_id": 903013,
+  "threshold": 5,
+  "out_of_combat_ms": 10000,
+  "repeat_delay_ms": 200,
+  "max_packet_hits": 10,
+  "nodes": {
+    "T2_01": {
+      "name_en": "Frugal Lunge",
+      "symbol": "FRUGAL_LUNGE",
+      "aura": 107,
+      "misc": 14,
+      "sign": -1,
+      "affects": [
+        "A02"
+      ],
+      "values": [
+        2,
+        4,
+        6
+      ],
+      "description": "Стоимость Раскрывающего выпада снижена на {value} энергии."
+    },
+    "T2_02": {
+      "name_en": "Confident Deception",
+      "symbol": "CONFIDENT_DECEPTION",
+      "aura": 54,
+      "values": [
+        1,
+        2
+      ],
+      "description": "Вероятность попадания личных атак повышена на {value} процентных пункта."
+    },
+    "T2_04": {
+      "name_en": "Movement Imprint",
+      "symbol": "MOVEMENT_IMPRINT",
+      "aura": 4,
+      "values": [
+        20,
+        30,
+        40
+      ],
+      "description": "Каждые 5 попавших личных атакующих приёмов вызывают пассивный образ на 6 сек. Он один раз повторяет урон вызвавшего его приёма с эффективностью {value}%, затем атакует автоатаками. Заряды исчезают через 10 сек. вне боя."
+    },
+    "T2_08": {
+      "name_en": "Short Echo",
+      "symbol": "SHORT_ECHO",
+      "aura": 4,
+      "requires": "T2_04",
+      "values": [
+        5,
+        10,
+        15
+      ],
+      "description": "Доля урона первого повтора пассивного образа повышена на {value} процентных пунктов."
+    },
+    "T2_11": {
+      "name_en": "Lingering Silhouette",
+      "symbol": "LINGERING_SILHOUETTE",
+      "aura": 4,
+      "requires": "T2_04",
+      "values": [
+        1000,
+        2000,
+        3000
+      ],
+      "description": "Время жизни пассивного образа увеличено на {value} мс."
+    }
+  }
+}

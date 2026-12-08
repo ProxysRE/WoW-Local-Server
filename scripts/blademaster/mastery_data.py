@@ -1,8 +1,9 @@
-"""Opt-in, implemented Blade Mastery talents; never fabricate the unfinished nodes."""
+"""Opt-in implemented talent records; never fabricate the unfinished nodes."""
 import json
 from pathlib import Path
 from dbc import DBCError
 from spell_families import mask
+import deception_data
 
 FEATURE = Path(__file__).resolve().parents[2] / "features/blademaster"
 
@@ -10,7 +11,9 @@ FEATURE = Path(__file__).resolve().parents[2] / "features/blademaster"
 def load():
     catalog = json.loads((FEATURE / "class-catalog.json").read_text())
     tuning = json.loads((FEATURE / "blade-mastery-tuning.json").read_text())
-    nodes = {n["key"]: n for n in catalog["talent_trees"][0]["nodes"]}
+    nodes = {n["key"]: dict(n, tab=tree["talent_tab_id"])
+             for tree in catalog["talent_trees"] for n in tree["nodes"]}
+    tuning["nodes"].update(deception_data.load()["nodes"])
     if tuning["window_ms"] != 5000:
         raise DBCError("The approved critical window is five seconds")
     if tuning["rhythm_duration_ms"] != 30000 or not 1 <= tuning["rhythm_extension_step_ms"] <= 1000:
@@ -19,7 +22,7 @@ def load():
         raise DBCError("Invalid Perfect Cut exposure budget")
     limits = {"T1_02": 6, "T1_10": 20, "T1_11": 6, "T1_12": 1500, "T1_14": 6,
               "T1_15": 25, "T1_16": 30, "T1_17": 2, "T1_18": 6, "T1_19": 15, "T1_20": 20,
-              "T1_21": 3, "T1_22": 5, "T1_23": 3, "T1_24": 6, "T1_25": 10000, "T1_26": 10}
+              "T2_11": 3000, "T1_21": 3, "T1_22": 5, "T1_23": 3, "T1_24": 6, "T1_25": 10000, "T1_26": 10}
     base_cost, floor = tuning["cross_strike_base_cost"], tuning["cross_strike_client_floor"]
     if not 0 < floor < base_cost <= 100 or base_cost - floor != tuning["nodes"]["T1_24"]["values"][-1]:
         raise DBCError("Cross Strike client/server cost contract changed")
@@ -145,7 +148,7 @@ def append(tables, base, weapon_mask, gcd_ms, abilities):
                     row[68:71] = [2, weapon_mask, 1 << 17]
             spells.append(row)
         talent = [0] * 23
-        talent[:4] = [node["talent_id"], 9400, node["tier"] - 1, node["column"]]
+        talent[:4] = [node["talent_id"], node["tab"], node["tier"] - 1, node["column"]]
         talent[4:4 + node["ranks"]] = node["rank_spell_ids"]
         talent[19] = int(data.get("active", False))
         if "requires" in data:

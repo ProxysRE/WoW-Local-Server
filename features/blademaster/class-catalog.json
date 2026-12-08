@@ -688,7 +688,7 @@
           ],
           "kind": "passive",
           "design": "Снижает стоимость A02.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_02",
@@ -703,7 +703,7 @@
           ],
           "kind": "passive",
           "design": "Улучшает меткость личных атак.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_03",
@@ -737,7 +737,7 @@
           ],
           "kind": "mechanic",
           "design": "Подходящие личные атакующие способности накапливают эффект. Порог гарантированно вызывает один пассивный образ; ранги увеличивают его эффективность, а не меняют правила случайным образом.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_05",
@@ -798,7 +798,7 @@
           ],
           "kind": "passive",
           "design": "Повышает долю урона первого повтора пассивного образа.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_09",
@@ -845,7 +845,7 @@
           ],
           "kind": "passive",
           "design": "Увеличивает фиксированное время жизни пассивной копии в пределах бюджета.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T2_12",

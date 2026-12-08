@@ -14,6 +14,7 @@ from utility_data import UTILITY_NAMES, UTILITY_APPEARANCES
 from utility_data import bindings as utility_bindings, describe as describe_utility, populate as populate_utility
 import advanced_data
 import mastery_data
+import deception_data
 import spell_families
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -124,6 +125,7 @@ def generated_sources() -> dict[Path, str]:
     bindings += [(tuning["movement"]["impact_spell_id"], "spell_blademaster_attack")]
     bindings += advanced_data.bindings(abilities, tuning)
     bindings += mastery_data.bindings()
+    bindings += deception_data.bindings()
     bindings += [(abilities["A04"]["spell_id"], "spell_blademaster_cone"),
                  (abilities["A06"]["spell_id"], "spell_blademaster_line")]
     deletes = [f"DELETE FROM `spell_script_names` WHERE `spell_id` = {entry} AND `ScriptName` = '{name}';"
@@ -143,7 +145,7 @@ def generated_sources() -> dict[Path, str]:
         f"DELETE FROM `spell_group` WHERE `id` = 1004 AND `spell_id` = {group};\n"
         f"INSERT INTO `spell_group` (`id`, `spell_id`) VALUES (1004, {group});\n"
     )
-    return {**mastery_data.sources(), FEATURE / "module/src/BlademasterCombatData.h": header,
+    return {**mastery_data.sources(), **deception_data.sources(), FEATURE / "module/src/BlademasterCombatData.h": header,
             FEATURE / "sql/002_combat_scripts.sql": sql,
             FEATURE / "sql/004_attack_power_group.sql": ap_sql,
             FEATURE / "sql/003_image_template.sql": advanced_data.template_sql(abilities, tuning)}
@@ -257,6 +259,7 @@ def append_combat(tables: dict[str, DBC], source: Path) -> dict:
     leap[216:218] = [float_bits(1)] * 2
     spells.append(leap)
     implemented_talents = mastery_data.append(tables, base, WEAPON_MASK, tuning["global_cooldown_ms"], abilities)
+    deception_data.append_helpers(tables["spell"], base)
 
     exposure = base(tuning["exposure"]["spell_id"], "Exposure", "Раскрытие",
                     "Следующий Перекрёстный удар этого Мастера клинка наносит дополнительный урон.")
@@ -279,7 +282,7 @@ def append_combat(tables: dict[str, DBC], source: Path) -> dict:
         lines.append(row)
         next_id += 1
     hashes = {name: hashlib.sha256((FEATURE / name).read_bytes()).hexdigest()
-              for name in ("class-catalog.json", "combat-tuning.json", "blade-mastery-tuning.json")}
+              for name in ("class-catalog.json", "combat-tuning.json", "blade-mastery-tuning.json", "deception-tuning.json")}
     return {"status": "internal_sources_not_compiled_or_playtested", "implemented_codes": list(tuning["abilities"]),
             "exposure_spell_id": tuning["exposure"]["spell_id"], "design_sha256": hashes,
             "implemented_talents": implemented_talents,

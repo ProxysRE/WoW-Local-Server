@@ -10,6 +10,7 @@ from build_dbc import build, REQUIRED, GT_BASE, GT_LEVEL
 from combat_data import FEATURE, generated_sources, load_data, WEAPON_MASK
 from dbc import DBC
 import mastery_data
+import deception_data
 from spell_families import FAMILY, BITS, mask
 
 
@@ -300,7 +301,7 @@ class CombatDataTests(unittest.TestCase):
         for key, data in tuning["nodes"].items():
             node = nodes[key]
             row = talents.by_id(node["talent_id"])
-            self.assertEqual(row[1:4], [9400, node["tier"] - 1, node["column"]])
+            self.assertEqual(row[1:4], [node["tab"], node["tier"] - 1, node["column"]])
             self.assertEqual(row[4:9], node["rank_spell_ids"] + [0] * (5 - node["ranks"]))
             self.assertEqual(row[19], int(data.get("active", False)))
             if "requires" in data:
@@ -385,6 +386,49 @@ class CombatDataTests(unittest.TestCase):
             row = self.spells.by_id(entry)
             self.assertEqual(row[95:98], [47, 0, 0])
             self.assertEqual(row[68:71], [2, WEAPON_MASK, 1 << 17])
+
+    def test_passive_image_threshold_helpers_are_isolated_and_not_learned(self):
+        data = deception_data.load()
+        charge = self.spells.by_id(data["charge_spell_id"])
+        replay = self.spells.by_id(data["replay_spell_id"])
+        self.assertEqual(charge[49], data["threshold"])
+        self.assertEqual(charge[40], 21)
+        self.assertFalse(charge[4] & (0x40 | 0x80000000))  # visible, cancellable ordinary buff
+        self.assertEqual(charge[71:74], [6, 0, 0])
+        self.assertEqual(charge[95:98], [4, 0, 0])
+        self.assertEqual(replay[71:74], [2, 0, 0])
+        self.assertEqual(replay[74], 1)  # fixed-damage reference, no random dice
+        self.assertEqual(replay[213], 2)  # physical melee mitigation/avoidance
+        self.assertTrue(replay[6] & 0x20000000)  # no second crit multiplication
+        self.assertFalse(replay[8] & 0x100)  # do not bypass armor
+        self.assertEqual(replay[42], 0)
+        self.assertEqual(replay[205:207], [0, 0])
+        lines = DBC.read(self.output / "DBFilesClient/skilllineability.dbc")
+        learned = {lines.words(r)[2] for r in lines.records}
+        sql = (FEATURE / "sql/002_combat_scripts.sql").read_text()
+        for entry in (data["charge_spell_id"], data["replay_spell_id"]):
+            self.assertNotIn(entry, learned)
+            self.assertEqual(self.spells.by_id(entry)[208:212], [FAMILY, 0, 0, 0])
+        self.assertIn(f"({data['replay_spell_id']}, 'spell_blademaster_image_replay')", sql)
+        self.assertIn(str(data["charge_spell_id"]), (FEATURE / "sql/006_deception_charges.sql").read_text())
+
+    def test_deception_layout_budget_and_manifest_include_only_implemented_nodes(self):
+        data = deception_data.load()
+        catalog = json.loads((FEATURE / "class-catalog.json").read_text())
+        tree = catalog["talent_trees"][1]
+        implemented = {n["key"] for n in tree["nodes"] if n["implementation"] == "source_added_uncompiled"}
+        self.assertEqual(implemented, set(data["nodes"]))
+        self.assertEqual(len(implemented), 5)
+        talents = DBC.read(self.output / "DBFilesClient/talent.dbc")
+        added = {talents.words(r)[0] for r in talents.records}
+        for node in tree["nodes"]:
+            if node["key"] in implemented:
+                self.assertEqual(talents.by_id(node["talent_id"])[1], tree["talent_tab_id"])
+            else:
+                self.assertNotIn(node["talent_id"], added)
+        self.assertEqual(data["out_of_combat_ms"], 10000)
+        self.assertLessEqual(data["nodes"]["T2_04"]["values"][-1] + data["nodes"]["T2_08"]["values"][-1], 60)
+        self.assertIn("deception-tuning.json", self.manifest["combat"]["design_sha256"])
 
     def test_first_tree_has_all_27_implemented_nodes(self):
         catalog = json.loads((FEATURE / "class-catalog.json").read_text())

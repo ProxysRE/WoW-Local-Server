@@ -1,5 +1,9 @@
 // Local Blademaster implementation. SPDX-License-Identifier: GPL-2.0-or-later
 #include "BlademasterCombatData.h"
+#include "BlademasterDeception.h"
+#include "BlademasterDeceptionData.h"
+#include "BlademasterMasteryData.h"
+#include "ObjectAccessor.h"
 #include "CreatureScript.h"
 #include "Item.h"
 #include "Map.h"
@@ -31,6 +35,13 @@ struct ImageState : DataMap::Base
 {
     std::array<std::vector<ObjectGuid>, 2> groups;
 };
+
+struct ImageRepeatState : DataMap::Base
+{
+    std::shared_ptr<EchoPacket> packet;
+    uint32 percent = 0;
+};
+constexpr char ImageRepeatKey[] = "Blademaster.ImageRepeat";
 
 static constexpr char ImageStateKey[] = "Blademaster.Images";
 
@@ -96,29 +107,28 @@ void SyncImages(Player* owner, ImageGroup group)
     }
 }
 
-bool CreateImage(Player* owner, ImageGroup group, uint32 lifetime, float angle)
+TempSummon* CreateImage(Player* owner, ImageGroup group, uint32 lifetime, float angle)
 {
     if (!ImageTemplateAvailable())
-        return false;
+        return nullptr;
     float x, y, z;
     if (!owner->GetClosePoint(x, y, z, owner->GetObjectSize(), 1.0f, angle)
         || !owner->IsWithinLOS(x, y, z) || std::fabs(z - owner->GetPositionZ()) > MAX_VERTICAL_DELTA)
-        return false;
+        return nullptr;
     TempSummon* image = owner->SummonCreature(NPC_IMAGE, x, y, z, owner->GetOrientation(),
         TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, lifetime);
     if (!image)
-        return false;
+        return nullptr;
     image->AI()->SetData(DATA_IMAGE_GROUP, uint32(group));
     auto* state = owner->CustomData.GetDefault<ImageState>(ImageStateKey);
     state->groups[uint32(group)].push_back(image->GetGUID());
-    return true;
+    return image;
 }
 
-// For the upcoming threshold talent. This manages only group ownership/lifetime;
-// charge accumulation and the initial repeated attack are deliberately not enabled yet.
-bool CreatePassiveImage(Player* owner)
+bool CreatePassiveImage(Player* owner, std::shared_ptr<EchoPacket> const& packet, unsigned int percent)
 {
-    if (!owner || !owner->IsAlive() || !owner->IsInWorld() || owner->getClass() != CLASS_BLADEMASTER)
+    if (!packet || packet->hits.empty() || !owner || !owner->IsAlive() || !owner->IsInWorld()
+        || owner->getClass() != CLASS_BLADEMASTER)
         return false;
     SyncImages(owner, ImageGroup::Passive);
     auto* state = owner->CustomData.GetDefault<ImageState>(ImageStateKey);
@@ -134,11 +144,28 @@ bool CreatePassiveImage(Player* owner)
                 image->DespawnOrUnsummon();
             }
     }
-    if (!CreateImage(owner, ImageGroup::Passive, PASSIVE_IMAGE_LIFETIME_MS, 0.0f))
+    uint32 lifetime = PASSIVE_IMAGE_LIFETIME_MS;
+    for (auto it = LINGERING_SILHOUETTE.rbegin(); it != LINGERING_SILHOUETTE.rend(); ++it)
+        if (AuraEffect* effect = owner->GetAuraEffect(*it, EFFECT_0))
+        {
+            lifetime += uint32(std::max(0, effect->GetAmount()));
+            break;
+        }
+    TempSummon* image = CreateImage(owner, ImageGroup::Passive, lifetime, 0.0f);
+    if (!image)
     {
         SyncImages(owner, ImageGroup::Passive);
         return false;
     }
+    auto* repeat = image->CustomData.GetDefault<ImageRepeatState>(ImageRepeatKey);
+    repeat->packet = packet;
+    for (auto it = SHORT_ECHO.rbegin(); it != SHORT_ECHO.rend(); ++it)
+        if (AuraEffect* effect = owner->GetAuraEffect(*it, EFFECT_0))
+        {
+            percent += uint32(std::max(0, effect->GetAmount()));
+            break;
+        }
+    repeat->percent = std::min<uint32>(percent, 60);
     if (!owner->HasAura(SPELL_PASSIVE_IMAGES) && !owner->AddAura(SPELL_PASSIVE_IMAGES, owner))
     {
         ClearImages(owner, ImageGroup::Passive);
@@ -218,6 +245,8 @@ struct npc_blademaster_image : ScriptedAI
     explicit npc_blademaster_image(Creature* creature) : ScriptedAI(creature) { }
     ImageGroup group = ImageGroup::Active;
     bool dismissed = false;
+    bool repeatStarted = false;
+    bool repeatCompleted = false;
 
     Player* Owner() const
     {
@@ -226,11 +255,59 @@ struct npc_blademaster_image : ScriptedAI
         return owner && owner->IsAlive() && owner->IsInWorld() && owner->GetMap() == me->GetMap() ? owner : nullptr;
     }
 
+    bool SafeTarget(Unit const* target) const
+    {
+        Player* owner = Owner();
+        return !dismissed && me->IsAlive() && owner && target && target->IsAlive()
+            && owner->IsInCombatWith(target) && owner->IsValidAttackTarget(target);
+    }
+
     bool Allowed(Unit const* target) const
     {
         Player* owner = Owner();
-        return !dismissed && owner && target && target->IsAlive() && owner->GetSelectedUnit() == target
-            && owner->IsInCombatWith(target) && owner->IsValidAttackTarget(target);
+        return (group != ImageGroup::Passive || repeatCompleted) && SafeTarget(target)
+            && owner && owner->GetSelectedUnit() == target;
+    }
+
+    void RepeatHits(bool second)
+    {
+        Player* owner = Owner();
+        auto* repeat = me->CustomData.Get<ImageRepeatState>(ImageRepeatKey);
+        if (dismissed || !owner || !repeat || !repeat->packet)
+            return;
+        bool usedFallback = false;
+        for (EchoHit const& hit : repeat->packet->hits)
+        {
+            if (hit.second != second)
+                continue;
+            Unit* target = ObjectAccessor::GetUnit(*me, hit.target);
+            if (!target || !target->IsAlive())
+            {
+                // At most one replacement target per strike, even for an AoE.
+                if (usedFallback)
+                    continue;
+                target = owner->GetSelectedUnit();
+                // Never hit an original surviving recipient twice via fallback.
+                if (target && std::any_of(repeat->packet->hits.begin(), repeat->packet->hits.end(),
+                    [target, second](EchoHit const& other)
+                    {
+                        return other.second == second && other.target == target->GetGUID();
+                    }))
+                    continue;
+                usedFallback = true;
+            }
+            if (!SafeTarget(target) || !me->IsWithinLOSInMap(target)
+                || !me->IsWithinDistInMap(target, repeat->packet->range + 2.0f)
+                || std::fabs(me->GetPositionZ() - target->GetPositionZ()) > MAX_VERTICAL_DELTA)
+                continue;
+            int32 const damage = int32(std::min<int64>(
+                int64(hit.damage) * repeat->percent / 100, std::numeric_limits<int32>::max()));
+            if (damage > 0)
+            {
+                me->SetFacingToObject(target);
+                me->CastCustomSpell(SPELL_IMAGE_REPLAY, SPELLVALUE_BASE_POINT0, damage, target, true);
+            }
+        }
     }
 
     bool CanAIAttack(Unit const* target) const override { return Allowed(target); }
@@ -330,6 +407,19 @@ struct npc_blademaster_image : ScriptedAI
     {
         if (dismissed)
             return;
+        if (group == ImageGroup::Passive && !repeatStarted)
+        {
+            repeatStarted = true;
+            scheduler.Schedule(Milliseconds(IMAGE_REPEAT_DELAY_MS), [this](TaskContext /*context*/)
+            {
+                RepeatHits(false);
+                scheduler.Schedule(Milliseconds(SWEEP_DELAY_MS), [this](TaskContext /*secondContext*/)
+                {
+                    RepeatHits(true);
+                    repeatCompleted = true;
+                });
+            });
+        }
         scheduler.Update(diff);
         if (me->GetVictim() && !Allowed(me->GetVictim()))
             me->AttackStop();

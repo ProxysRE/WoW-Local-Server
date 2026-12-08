@@ -3,6 +3,7 @@
 #define BLADEMASTER_CAST_BUDGET_H
 
 #include "DataMap.h"
+#include "BlademasterDeception.h"
 #include <memory>
 
 class Player;
@@ -15,6 +16,11 @@ struct CastBudget
     int masteryBonus = 0;
     bool criticalConsumed = false;
     bool hitConsumed = false;
+    bool imprintConsumed = false;
+    bool imprintSummon = false;
+    bool imprintGenerationCaptured = false;
+    std::uint64_t imprintGeneration = 0;
+    std::shared_ptr<EchoPacket> echo = std::make_shared<EchoPacket>();
     bool TakeCritical()
     {
         if (criticalConsumed)

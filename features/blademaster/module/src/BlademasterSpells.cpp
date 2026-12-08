@@ -25,6 +25,7 @@ void RegisterSequenceScripts();
 void RegisterImageScripts();
 void RegisterMovementScripts();
 void RegisterMasteryScripts();
+void RegisterDeceptionScripts();
 
 class spell_blademaster_attack : public SpellScript
 {
@@ -69,11 +70,30 @@ private:
                 _previous = context->current;
                 _previousSpell = context->spell;
                 _budget = std::make_shared<CastBudget>();
+                BeginImageCast(player, _budget);
                 context->current = _budget;
                 context->spell = spell;
                 if (spell == MOMENT_OF_WEAKNESS[0] || spell == FAN_OF_CUTS[0])
                     player->RemoveAura(SPELL_CRITICAL_WINDOW);
             }
+    }
+
+    void FinishImageThreshold()
+    {
+        QueueImageThreshold(GetCaster() ? GetCaster()->ToPlayer() : nullptr, _budget);
+    }
+
+    void RecordEcho()
+    {
+        if (_hit && GetHitUnit() && !GetHitUnit()->IsImmunedToDamage(GetCaster(), GetSpellInfo()))
+            RecordImageHit(GetCaster() ? GetCaster()->ToPlayer() : nullptr, GetSpellInfo()->Id,
+                GetHitUnit()->GetGUID(), GetHitDamage());
+    }
+
+    void AdvanceImprint()
+    {
+        if (_hit)
+            AdvanceImageCharges(GetCaster() ? GetCaster()->ToPlayer() : nullptr, GetSpellInfo()->Id);
     }
 
     void GrantNextDiscount()
@@ -166,10 +186,13 @@ private:
     {
         OnCheckCast += SpellCheckCastFn(spell_blademaster_attack::CheckCast);
         OnCast += SpellCastFn(spell_blademaster_attack::SnapshotAdvantage);
+        AfterCast += SpellCastFn(spell_blademaster_attack::FinishImageThreshold);
         AfterCast += SpellCastFn(spell_blademaster_attack::RestoreContext);
         AfterCast += SpellCastFn(spell_blademaster_attack::GrantNextDiscount);
         BeforeHit += BeforeSpellHitFn(spell_blademaster_attack::BeforeTarget);
         OnHit += SpellHitFn(spell_blademaster_attack::HandleDamage);
+        OnHit += SpellHitFn(spell_blademaster_attack::RecordEcho);
+        AfterHit += SpellHitFn(spell_blademaster_attack::AdvanceImprint);
         AfterHit += SpellHitFn(spell_blademaster_attack::HandleExposure);
     }
 };
@@ -262,6 +285,7 @@ void Addmod_blademasterScripts()
     Blademaster::RegisterUtilityScripts();
     Blademaster::RegisterSequenceScripts();
     Blademaster::RegisterImageScripts();
+    Blademaster::RegisterDeceptionScripts();
     Blademaster::RegisterMovementScripts();
     Blademaster::RegisterWeaponAdvantageScripts();
     Blademaster::RegisterMasteryScripts();

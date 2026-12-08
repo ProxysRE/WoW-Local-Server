@@ -58,6 +58,7 @@ private:
             _previous = context->current;
             _owner = player->GetGUID();
             _budget = std::make_shared<CastBudget>();
+            BeginImageCast(player, _budget);
             _budget->weaponBonus = ConsumeWeaponAdvantage(player);
             _budget->masteryBonus = MasteryDamageBonus(player, SPELL_CIRCULAR_SEQUENCE);
             context->current = _budget;
@@ -125,6 +126,7 @@ private:
                         && std::fabs(caster->GetPositionZ() - target->GetPositionZ()) <= MAX_VERTICAL_DELTA)
                         caster->CastSpell(target, SPELL_SWEEP_FOLLOWUP,
                             TriggerCastFlags(TRIGGERED_FULL_MASK & ~TRIGGERED_DISALLOW_PROC_EVENTS));
+            QueueImageThreshold(caster, budget);
             context->current = previous;
         }, Milliseconds(SWEEP_DELAY_MS));
     }
