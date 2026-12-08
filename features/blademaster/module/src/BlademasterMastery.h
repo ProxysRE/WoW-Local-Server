@@ -1,0 +1,15 @@
+// Local Blademaster implementation. SPDX-License-Identifier: GPL-2.0-or-later
+#ifndef BLADEMASTER_MASTERY_H
+#define BLADEMASTER_MASTERY_H
+
+class Player;
+
+namespace Blademaster
+{
+int MasteryExposureBonus(Player* player);
+int MasteryDamageBonus(Player* player, unsigned int spell);
+int MasteryAutoBonus(Player* player);
+int MasteryCrossBonus(Player* player);
+unsigned int MasteryArcTargetBonus(Player* player);
+}
+#endif

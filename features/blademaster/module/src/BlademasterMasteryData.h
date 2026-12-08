@@ -13,10 +13,22 @@ inline constexpr std::array<std::uint32_t, 5> AGILE_STRENGTH = { 900125, 900126,
 inline constexpr std::array<std::uint32_t, 1> MOMENT_OF_WEAKNESS = { 900130 };
 inline constexpr std::array<std::uint32_t, 3> STEADY_BREATH = { 900135, 900136, 900137 };
 inline constexpr std::array<std::uint32_t, 3> PRECISE_WORK = { 900140, 900141, 900142 };
+inline constexpr std::array<std::uint32_t, 3> STEADY_PRESSURE = { 900145, 900146, 900147 };
 inline constexpr std::array<std::uint32_t, 1> FAN_OF_CUTS = { 900160 };
+inline constexpr std::array<std::uint32_t, 2> EXPLOIT_OPENING = { 900170, 900171 };
+inline constexpr std::array<std::uint32_t, 2> LONG_ARC = { 900180, 900181 };
+inline constexpr std::array<std::uint32_t, 1> CONTINUOUS_RHYTHM = { 900190 };
+inline constexpr std::array<std::uint32_t, 3> REPEAT_PRECISION = { 900195, 900196, 900197 };
+inline constexpr std::array<std::uint32_t, 2> RELIABLE_BLADE = { 900205, 900206 };
+inline constexpr std::array<std::uint32_t, 2> ONE_DESIGN = { 900220, 900221 };
+inline constexpr std::array<std::uint32_t, 3> CLEAN_TECHNIQUE = { 900225, 900226, 900227 };
+inline constexpr std::array<std::uint32_t, 1> PERFECT_CUT = { 900230 };
 inline constexpr std::uint32_t SPELL_CRITICAL_OBSERVER = 903005;
 inline constexpr std::uint32_t SPELL_CRITICAL_WINDOW = 903006;
 inline constexpr std::uint32_t SPELL_CRITICAL_ENERGY = 903007;
 inline constexpr std::uint32_t CRITICAL_WINDOW_MS = 5000;
+inline constexpr std::uint32_t RHYTHM_DURATION_MS = 30000;
+inline constexpr std::uint32_t RHYTHM_EXTENSION_STEP_MS = 500;
+inline constexpr std::uint32_t PERFECT_EXPOSURE_BONUS_PERCENT = 25;
 }
 #endif

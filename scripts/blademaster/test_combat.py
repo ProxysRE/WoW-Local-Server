@@ -1,5 +1,6 @@
 """Regressions for donor isolation and matching client/server combat data."""
 import os
+import json
 from pathlib import Path
 import re
 import tempfile
@@ -340,6 +341,58 @@ class CombatDataTests(unittest.TestCase):
         self.assertEqual(energy[71:74], [30, 0, 0])
         self.assertEqual(energy[110], 3)
         self.assertEqual(energy[34:37], [0, 0, 0])
+
+    def test_rhythm_is_a_cancelable_paid_talent_buff_with_bounded_extension_data(self):
+        nodes, tuning = mastery_data.load()
+        row = self.spells.by_id(nodes["T1_19"]["rank_spell_ids"][0])
+        self.assertEqual(row[71:74], [6, 0, 0])
+        self.assertEqual(row[95:98], [4, 0, 0])  # no global aura 79 inherited by copies
+        self.assertEqual(row[86:89], [1, 0, 0])
+        self.assertEqual(row[24], 0)  # usable without a critical opening
+        self.assertEqual(row[29], 120000)
+        self.assertEqual(row[40], 9)  # unchanged native 30-second reference
+        self.assertEqual(row[42], 15)
+        self.assertFalse(row[4] & (0x40 | 0x80000000 | 0x04000000))
+        self.assertEqual(row[34:37], [0, 0, 0])
+        self.assertEqual(tuning["nodes"]["T1_25"]["values"], [5000, 10000])
+        self.assertEqual(tuning["rhythm_extension_step_ms"], 500)
+        sql = (FEATURE / "sql/005_mastery_procs.sql").read_text()
+        self.assertIn(f"`spell_id` = {row[0]} AND `attributes` = 0", sql)
+        self.assertIn(f"`attributes` | 16777216 WHERE `spell_id` = {row[0]}", sql)
+
+    def test_perfect_cut_is_a_normal_talent_weapon_attack_without_execute_or_crit_gate(self):
+        nodes, tuning = mastery_data.load()
+        row = self.spells.by_id(nodes["T1_27"]["rank_spell_ids"][0])
+        self.assertEqual(row[71:74], [121, 31, 0])
+        self.assertEqual(row[80:82], [0xFFFFFFFF, 199])
+        self.assertEqual(row[24], 0)
+        self.assertEqual(row[20:24], [0, 0, 0, 0])  # no target-low-health aura state
+        self.assertEqual(row[29], 12000)
+        self.assertEqual(row[42], 45)
+        self.assertEqual(row[208:212], [0, 0, 0, 0])
+        self.assertEqual(tuning["perfect_exposure_bonus_percent"], 25)
+
+    def test_scripted_personal_damage_talents_do_not_create_independent_proc_auras(self):
+        nodes, tuning = mastery_data.load()
+        for key in ("T1_10", "T1_15", "T1_17", "T1_20", "T1_25", "T1_26"):
+            for entry in nodes[key]["rank_spell_ids"]:
+                row = self.spells.by_id(entry)
+                self.assertEqual(row[95:98], [4, 0, 0], key)
+                self.assertEqual(row[34:37], [0, 0, 0], key)
+                self.assertTrue(row[4] & 0x40, key)
+        for entry in nodes["T1_22"]["rank_spell_ids"]:
+            row = self.spells.by_id(entry)
+            self.assertEqual(row[95:98], [47, 0, 0])
+            self.assertEqual(row[68:71], [2, WEAPON_MASK, 1 << 17])
+
+    def test_unimplemented_cost_and_spellmod_talents_are_absent_instead_of_placeholders(self):
+        catalog = json.loads((FEATURE / "class-catalog.json").read_text())
+        talents = DBC.read(self.output / "DBFilesClient/talent.dbc")
+        ids = {talents.words(r)[0] for r in talents.records}
+        pending = [node for node in catalog["talent_trees"][0]["nodes"] if node["implementation"] == "pending"]
+        self.assertEqual(len(pending), 9)
+        for node in pending:
+            self.assertNotIn(node["talent_id"], ids)
 
 
 if __name__ == "__main__":

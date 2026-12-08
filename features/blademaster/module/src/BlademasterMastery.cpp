@@ -2,6 +2,7 @@
 #include "BlademasterCastBudget.h"
 #include "BlademasterCombatData.h"
 #include "BlademasterMasteryData.h"
+#include "BlademasterMastery.h"
 #include "Player.h"
 #include "PlayerScript.h"
 #include "SpellAuraEffects.h"
@@ -9,6 +10,8 @@
 #include "SpellMgr.h"
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
+
+#include <algorithm>
 
 namespace Blademaster
 {
@@ -50,7 +53,7 @@ bool IsPersonalAttack(uint32 spell)
         case SPELL_LEAP_IMPACT:
             return true;
         default:
-            return IsSpecial(spell);
+            return IsSpecial(spell) || spell == PERFECT_CUT[0];
     }
 }
 }
@@ -59,6 +62,82 @@ int MasteryExposureBonus(Player* player)
 {
     return TalentAmount(player, MEASURED_LUNGE);
 }
+
+int MasteryDamageBonus(Player* player, unsigned int spell)
+{
+    if (!player || player->getClass() != CLASS_BLADEMASTER)
+        return 0;
+    int amount = TalentAmount(player, CLEAN_TECHNIQUE);
+    if (AuraEffect* rhythm = player->GetAuraEffect(CONTINUOUS_RHYTHM[0], EFFECT_0))
+        amount += rhythm->GetAmount();
+    if (spell == SPELL_PRECISE_CUT || spell == SPELL_CROSS_STRIKE)
+        amount += TalentAmount(player, REPEAT_PRECISION);
+    return amount;
+}
+
+int MasteryAutoBonus(Player* player)
+{
+    return MasteryDamageBonus(player, 0) + TalentAmount(player, STEADY_PRESSURE);
+}
+
+int MasteryCrossBonus(Player* player)
+{
+    return TalentAmount(player, EXPLOIT_OPENING);
+}
+
+unsigned int MasteryArcTargetBonus(Player* player)
+{
+    return uint32(TalentAmount(player, LONG_ARC));
+}
+
+class spell_blademaster_rhythm : public SpellScript
+{
+    PrepareSpellScript(spell_blademaster_rhythm);
+
+    SpellCastResult CheckCast()
+    {
+        Player* player = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
+        return player && player->getClass() == CLASS_BLADEMASTER && player->getPowerType() == POWER_ENERGY
+            ? SPELL_CAST_OK : SPELL_FAILED_BAD_TARGETS;
+    }
+
+    void Register() override
+    {
+        OnCheckCast += SpellCheckCastFn(spell_blademaster_rhythm::CheckCast);
+    }
+};
+
+class aura_blademaster_rhythm : public AuraScript
+{
+    PrepareAuraScript(aura_blademaster_rhythm);
+    uint32 _extended = 0;
+
+    void Reset(AuraEffect const* /*effect*/, AuraEffectHandleModes /*mode*/)
+    {
+        _extended = 0;
+        SetMaxDuration(RHYTHM_DURATION_MS);
+        SetDuration(RHYTHM_DURATION_MS);
+    }
+
+public:
+    void Extend(Player* player)
+    {
+        uint32 const cap = uint32(TalentAmount(player, ONE_DESIGN));
+        if (_extended >= cap || GetDuration() <= 0)
+            return;
+        uint32 const gain = std::min(RHYTHM_EXTENSION_STEP_MS, cap - _extended);
+        _extended += gain;
+        SetMaxDuration(RHYTHM_DURATION_MS + _extended);
+        SetDuration(GetDuration() + gain);
+    }
+
+private:
+    void Register() override
+    {
+        AfterEffectApply += AuraEffectApplyFn(aura_blademaster_rhythm::Reset,
+            EFFECT_0, SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL_OR_REAPPLY_MASK);
+    }
+};
 
 class aura_blademaster_critical_observer : public AuraScript
 {
@@ -102,6 +181,9 @@ class aura_blademaster_critical_observer : public AuraScript
         if (baseEnergy > 0)
             player->EnergizeBySpell(player, SPELL_CRITICAL_ENERGY,
                 baseEnergy + TalentAmount(player, STEADY_BREATH), POWER_ENERGY);
+        if (Aura* aura = player->GetAura(CONTINUOUS_RHYTHM[0]))
+            if (auto* script = aura->GetScript<aura_blademaster_rhythm>("aura_blademaster_rhythm"))
+                script->Extend(player);
         // One critical enables one choice. Specials can refund energy, but can
         // never reopen their own or each other's shared opportunity.
         if ((!spell || !IsSpecial(spell->Id))
@@ -135,38 +217,43 @@ public:
             player->AddAura(SPELL_CRITICAL_OBSERVER, player);
     }
 
-    static void ClearWindow(Player* player)
+    static void ClearTemporaryEffects(Player* player)
     {
         if (player->getClass() == CLASS_BLADEMASTER)
+        {
             player->RemoveAura(SPELL_CRITICAL_WINDOW);
+            player->RemoveAura(CONTINUOUS_RHYTHM[0]);
+        }
     }
 
-    void OnPlayerLogin(Player* player) override { ClearWindow(player); EnsureObserver(player); }
+    void OnPlayerLogin(Player* player) override { ClearTemporaryEffects(player); EnsureObserver(player); }
     void OnPlayerResurrect(Player* player, float /*health*/, bool& /*sickness*/) override { EnsureObserver(player); }
     void OnPlayerLearnSpell(Player* player, uint32 spell) override
     {
         if (IsTalentSpell(spell))
-            ClearWindow(player);
+            ClearTemporaryEffects(player);
         EnsureObserver(player);
     }
     void OnPlayerForgotSpell(Player* player, uint32 spell) override
     {
         if (IsTalentSpell(spell))
-            ClearWindow(player);
+            ClearTemporaryEffects(player);
     }
-    void OnPlayerTalentsReset(Player* player, bool /*noCost*/) override { ClearWindow(player); }
+    void OnPlayerTalentsReset(Player* player, bool /*noCost*/) override { ClearTemporaryEffects(player); }
     void OnPlayerAfterSpecSlotChanged(Player* player, uint8 /*slot*/) override
     {
-        ClearWindow(player);
+        ClearTemporaryEffects(player);
         EnsureObserver(player);
     }
-    void OnPlayerJustDied(Player* player) override { ClearWindow(player); }
-    void OnPlayerBeforeLogout(Player* player) override { ClearWindow(player); }
+    void OnPlayerJustDied(Player* player) override { ClearTemporaryEffects(player); }
+    void OnPlayerBeforeLogout(Player* player) override { ClearTemporaryEffects(player); }
 };
 
 void RegisterMasteryScripts()
 {
     RegisterSpellScriptWithArgs(aura_blademaster_critical_observer, "aura_blademaster_critical_observer");
+    RegisterSpellScriptWithArgs(spell_blademaster_rhythm, "spell_blademaster_rhythm");
+    RegisterSpellScriptWithArgs(aura_blademaster_rhythm, "aura_blademaster_rhythm");
     new BlademasterMasteryLifecycle();
 }
 }

@@ -12,17 +12,28 @@ def load():
     nodes = {n["key"]: n for n in catalog["talent_trees"][0]["nodes"]}
     if tuning["window_ms"] != 5000:
         raise DBCError("The approved critical window is five seconds")
+    if tuning["rhythm_duration_ms"] != 30000 or not 1 <= tuning["rhythm_extension_step_ms"] <= 1000:
+        raise DBCError("Invalid rhythm duration/extension budget")
+    if not 0 <= tuning["perfect_exposure_bonus_percent"] <= 50:
+        raise DBCError("Invalid Perfect Cut exposure budget")
+    limits = {"T1_10": 20, "T1_15": 25, "T1_17": 2, "T1_19": 15, "T1_20": 20,
+              "T1_22": 5, "T1_25": 10000, "T1_26": 10}
     for key, data in tuning["nodes"].items():
         if key not in nodes or len(data["values"]) != nodes[key]["ranks"]:
             raise DBCError("Invalid mastery rank count: " + key)
         if data.get("requires") not in (None, *tuning["nodes"]):
             raise DBCError("Unimplemented prerequisite: " + key)
-        if not all(isinstance(value, int) and 0 < value <= 2000 for value in data["values"]):
+        maximum = limits.get(key, 2000)
+        if not all(isinstance(value, int) and 0 < value <= maximum for value in data["values"]):
             raise DBCError("Invalid mastery values: " + key)
         if data.get("active"):
             if not (0 < data["energy"] <= 100 and max(data["values"]) <= 300):
                 raise DBCError("Invalid special attack budget: " + key)
-        elif data["aura"] not in (4, 54, 79, 240, 268):
+            if not 0 <= data.get("cooldown_ms", 0) <= 180000:
+                raise DBCError("Invalid talent cooldown: " + key)
+            if data.get("mode") == "buff" and (data["duration_id"] != 9 or data["cooldown_ms"] < 40000):
+                raise DBCError("Rhythm must preserve its 30-second reference and bounded uptime")
+        elif data["aura"] not in (4, 47, 54, 79, 240, 268):
             raise DBCError("Unimplemented mastery aura: " + key)
     return nodes, tuning
 
@@ -32,8 +43,10 @@ def bindings():
     result = [(tuning["observer_spell_id"], "aura_blademaster_critical_observer")]
     for key, data in tuning["nodes"].items():
         if data.get("active"):
-            result += [(entry, "spell_blademaster_attack") for entry in nodes[key]["rank_spell_ids"]]
+            script = "spell_blademaster_rhythm" if data.get("mode") == "buff" else "spell_blademaster_attack"
+            result += [(entry, script) for entry in nodes[key]["rank_spell_ids"]]
     result.append((nodes["T1_13"]["rank_spell_ids"][0], "spell_blademaster_cone"))
+    result.append((nodes["T1_19"]["rank_spell_ids"][0], "aura_blademaster_rhythm"))
     return result
 
 
@@ -50,7 +63,10 @@ def sources():
               + "\n".join(arrays) + "\n"
               + "\n".join(f"inline constexpr std::uint32_t {symbol} = {tuning[key]};" for key, symbol in (
                   ("observer_spell_id", "SPELL_CRITICAL_OBSERVER"), ("window_spell_id", "SPELL_CRITICAL_WINDOW"),
-                  ("energy_spell_id", "SPELL_CRITICAL_ENERGY"), ("window_ms", "CRITICAL_WINDOW_MS")))
+                  ("energy_spell_id", "SPELL_CRITICAL_ENERGY"), ("window_ms", "CRITICAL_WINDOW_MS"),
+                  ("rhythm_duration_ms", "RHYTHM_DURATION_MS"),
+                  ("rhythm_extension_step_ms", "RHYTHM_EXTENSION_STEP_MS"),
+                  ("perfect_exposure_bonus_percent", "PERFECT_EXPOSURE_BONUS_PERCENT")))
               + "\n}\n#endif\n")
     observer, window = tuning["observer_spell_id"], tuning["window_spell_id"]
     sql = ("-- Only the class observer handles crits, not one proc per talent rank.\n"
@@ -58,10 +74,12 @@ def sources():
            "INSERT INTO `spell_proc` (`SpellId`, `ProcFlags`, `SpellTypeMask`, `SpellPhaseMask`, `HitMask`, "
            "`AttributesMask`, `Chance`) VALUES\n"
            f"({observer}, 20, 1, 2, 2, 2, 100);\n"
-           "-- Remove only an empty owned row; preserve any existing nonzero custom flags.\n"
-           f"DELETE FROM `spell_custom_attr` WHERE `spell_id` = {window} AND `attributes` = 0;\n"
-           f"INSERT IGNORE INTO `spell_custom_attr` (`spell_id`, `attributes`) VALUES ({window}, 0);\n"
-           f"UPDATE `spell_custom_attr` SET `attributes` = `attributes` | 16777216 WHERE `spell_id` = {window};\n")
+           )
+    for entry in (window, nodes["T1_19"]["rank_spell_ids"][0]):
+        sql += ("-- Remove only an empty owned row; preserve any existing nonzero custom flags.\n"
+                f"DELETE FROM `spell_custom_attr` WHERE `spell_id` = {entry} AND `attributes` = 0;\n"
+                f"INSERT IGNORE INTO `spell_custom_attr` (`spell_id`, `attributes`) VALUES ({entry}, 0);\n"
+                f"UPDATE `spell_custom_attr` SET `attributes` = `attributes` | 16777216 WHERE `spell_id` = {entry};\n")
     return {FEATURE / "module/src/BlademasterMasteryData.h": header,
             FEATURE / "sql/005_mastery_procs.sql": sql}
 
@@ -76,8 +94,14 @@ def append(tables, base, weapon_mask, gcd_ms):
             row = base(entry, data["name_en"], node["name_ru"], data["description"].format(value=value))
             row[40], row[74], row[80], row[86] = 21, 1, value - 1, 1
             spells.localized(row, 153, f"Rank {rank}", f"Уровень {rank}")
-            if data.get("active"):
-                row[4], row[7], row[19], row[24] = 0x40010, 0x400, 1, tuning["window_spell_id"]
+            if data.get("mode") == "buff":
+                row[4], row[7], row[29], row[40] = 0x40010, 0x400, data["cooldown_ms"], data["duration_id"]
+                row[42], row[46], row[71], row[95] = data["energy"], data["range_id"], 6, 4
+                row[68:71], row[205:207] = [2, weapon_mask, 1 << 17], [133, gcd_ms]
+            elif data.get("active"):
+                row[4], row[7], row[19] = 0x40010, 0x400, 1
+                row[24] = tuning["window_spell_id"] if data.get("needs_window", True) else 0
+                row[29] = data.get("cooldown_ms", 0)
                 row[40], row[42], row[46] = 0, data["energy"], data["range_id"]
                 row[71:73], row[74:76], row[80:82] = [121, 31], [1, 1], [0xFFFFFFFF, value - 1]
                 target = 24 if data["target"] == "cone" else 6

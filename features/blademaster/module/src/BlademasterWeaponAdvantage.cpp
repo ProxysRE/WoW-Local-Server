@@ -1,6 +1,7 @@
 // Local Blademaster implementation. SPDX-License-Identifier: GPL-2.0-or-later
 #include "BlademasterCombatData.h"
 #include "BlademasterWeaponAdvantage.h"
+#include "BlademasterMastery.h"
 #include "Item.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
@@ -51,6 +52,10 @@ public:
         Player* player = attacker ? attacker->ToPlayer() : nullptr;
         if (!HasBlade(player))
             return;
+        int const mastery = MasteryAutoBonus(player);
+        if (mastery)
+            damage = uint32(std::min<uint64>(uint64(damage) * (100 + mastery) / 100,
+                std::numeric_limits<uint32>::max()));
         if (AuraEffect* effect = player->GetAuraEffect(SPELL_WEAPON_ADVANTAGE, EFFECT_0))
             if (effect->GetBase()->GetCharges())
                 damage = uint32(std::min<uint64>(uint64(damage) * (100 + effect->GetAmount()) / 100,

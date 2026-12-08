@@ -172,6 +172,8 @@ def append_combat(tables: dict[str, DBC], source: Path) -> dict:
         raise DBCError("Raid buff radius must remain 30 yards")
     if refs["spellduration"].by_id(21)[1] != 0xFFFFFFFF:
         raise DBCError("Clone appearance must not expire before its image")
+    if refs["spellduration"].by_id(9)[1:] != [30000, 0, 30000]:
+        raise DBCError("Rhythm must use the unchanged 30-second duration")
     spells = tables["spell"]
     donor = spells.by_id(1752)
 

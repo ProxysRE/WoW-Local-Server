@@ -6,3 +6,7 @@ INSERT INTO `spell_proc` (`SpellId`, `ProcFlags`, `SpellTypeMask`, `SpellPhaseMa
 DELETE FROM `spell_custom_attr` WHERE `spell_id` = 903006 AND `attributes` = 0;
 INSERT IGNORE INTO `spell_custom_attr` (`spell_id`, `attributes`) VALUES (903006, 0);
 UPDATE `spell_custom_attr` SET `attributes` = `attributes` | 16777216 WHERE `spell_id` = 903006;
+-- Remove only an empty owned row; preserve any existing nonzero custom flags.
+DELETE FROM `spell_custom_attr` WHERE `spell_id` = 900190 AND `attributes` = 0;
+INSERT IGNORE INTO `spell_custom_attr` (`spell_id`, `attributes`) VALUES (900190, 0);
+UPDATE `spell_custom_attr` SET `attributes` = `attributes` | 16777216 WHERE `spell_id` = 900190;

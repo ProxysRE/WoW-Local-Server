@@ -4,6 +4,7 @@
 #include "BlademasterCastBudget.h"
 #include "BlademasterWeaponAdvantage.h"
 #include "BlademasterMasteryData.h"
+#include "BlademasterMastery.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "SpellAuraEffects.h"
@@ -24,7 +25,6 @@ void RegisterSequenceScripts();
 void RegisterImageScripts();
 void RegisterMovementScripts();
 void RegisterMasteryScripts();
-int MasteryExposureBonus(Player* player);
 
 class spell_blademaster_attack : public SpellScript
 {
@@ -32,6 +32,7 @@ class spell_blademaster_attack : public SpellScript
 
     bool _hit = false;
     int _weaponBonus = 0;
+    int _masteryBonus = 0;
     std::shared_ptr<CastBudget> _budget;
     std::shared_ptr<CastBudget> _previous;
     unsigned int _previousSpell = 0;
@@ -62,6 +63,7 @@ private:
             if (Player* player = GetCaster() ? GetCaster()->ToPlayer() : nullptr)
             {
                 _weaponBonus = ConsumeWeaponAdvantage(player);
+                _masteryBonus = MasteryDamageBonus(player, spell);
                 auto* context = player->CustomData.GetDefault<AttackContext>(AttackContextKey);
                 _owner = player->GetGUID();
                 _previous = context->current;
@@ -101,13 +103,21 @@ private:
             return;
 
         int bonus = _weaponBonus;
+        int mastery = _masteryBonus;
         if (CastBudget* budget = GetSweepBudget(caster->ToPlayer(), GetSpellInfo()->Id))
+        {
             bonus = budget->weaponBonus;
+            mastery = budget->masteryBonus;
+        }
         if (bonus)
             SetHitDamage(int32(std::min<int64>(int64(GetHitDamage()) * (100 + bonus) / 100,
                 std::numeric_limits<int32>::max())));
+        if (mastery)
+            SetHitDamage(int32(std::min<int64>(int64(GetHitDamage()) * (100 + mastery) / 100,
+                std::numeric_limits<int32>::max())));
 
-        if (GetSpellInfo()->Id != SPELL_CROSS_STRIKE)
+        bool const perfect = GetSpellInfo()->Id == PERFECT_CUT[0];
+        if (GetSpellInfo()->Id != SPELL_CROSS_STRIKE && !perfect)
             return;
 
         // Aura lookup/removal always includes its owner. Other Blademasters'
@@ -115,7 +125,9 @@ private:
         if (!target->GetAura(SPELL_EXPOSURE, caster->GetGUID()))
             return;
 
-        int64 const damage = int64(GetHitDamage()) * (100 + CROSS_STRIKE_BONUS_PERCENT) / 100;
+        uint32 const exposureBonus = perfect ? PERFECT_EXPOSURE_BONUS_PERCENT
+            : CROSS_STRIKE_BONUS_PERCENT + uint32(MasteryCrossBonus(caster->ToPlayer()));
+        int64 const damage = int64(GetHitDamage()) * (100 + exposureBonus) / 100;
         SetHitDamage(int32(std::min<int64>(damage, std::numeric_limits<int32>::max())));
         target->RemoveAura(SPELL_EXPOSURE, caster->GetGUID());
     }
@@ -198,10 +210,12 @@ private:
 
             return left->GetGUID() < right->GetGUID();
         });
-        if (targets.size() > MAX_AREA_TARGETS)
+        uint32 const cap = MAX_AREA_TARGETS + (GetSpellInfo()->Id == SPELL_BROAD_ARC
+            ? MasteryArcTargetBonus(caster->ToPlayer()) : 0);
+        if (targets.size() > cap)
         {
             auto end = targets.begin();
-            std::advance(end, MAX_AREA_TARGETS);
+            std::advance(end, cap);
             targets.erase(end, targets.end());
         }
     }

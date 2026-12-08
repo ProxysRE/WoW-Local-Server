@@ -2,6 +2,7 @@
 #include "BlademasterCombatData.h"
 #include "BlademasterCastBudget.h"
 #include "BlademasterWeaponAdvantage.h"
+#include "BlademasterMastery.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "Spell.h"
@@ -58,6 +59,7 @@ private:
             _owner = player->GetGUID();
             _budget = std::make_shared<CastBudget>();
             _budget->weaponBonus = ConsumeWeaponAdvantage(player);
+            _budget->masteryBonus = MasteryDamageBonus(player, SPELL_CIRCULAR_SEQUENCE);
             context->current = _budget;
         }
     }

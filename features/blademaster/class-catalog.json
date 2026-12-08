@@ -404,7 +404,7 @@
           ],
           "kind": "passive",
           "design": "Умеренно усиливает автоатаки. Не добавляет новую систему зарядов.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T1_11",
@@ -480,7 +480,7 @@
           ],
           "kind": "passive",
           "design": "Усиливает дополнительную часть A03 при расходовании своего «Раскрытия».",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T1_16",
@@ -511,7 +511,7 @@
           ],
           "kind": "passive",
           "design": "Улучшает покрытие A04 без роста числа событий возврата энергии.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T1_18",
@@ -541,7 +541,7 @@
           ],
           "kind": "active",
           "design": "Умеренное длительное усиление личных оружейных атак. Ориентировано на устойчивый бой, а не огромный короткий взрыв урона.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T1_20",
@@ -557,7 +557,7 @@
           ],
           "kind": "passive",
           "design": "Улучшает урон обычных атак A01/A03, без усиления образов.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T1_21",
@@ -588,7 +588,7 @@
           ],
           "kind": "passive",
           "design": "Умеренно повышает парирование; не выдаёт танковую угрозу и защитные заряды.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T1_23",
@@ -634,7 +634,7 @@
           ],
           "kind": "passive",
           "design": "Личные криты ограниченно продлевают «Непрерывный ритм», с жёстким пределом суммарного продления.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T1_26",
@@ -650,7 +650,7 @@
           ],
           "kind": "passive",
           "design": "Усиливает личный физический урон без зависимости от оставшегося здоровья врага.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T1_27",
@@ -664,7 +664,7 @@
           ],
           "kind": "active",
           "design": "Сильный оружейный удар с умеренной перезарядкой; получает бонус от собственного «Раскрытия» и расходует его. Конкурирует с A03 за преимущество, не является казнью.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         }
       ]
     },

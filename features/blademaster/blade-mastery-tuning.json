@@ -102,6 +102,17 @@
       "weapon": true,
       "description": "Мастерство владения подходящим оружием повышено на {value}."
     },
+    "T1_10": {
+      "name_en": "Steady Pressure",
+      "symbol": "STEADY_PRESSURE",
+      "values": [
+        2,
+        4,
+        6
+      ],
+      "aura": 4,
+      "description": "Урон ваших автоатак подходящим двуручником повышен на {value}%."
+    },
     "T1_13": {
       "name_en": "Fan of Cuts",
       "symbol": "FAN_OF_CUTS",
@@ -115,6 +126,102 @@
       "radius_id": 8,
       "requires": "T1_07",
       "description": "После личного крита наносит {value}% нормализованного урона оружия максимум пяти целям в секторе 90 градусов на 5 м. Делит окно с Мгновением слабости; собственные криты не открывают его заново."
+    },
+    "T1_15": {
+      "name_en": "Exploit the Opening",
+      "symbol": "EXPLOIT_OPENING",
+      "values": [
+        5,
+        10
+      ],
+      "aura": 4,
+      "description": "Дополнительный бонус Перекрёстного удара при расходовании собственного Раскрытия повышен на {value} процентных пунктов."
+    },
+    "T1_17": {
+      "name_en": "Long Arc",
+      "symbol": "LONG_ARC",
+      "values": [
+        1,
+        2
+      ],
+      "aura": 4,
+      "description": "Широкая дуга может поразить на {value} дополнительную цель. Возврат энергии остаётся один на применение."
+    },
+    "T1_19": {
+      "name_en": "Continuous Rhythm",
+      "symbol": "CONTINUOUS_RHYTHM",
+      "values": [
+        10
+      ],
+      "active": true,
+      "mode": "buff",
+      "energy": 15,
+      "target": "self",
+      "range_id": 1,
+      "cooldown_ms": 120000,
+      "duration_id": 9,
+      "description": "На 30 сек. повышает личный урон классовых оружейных приёмов и автоатак на {value}%. Не усиливает автоатаки образов."
+    },
+    "T1_20": {
+      "name_en": "Repeat Precision",
+      "symbol": "REPEAT_PRECISION",
+      "values": [
+        2,
+        4,
+        6
+      ],
+      "aura": 4,
+      "description": "Личный урон Точного разреза и Перекрёстного удара повышен на {value}%. Не повышает урон автоатак образов."
+    },
+    "T1_22": {
+      "name_en": "Reliable Blade",
+      "symbol": "RELIABLE_BLADE",
+      "values": [
+        1,
+        2
+      ],
+      "aura": 47,
+      "description": "Вероятность парирования с подходящим двуручником повышена на {value} процентных пункта.",
+      "weapon": true
+    },
+    "T1_25": {
+      "name_en": "One Design",
+      "symbol": "ONE_DESIGN",
+      "values": [
+        5000,
+        10000
+      ],
+      "aura": 4,
+      "description": "Личные криты продлевают Непрерывный ритм на 0,5 сек. Максимальное суммарное продление за одно применение: {value} мс.",
+      "requires": "T1_19"
+    },
+    "T1_26": {
+      "name_en": "Clean Technique",
+      "symbol": "CLEAN_TECHNIQUE",
+      "values": [
+        1,
+        2,
+        3
+      ],
+      "aura": 4,
+      "description": "Урон ваших личных классовых оружейных приёмов и автоатак повышен на {value}%, независимо от здоровья цели."
+    },
+    "T1_27": {
+      "name_en": "Perfect Cut",
+      "symbol": "PERFECT_CUT",
+      "values": [
+        200
+      ],
+      "active": true,
+      "needs_window": false,
+      "energy": 45,
+      "target": "enemy",
+      "range_id": 2,
+      "cooldown_ms": 12000,
+      "description": "Наносит {value}% нормализованного урона оружия. Расходует собственное Раскрытие, повышая урон на 25%. Не зависит от оставшегося здоровья цели."
     }
-  }
+  },
+  "rhythm_duration_ms": 30000,
+  "rhythm_extension_step_ms": 500,
+  "perfect_exposure_bonus_percent": 25
 }
