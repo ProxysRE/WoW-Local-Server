@@ -35,8 +35,16 @@ struct SweepContext : DataMap::Base
     std::shared_ptr<CastBudget> current;
 };
 
+struct AttackContext : DataMap::Base
+{
+    unsigned int spell = 0;
+    std::shared_ptr<CastBudget> current;
+};
+inline constexpr char AttackContextKey[] = "Blademaster.AttackCast";
+
 inline constexpr char SweepContextKey[] = "Blademaster.SweepCast";
 // For the class proc handlers added with talents. Never retain the returned pointer.
 CastBudget* GetSweepBudget(Player* player, unsigned int spellId);
+CastBudget* GetPersonalCastBudget(Player* player, unsigned int spellId);
 }
 #endif

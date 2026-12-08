@@ -3,6 +3,8 @@
 #include "BlademasterCombatData.h"
 #include "BlademasterCastBudget.h"
 #include "BlademasterWeaponAdvantage.h"
+#include "BlademasterMasteryData.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "SpellAuraEffects.h"
 #include "SpellInfo.h"
@@ -21,6 +23,8 @@ void RegisterUtilityScripts();
 void RegisterSequenceScripts();
 void RegisterImageScripts();
 void RegisterMovementScripts();
+void RegisterMasteryScripts();
+int MasteryExposureBonus(Player* player);
 
 class spell_blademaster_attack : public SpellScript
 {
@@ -28,12 +32,46 @@ class spell_blademaster_attack : public SpellScript
 
     bool _hit = false;
     int _weaponBonus = 0;
+    std::shared_ptr<CastBudget> _budget;
+    std::shared_ptr<CastBudget> _previous;
+    unsigned int _previousSpell = 0;
+    ObjectGuid _owner;
+
+    void RestoreContext()
+    {
+        if (!_budget)
+            return;
+        if (Player* player = ObjectAccessor::FindPlayer(_owner))
+            if (auto* context = player->CustomData.Get<AttackContext>(AttackContextKey))
+                if (context->current == _budget)
+                {
+                    context->current = _previous;
+                    context->spell = _previousSpell;
+                }
+    }
+
+public:
+    ~spell_blademaster_attack() override { RestoreContext(); }
+
+private:
 
     void SnapshotAdvantage()
     {
         uint32 const spell = GetSpellInfo()->Id;
         if (spell != SPELL_CIRCULAR_SEQUENCE && spell != SPELL_SWEEP_FOLLOWUP)
-            _weaponBonus = ConsumeWeaponAdvantage(GetCaster() ? GetCaster()->ToPlayer() : nullptr);
+            if (Player* player = GetCaster() ? GetCaster()->ToPlayer() : nullptr)
+            {
+                _weaponBonus = ConsumeWeaponAdvantage(player);
+                auto* context = player->CustomData.GetDefault<AttackContext>(AttackContextKey);
+                _owner = player->GetGUID();
+                _previous = context->current;
+                _previousSpell = context->spell;
+                _budget = std::make_shared<CastBudget>();
+                context->current = _budget;
+                context->spell = spell;
+                if (spell == MOMENT_OF_WEAKNESS[0] || spell == FAN_OF_CUTS[0])
+                    player->RemoveAura(SPELL_CRITICAL_WINDOW);
+            }
     }
 
     bool Validate(SpellInfo const* /*spellInfo*/) override
@@ -97,13 +135,19 @@ class spell_blademaster_attack : public SpellScript
         Unit* target = GetHitUnit();
         Unit* caster = GetCaster();
         if (caster && target && target->IsAlive() && !target->IsImmunedToDamage(caster, GetSpellInfo()))
-            caster->AddAura(SPELL_EXPOSURE, target);
+            if (Aura* aura = caster->AddAura(SPELL_EXPOSURE, target))
+            {
+                int32 const duration = aura->GetSpellInfo()->GetDuration() + MasteryExposureBonus(caster->ToPlayer());
+                aura->SetMaxDuration(duration);
+                aura->SetDuration(duration);
+            }
     }
 
     void Register() override
     {
         OnCheckCast += SpellCheckCastFn(spell_blademaster_attack::CheckCast);
         OnCast += SpellCastFn(spell_blademaster_attack::SnapshotAdvantage);
+        AfterCast += SpellCastFn(spell_blademaster_attack::RestoreContext);
         BeforeHit += BeforeSpellHitFn(spell_blademaster_attack::BeforeTarget);
         OnHit += SpellHitFn(spell_blademaster_attack::HandleDamage);
         AfterHit += SpellHitFn(spell_blademaster_attack::HandleExposure);
@@ -198,6 +242,7 @@ void Addmod_blademasterScripts()
     Blademaster::RegisterImageScripts();
     Blademaster::RegisterMovementScripts();
     Blademaster::RegisterWeaponAdvantageScripts();
+    Blademaster::RegisterMasteryScripts();
     RegisterSpellScriptWithArgs(Blademaster::spell_blademaster_attack, "spell_blademaster_attack");
     RegisterSpellScriptWithArgs(Blademaster::spell_blademaster_focus, "spell_blademaster_focus");
     RegisterSpellScriptWithArgs(Blademaster::spell_blademaster_area, "spell_blademaster_cone",

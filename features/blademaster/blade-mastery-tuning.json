@@ -1,0 +1,120 @@
+{
+  "format": "blademaster.mastery-tuning/1",
+  "status": "internal_sources_uncompiled",
+  "observer_spell_id": 903005,
+  "window_spell_id": 903006,
+  "energy_spell_id": 903007,
+  "window_ms": 5000,
+  "nodes": {
+    "T1_01": {
+      "name_en": "Master Grip",
+      "symbol": "MASTER_GRIP",
+      "aura": 79,
+      "misc": 1,
+      "values": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "weapon": true,
+      "description": "Урон подходящим двуручным оружием повышен на {value}%."
+    },
+    "T1_03": {
+      "name_en": "Keen Eye",
+      "symbol": "KEEN_EYE",
+      "aura": 54,
+      "values": [
+        1,
+        2
+      ],
+      "description": "Вероятность попадания личных атак повышена на {value} процентных пункта."
+    },
+    "T1_04": {
+      "name_en": "Energy Response",
+      "symbol": "ENERGY_RESPONSE",
+      "aura": 4,
+      "values": [
+        2,
+        4,
+        6
+      ],
+      "description": "Личные криты автоатак и классовых атакующих приёмов восстанавливают {value} энергии. Один возврат за применение, независимо от числа целей; образы не учитываются."
+    },
+    "T1_05": {
+      "name_en": "Measured Lunge",
+      "symbol": "MEASURED_LUNGE",
+      "aura": 4,
+      "values": [
+        1000,
+        2000
+      ],
+      "description": "Длительность собственного Раскрытия увеличена на {value} мс."
+    },
+    "T1_06": {
+      "name_en": "Agile Strength",
+      "symbol": "AGILE_STRENGTH",
+      "aura": 268,
+      "misc": 1,
+      "values": [
+        10,
+        20,
+        30,
+        40,
+        50
+      ],
+      "description": "Дополнительная сила атаки равна {value}% ловкости. Аналогичные таланты ДД-веток не складываются."
+    },
+    "T1_07": {
+      "name_en": "Moment of Weakness",
+      "symbol": "MOMENT_OF_WEAKNESS",
+      "values": [
+        150
+      ],
+      "active": true,
+      "energy": 30,
+      "target": "enemy",
+      "range_id": 2,
+      "description": "После личного крита наносит {value}% нормализованного урона оружия одной цели. Расходует общее окно с Веером разрезов; собственный крит не открывает его заново."
+    },
+    "T1_08": {
+      "name_en": "Steady Breath",
+      "symbol": "STEADY_BREATH",
+      "aura": 4,
+      "values": [
+        1,
+        2,
+        3
+      ],
+      "requires": "T1_04",
+      "description": "Увеличивает единый возврат энергии Ответа энергии на {value}. Не даёт отдельного срабатывания."
+    },
+    "T1_09": {
+      "name_en": "Precise Work",
+      "symbol": "PRECISE_WORK",
+      "aura": 240,
+      "values": [
+        2,
+        4,
+        6
+      ],
+      "weapon": true,
+      "description": "Мастерство владения подходящим оружием повышено на {value}."
+    },
+    "T1_13": {
+      "name_en": "Fan of Cuts",
+      "symbol": "FAN_OF_CUTS",
+      "values": [
+        90
+      ],
+      "active": true,
+      "energy": 40,
+      "target": "cone",
+      "range_id": 1,
+      "radius_id": 8,
+      "requires": "T1_07",
+      "description": "После личного крита наносит {value}% нормализованного урона оружия максимум пяти целям в секторе 90 градусов на 5 м. Делит окно с Мгновением слабости; собственные криты не открывают его заново."
+    }
+  }
+}

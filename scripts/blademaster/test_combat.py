@@ -8,6 +8,7 @@ import unittest
 from build_dbc import build, REQUIRED, GT_BASE, GT_LEVEL
 from combat_data import FEATURE, generated_sources, load_data, WEAPON_MASK
 from dbc import DBC
+import mastery_data
 
 
 class BindingTests(unittest.TestCase):
@@ -17,7 +18,7 @@ class BindingTests(unittest.TestCase):
             self.assertEqual(path.read_text(encoding="utf-8"), content, str(path))
         cpp = "\n".join(p.read_text() for p in (FEATURE / "module/src").glob("*.cpp"))
         registered = set(re.findall(r'RegisterSpellScriptWithArgs\([^,]+, "([^"]+)"', cpp))
-        sql = next(content for path, content in outputs.items() if path.suffix == ".sql")
+        sql = next(content for path, content in outputs.items() if path.name == "002_combat_scripts.sql")
         bound = set(re.findall(r"\(\d+, '([^']+)'\)", sql))
         self.assertEqual(bound, registered)
 
@@ -241,8 +242,9 @@ class CombatDataTests(unittest.TestCase):
         row = self.row("B03")
         self.assertEqual(row[71:74], [6, 0, 0])
         self.assertEqual(row[95:98], [4, 0, 0])
-        self.assertEqual(row[37], 3)
-        self.assertEqual(row[34:37], [0, 0, 0])  # no native per-target proc charge use
+        self.assertEqual(row[36], 3)
+        self.assertEqual(row[37], 0)  # no accidental max-level restriction
+        self.assertEqual(row[34:36], [0, 0])  # no native per-target proc charge use
         self.assertEqual(row[68:71], [2, WEAPON_MASK, 1 << 17])
         self.assertEqual(row[40], 8)
 
@@ -278,6 +280,66 @@ class CombatDataTests(unittest.TestCase):
         self.assertEqual(row[42], 0)
         self.assertEqual(row[205:207], [0, 0])
         self.assertTrue(row[7] & 0x200)  # preserve native defender/gear procs
+
+    def test_talent_table_preserves_all_existing_records_and_emits_only_implemented_nodes(self):
+        original = DBC.read(self.source / "talent.dbc")
+        current = DBC.read(self.output / "DBFilesClient/talent.dbc")
+        self.assertEqual(current.records[:len(original.records)], original.records)
+        self.assertEqual(current.strings, original.strings)
+        nodes, tuning = mastery_data.load()
+        self.assertEqual(len(current.records) - len(original.records), len(tuning["nodes"]))
+        added = {current.words(r)[0] for r in current.records[len(original.records):]}
+        self.assertEqual(added, {nodes[k]["talent_id"] for k in tuning["nodes"]})
+        self.assertEqual(set(self.manifest["combat"]["implemented_talents"]), set(tuning["nodes"]))
+
+    def test_talent_layout_rank_links_and_prerequisites_are_native_not_automatic_learning(self):
+        talents = DBC.read(self.output / "DBFilesClient/talent.dbc")
+        nodes, tuning = mastery_data.load()
+        for key, data in tuning["nodes"].items():
+            node = nodes[key]
+            row = talents.by_id(node["talent_id"])
+            self.assertEqual(row[1:4], [9400, node["tier"] - 1, node["column"]])
+            self.assertEqual(row[4:9], node["rank_spell_ids"] + [0] * (5 - node["ranks"]))
+            self.assertEqual(row[19], int(data.get("active", False)))
+            if "requires" in data:
+                prior = nodes[data["requires"]]
+                self.assertEqual([row[13], row[16]], [prior["talent_id"], prior["ranks"] - 1])
+            for entry in node["rank_spell_ids"]:
+                self.assertEqual(self.spells.by_id(entry)[208:212], [0, 0, 0, 0])
+
+    def test_critical_choices_share_one_native_five_second_aura_requirement(self):
+        nodes, tuning = mastery_data.load()
+        lines = DBC.read(self.output / "DBFilesClient/skilllineability.dbc")
+        for code in ("T1_07", "T1_13"):
+            entry = nodes[code]["rank_spell_ids"][0]
+            row = self.spells.by_id(entry)
+            self.assertEqual(row[24], tuning["window_spell_id"])
+            self.assertEqual(row[71:74], [121, 31, 0])
+            self.assertEqual(row[68:71], [2, WEAPON_MASK, 1 << 17])
+            self.assertEqual(row[37], 0)
+            self.assertEqual(row[205:207], [133, 1000])
+            self.assertEqual(row[34:37], [0, 0, 0])
+            links = [lines.words(r) for r in lines.records if lines.words(r)[2] == entry]
+            self.assertEqual(len(links), 1)
+            self.assertEqual(links[0][9], 0)
+        row = self.spells.by_id(tuning["window_spell_id"])
+        self.assertEqual(row[40], 28)
+        self.assertEqual(row[49], 1)  # refresh only, no stacking windows
+        self.assertFalse(row[4] & (0x40 | 0x04000000))
+
+    def test_one_observer_handles_energy_ranks_without_each_rank_getting_proc_flags(self):
+        nodes, tuning = mastery_data.load()
+        for code in ("T1_04", "T1_08"):
+            for entry in nodes[code]["rank_spell_ids"]:
+                row = self.spells.by_id(entry)
+                self.assertEqual(row[34:37], [0, 0, 0])
+                self.assertTrue(row[4] & 0x40)
+        observer = self.spells.by_id(tuning["observer_spell_id"])
+        self.assertEqual(observer[34:37], [20, 100, 0])
+        energy = self.spells.by_id(tuning["energy_spell_id"])
+        self.assertEqual(energy[71:74], [30, 0, 0])
+        self.assertEqual(energy[110], 3)
+        self.assertEqual(energy[34:37], [0, 0, 0])
 
 
 if __name__ == "__main__":

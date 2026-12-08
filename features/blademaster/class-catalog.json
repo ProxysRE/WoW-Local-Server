@@ -262,7 +262,7 @@
           ],
           "kind": "passive",
           "design": "Повышает эффективность разрешённого двуручного оружия.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T1_02",
@@ -293,7 +293,7 @@
           ],
           "kind": "passive",
           "design": "Улучшает меткость атак.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T1_04",
@@ -309,7 +309,7 @@
           ],
           "kind": "mechanic",
           "design": "Личные криты атак и способностей возвращают энергию. Максимум один возврат за применение АоЕ; копии не учитываются.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T1_05",
@@ -324,7 +324,7 @@
           ],
           "kind": "passive",
           "design": "Увеличивает время собственного «Раскрытия» от A02.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T1_06",
@@ -342,7 +342,7 @@
           ],
           "kind": "passive",
           "design": "Дополнительная сила атаки от ловкости. Не складывать два аналога разных ДД-веток.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T1_07",
@@ -356,7 +356,7 @@
           ],
           "kind": "active",
           "design": "Сильный одиночный приём, доступный 5 секунд после личного крита; расходует энергию и общую возможность с «Веером разрезов».",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T1_08",
@@ -372,7 +372,7 @@
           ],
           "kind": "passive",
           "design": "Усиливает возврат энергии «Ответа энергии», не создавая второе независимое срабатывание.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T1_09",
@@ -388,7 +388,7 @@
           ],
           "kind": "passive",
           "design": "Повышает мастерство владения оружием против уклонений и парирований.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T1_10",
@@ -449,7 +449,7 @@
           ],
           "kind": "active",
           "design": "Приём по нескольким целям после крита. Делит возможность с «Мгновением слабости»: один крит — один выбранный приём.",
-          "implementation": "pending"
+          "implementation": "source_added_uncompiled"
         },
         {
           "key": "T1_14",

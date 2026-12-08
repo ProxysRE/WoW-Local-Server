@@ -40,6 +40,10 @@ DELETE FROM `spell_script_names` WHERE `spell_id` = 900012 AND `ScriptName` = 's
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900007 AND `ScriptName` = 'spell_blademaster_image_cast';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900007 AND `ScriptName` = 'aura_blademaster_active_images';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 903002 AND `ScriptName` = 'aura_blademaster_passive_images';
+DELETE FROM `spell_script_names` WHERE `spell_id` = 903005 AND `ScriptName` = 'aura_blademaster_critical_observer';
+DELETE FROM `spell_script_names` WHERE `spell_id` = 900130 AND `ScriptName` = 'spell_blademaster_attack';
+DELETE FROM `spell_script_names` WHERE `spell_id` = 900160 AND `ScriptName` = 'spell_blademaster_attack';
+DELETE FROM `spell_script_names` WHERE `spell_id` = 900160 AND `ScriptName` = 'spell_blademaster_cone';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900003 AND `ScriptName` = 'spell_blademaster_cone';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900005 AND `ScriptName` = 'spell_blademaster_line';
 INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
@@ -81,6 +85,10 @@ INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 (900007, 'spell_blademaster_image_cast'),
 (900007, 'aura_blademaster_active_images'),
 (903002, 'aura_blademaster_passive_images'),
+(903005, 'aura_blademaster_critical_observer'),
+(900130, 'spell_blademaster_attack'),
+(900160, 'spell_blademaster_attack'),
+(900160, 'spell_blademaster_cone'),
 (900003, 'spell_blademaster_cone'),
 (900005, 'spell_blademaster_line');
 

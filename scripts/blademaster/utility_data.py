@@ -159,7 +159,7 @@ def populate(row, code, data, refs, weapon_mask, gcd_ms):
         row[86], row[92] = 56, data["radius_id"]  # caster-area raid, includes owner
     elif code == "B03":
         effect(0, 6, data["bonus_percent"], aura=4)
-        row[37] = data["charges"]  # manual per-cast/swing charges, no proc flags
+        row[36] = data["charges"]  # ProcCharges; word 37 is MaxLevel, not charges
     elif code == "D04":
         effect(0, 6, 100, aura=81, misc=1)  # split only physical damage, never whole spell
     elif code in ("M01", "M03"):

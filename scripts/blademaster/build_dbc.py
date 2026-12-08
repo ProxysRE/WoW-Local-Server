@@ -36,12 +36,13 @@ def build(source: Path, destination: Path, *, combat: bool = False) -> dict:
     if destination == source or source in destination.parents:
         raise DBCError("Output cannot be inside the input directory")
     paths = {p.name.lower(): p for p in source.iterdir() if p.is_file()}
-    missing = [n + ".dbc" for n in REQUIRED if n + ".dbc" not in paths]
+    required = (*REQUIRED, "talent") if combat else REQUIRED
+    missing = [n + ".dbc" for n in required if n + ".dbc" not in paths]
     if missing:
         raise DBCError("Missing input: " + ", ".join(missing))
-    tables = {n: DBC.read(paths[n + ".dbc"]) for n in REQUIRED}
+    tables = {n: DBC.read(paths[n + ".dbc"]) for n in required}
     originals = {n: list(t.records) for n, t in tables.items()}
-    hashes = {n: hashlib.sha256(paths[n + ".dbc"].read_bytes()).hexdigest() for n in REQUIRED}
+    hashes = {n: hashlib.sha256(paths[n + ".dbc"].read_bytes()).hexdigest() for n in required}
 
     classes = tables["chrclasses"]
     classes.require(60)

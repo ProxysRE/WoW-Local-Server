@@ -23,6 +23,14 @@ CastBudget* GetSweepBudget(Player* player, unsigned int spellId)
     return context ? context->current.get() : nullptr;
 }
 
+CastBudget* GetPersonalCastBudget(Player* player, unsigned int spellId)
+{
+    if (CastBudget* sweep = GetSweepBudget(player, spellId))
+        return sweep;
+    auto* context = player ? player->CustomData.Get<AttackContext>(AttackContextKey) : nullptr;
+    return context && context->spell == spellId ? context->current.get() : nullptr;
+}
+
 class spell_blademaster_sweep : public SpellScript
 {
     PrepareSpellScript(spell_blademaster_sweep);
