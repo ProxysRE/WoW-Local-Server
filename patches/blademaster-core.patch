@@ -1,3 +1,17 @@
+diff --git a/src/server/game/AI/CreatureAI.h b/src/server/game/AI/CreatureAI.h
+index 4f2a304b1..84daf873d 100644
+--- a/src/server/game/AI/CreatureAI.h
++++ b/src/server/game/AI/CreatureAI.h
+@@ -270,6 +270,9 @@ public:
+     virtual void DistancingStarted() {}
+     virtual void DistancingEnded() {}
+ 
++    // Proximity acquisition only; does not prevent explicit attacks or spell damage.
++    virtual bool CanBeProximityAggroedBy(Creature const* /*attacker*/) const { return true; }
++
+ protected:
+     virtual void MoveInLineOfSight(Unit* /*who*/);
+ 
 diff --git a/src/server/game/Achievements/AchievementMgr.cpp b/src/server/game/Achievements/AchievementMgr.cpp
 index 210d7818e..cf90948c8 100644
 --- a/src/server/game/Achievements/AchievementMgr.cpp
@@ -49,6 +63,21 @@ index 3f87cab4a..e2db3944b 100644
                  continue;
  
              // store class talent tab pages
+diff --git a/src/server/game/Entities/Creature/Creature.cpp b/src/server/game/Entities/Creature/Creature.cpp
+index f67aebf23..73ef85f2e 100644
+--- a/src/server/game/Entities/Creature/Creature.cpp
++++ b/src/server/game/Entities/Creature/Creature.cpp
+@@ -1949,6 +1949,10 @@ bool Creature::CanStartAttack(Unit const* who, bool force) const
+         if (who->IsTotem())
+             return false;
+ 
++        if (Creature const* target = who->ToCreature())
++            if (target->IsAIEnabled && !target->AI()->CanBeProximityAggroedBy(this))
++                return false;
++
+         if (IsNeutralToAll() || !IsWithinDistInMap(who, GetAggroRange(who) + m_CombatDistance, true, false, false))
+             return false;
+     }
 diff --git a/src/server/game/Entities/Player/Player.cpp b/src/server/game/Entities/Player/Player.cpp
 index deb83cd03..2cad8e75f 100644
 --- a/src/server/game/Entities/Player/Player.cpp

@@ -12,6 +12,7 @@ import struct
 from dbc import DBC, DBCError
 from utility_data import UTILITY_NAMES, UTILITY_APPEARANCES
 from utility_data import bindings as utility_bindings, describe as describe_utility, populate as populate_utility
+import advanced_data
 
 ROOT = Path(__file__).resolve().parents[2]
 FEATURE = ROOT / "features/blademaster"
@@ -23,10 +24,13 @@ NAMES = {"A01": ("Precise Cut", "SPELL_PRECISE_CUT"),
          "A07": ("Thrown Blade", "SPELL_THROWN_BLADE"),
          "B01": ("Focus", "SPELL_FOCUS")}
 NAMES.update(UTILITY_NAMES)
+NAMES.update(advanced_data.NAMES)
+NAMES["A05"] = ("Circular Sequence", "SPELL_CIRCULAR_SEQUENCE")
 WEAPON_MASK = (1 << 1) | (1 << 6) | (1 << 8)
 APPEARANCE_DONORS = {"A01": 1752, "A02": 7386, "A03": 1464, "A04": 845,
                      "A06": 46968, "A07": 57755, "B01": 13750}
 APPEARANCE_DONORS.update(UTILITY_APPEARANCES)
+APPEARANCE_DONORS.update(advanced_data.APPEARANCES)
 
 
 def load_data():
@@ -61,6 +65,10 @@ def load_data():
         raise DBCError("Invalid area geometry budget")
     if not 0 <= tuning["exposure"]["cross_strike_bonus_percent"] <= 100:
         raise DBCError("Exposure bonus outside the initial tuning budget")
+    images = tuning["images"]
+    if not (1 <= images["active_count"] <= 5 and 1 <= images["passive_cap"] <= 5
+            and 0 < images["health_percent"] <= 100 and 0 < images["damage_percent"] <= 100):
+        raise DBCError("Invalid image budget")
     return abilities, tuning
 
 
@@ -72,17 +80,28 @@ def generated_sources() -> dict[Path, str]:
         "// SPDX-License-Identifier: GPL-2.0-or-later\n"
         "#ifndef BLADEMASTER_COMBAT_DATA_H\n#define BLADEMASTER_COMBAT_DATA_H\n\n"
         "#include <cstdint>\n\nnamespace Blademaster\n{\nenum Spells : std::uint32_t\n{\n"
-        + "\n".join(entries) + f"\n    SPELL_EXPOSURE = {tuning['exposure']['spell_id']}\n}};\n\n"
+        + "\n".join(entries) + f"\n    SPELL_EXPOSURE = {tuning['exposure']['spell_id']},\n"
+        + f"    SPELL_SWEEP_FOLLOWUP = {tuning['images']['sweep_followup_spell_id']},\n"
+        + f"    SPELL_PASSIVE_IMAGES = {tuning['images']['passive_aura_id']},\n"
+        + f"    SPELL_IMAGE_APPEARANCE = {tuning['images']['clone_spell_id']}\n}};\n\n"
         + f"inline constexpr std::uint32_t CROSS_STRIKE_BONUS_PERCENT = {tuning['exposure']['cross_strike_bonus_percent']};\n"
         + f"inline constexpr std::uint32_t MAX_AREA_TARGETS = {tuning['area']['max_targets']};\n"
         + f"inline constexpr float MAX_VERTICAL_DELTA = {tuning['area']['max_vertical_delta']}f;\n"
         + f"inline constexpr float LINE_HALF_WIDTH = {tuning['area']['line_half_width']}f;\n"
         + f"inline constexpr std::int32_t THREAT_REDUCTION_PERCENT = {tuning['abilities']['U01']['threat_reduction_percent']};\n"
+        + "\n".join(f"inline constexpr std::uint32_t {name} = {value};" for name, value in {
+            "NPC_IMAGE": tuning["images"]["creature_entry"], "IMAGE_COUNT": tuning["images"]["active_count"],
+            "PASSIVE_IMAGE_CAP": tuning["images"]["passive_cap"], "IMAGE_HEALTH_PERCENT": tuning["images"]["health_percent"],
+            "IMAGE_DAMAGE_PERCENT": tuning["images"]["damage_percent"], "IMAGE_SCAN_MS": tuning["images"]["scan_ms"],
+            "IMAGE_LIFETIME_MS": tuning["images"]["active_duration_ms"],
+            "PASSIVE_IMAGE_LIFETIME_MS": tuning["images"]["passive_duration_ms"],
+            "SWEEP_DELAY_MS": tuning["abilities"]["A05"]["second_delay_ms"]}.items()) + "\n"
         + "}\n\n#endif\n"
     )
     bindings = [(abilities[c]["spell_id"], f"spell_blademaster_{'focus' if c == 'B01' else 'attack'}")
-                for c in NAMES if c not in UTILITY_NAMES]
+                for c in NAMES if c not in UTILITY_NAMES and c not in advanced_data.NAMES]
     bindings += utility_bindings(abilities)
+    bindings += advanced_data.bindings(abilities, tuning)
     bindings += [(abilities["A04"]["spell_id"], "spell_blademaster_cone"),
                  (abilities["A06"]["spell_id"], "spell_blademaster_line")]
     deletes = [f"DELETE FROM `spell_script_names` WHERE `spell_id` = {entry} AND `ScriptName` = '{name}';"
@@ -96,7 +115,8 @@ def generated_sources() -> dict[Path, str]:
         + ",\n".join(rows) + ";\n\nCOMMIT;\n"
     )
     return {FEATURE / "module/src/BlademasterCombatData.h": header,
-            FEATURE / "sql/002_combat_scripts.sql": sql}
+            FEATURE / "sql/002_combat_scripts.sql": sql,
+            FEATURE / "sql/003_image_template.sql": advanced_data.template_sql(abilities, tuning)}
 
 
 def float_bits(value: float) -> int:
@@ -117,6 +137,10 @@ def append_combat(tables: dict[str, DBC], source: Path) -> dict:
         raise DBCError("Thrown blade range must be 0-25 yards with no ranged-slot requirement")
     if refs["spellrange"].by_id(4)[1:6] != [0, 0, float_bits(30.0), float_bits(30.0), 0]:
         raise DBCError("Taunt range must remain 0-30 yards")
+    if refs["spellradius"].by_id(13)[1:] != [float_bits(10), 0, float_bits(10)]:
+        raise DBCError("Mass challenge radius must remain 10 yards")
+    if refs["spellduration"].by_id(21)[1] != 0xFFFFFFFF:
+        raise DBCError("Clone appearance must not expire before its image")
     spells = tables["spell"]
     donor = spells.by_id(1752)
 
@@ -131,7 +155,10 @@ def append_combat(tables: dict[str, DBC], source: Path) -> dict:
 
     for code, data in tuning["abilities"].items():
         entry = abilities[code]["spell_id"]
-        if code in UTILITY_NAMES:
+        if code in advanced_data.NAMES:
+            description = ("Призывает 3 уязвимых образа на 15 сек. Отмена баффа убирает группу." if code == "A08"
+                           else "Провоцирует на 3 сек. только уже сражающихся с вами или группой врагов в радиусе 10 м.")
+        elif code in UTILITY_NAMES:
             description = describe_utility(code, data)
         elif code == "B01":
             description = f"Восстанавливает {data['restore_energy']} ед. энергии, не превышая максимум."
@@ -152,7 +179,12 @@ def append_combat(tables: dict[str, DBC], source: Path) -> dict:
         row[131:135] = appearance[131:135]  # visual/icon only, never donor effects or attributes
         row[4], row[29] = 0x10, data["cooldown_ms"]  # ability, ordinary cooldown
         row[38], row[39], row[42], row[46] = data["level"], data["level"], data["energy"], data["range_id"]
-        if code in UTILITY_NAMES:
+        if code in advanced_data.NAMES:
+            advanced_data.populate(row, code, data, refs)
+            if code == "A08":
+                row[68:71] = [2, WEAPON_MASK, 1 << 17]
+                row[7] |= 0x400
+        elif code in UTILITY_NAMES:
             populate_utility(row, code, data, refs, WEAPON_MASK, tuning["global_cooldown_ms"])
         elif code == "B01":
             row[71], row[74], row[80], row[86], row[110] = 30, 1, data["restore_energy"] - 1, 1, 3
@@ -162,9 +194,9 @@ def append_combat(tables: dict[str, DBC], source: Path) -> dict:
             row[68:71] = [2, WEAPON_MASK, 1 << 17]
             row[71:73], row[74:76] = [121, 31], [1, 1]
             row[80:82] = [0xFFFFFFFF, data["weapon_percent"] - 1]
-            target = {"cone": 24, "line": 22, "enemy": 6}[data["target"]]
+            target = {"cone": 24, "line": 22, "enemy": 6, "circle": 22}[data["target"]]
             row[86:88] = [target, target]
-            if data["target"] == "line":
+            if data["target"] in ("line", "circle"):
                 row[89:91] = [15, 15]
             if data["target"] != "enemy":
                 row[19] = 0
@@ -179,6 +211,8 @@ def append_combat(tables: dict[str, DBC], source: Path) -> dict:
             spells.records[matches[0]] = spells.pack(row)
         else:
             spells.append(row)
+
+    advanced_data.append_helpers(spells, base, abilities, tuning)
 
     exposure = base(tuning["exposure"]["spell_id"], "Exposure", "Раскрытие",
                     "Следующий Перекрёстный удар этого Мастера клинка наносит дополнительный урон.")

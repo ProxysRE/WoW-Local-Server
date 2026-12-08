@@ -9,6 +9,7 @@ DELETE FROM `spell_script_names` WHERE `spell_id` = 900003 AND `ScriptName` = 's
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900005 AND `ScriptName` = 'spell_blademaster_attack';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900006 AND `ScriptName` = 'spell_blademaster_attack';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900019 AND `ScriptName` = 'spell_blademaster_focus';
+DELETE FROM `spell_script_names` WHERE `spell_id` = 900004 AND `ScriptName` = 'spell_blademaster_attack';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900008 AND `ScriptName` = 'spell_blademaster_utility';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900009 AND `ScriptName` = 'spell_blademaster_utility';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900010 AND `ScriptName` = 'spell_blademaster_utility';
@@ -24,6 +25,11 @@ DELETE FROM `spell_script_names` WHERE `spell_id` = 900026 AND `ScriptName` = 's
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900018 AND `ScriptName` = 'aura_blademaster_reserve';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900022 AND `ScriptName` = 'aura_blademaster_recovery';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900026 AND `ScriptName` = 'spell_blademaster_threat_drop';
+DELETE FROM `spell_script_names` WHERE `spell_id` = 900004 AND `ScriptName` = 'spell_blademaster_sweep';
+DELETE FROM `spell_script_names` WHERE `spell_id` = 900012 AND `ScriptName` = 'spell_blademaster_challenge';
+DELETE FROM `spell_script_names` WHERE `spell_id` = 900007 AND `ScriptName` = 'spell_blademaster_image_cast';
+DELETE FROM `spell_script_names` WHERE `spell_id` = 900007 AND `ScriptName` = 'aura_blademaster_active_images';
+DELETE FROM `spell_script_names` WHERE `spell_id` = 903002 AND `ScriptName` = 'aura_blademaster_passive_images';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900003 AND `ScriptName` = 'spell_blademaster_cone';
 DELETE FROM `spell_script_names` WHERE `spell_id` = 900005 AND `ScriptName` = 'spell_blademaster_line';
 INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
@@ -34,6 +40,7 @@ INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 (900005, 'spell_blademaster_attack'),
 (900006, 'spell_blademaster_attack'),
 (900019, 'spell_blademaster_focus'),
+(900004, 'spell_blademaster_attack'),
 (900008, 'spell_blademaster_utility'),
 (900009, 'spell_blademaster_utility'),
 (900010, 'spell_blademaster_utility'),
@@ -49,6 +56,11 @@ INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 (900018, 'aura_blademaster_reserve'),
 (900022, 'aura_blademaster_recovery'),
 (900026, 'spell_blademaster_threat_drop'),
+(900004, 'spell_blademaster_sweep'),
+(900012, 'spell_blademaster_challenge'),
+(900007, 'spell_blademaster_image_cast'),
+(900007, 'aura_blademaster_active_images'),
+(903002, 'aura_blademaster_passive_images'),
 (900003, 'spell_blademaster_cone'),
 (900005, 'spell_blademaster_line');
 

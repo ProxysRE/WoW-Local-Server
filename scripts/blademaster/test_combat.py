@@ -185,6 +185,45 @@ class CombatDataTests(unittest.TestCase):
         sql = (FEATURE / "sql/002_combat_scripts.sql").read_text()
         self.assertIn(f"({threat[0]}, 'spell_blademaster_threat_drop')", sql)
 
+    def test_sweep_followup_is_free_single_target_and_preserves_native_defender_procs(self):
+        first = self.row("A05")
+        follow = self.spells.by_id(self.tuning["images"]["sweep_followup_spell_id"])
+        self.assertEqual(first[86:88], [22, 22])
+        self.assertEqual(first[89:91], [15, 15])
+        self.assertEqual(follow[86:88], [6, 6])
+        self.assertEqual(follow[89:94], [0, 0, 0, 0, 0])
+        self.assertEqual(follow[29], 0)
+        self.assertEqual(follow[42], 0)
+        self.assertEqual(follow[205:207], [0, 0])
+        self.assertEqual(follow[7] & 0x30000, 0)
+        self.assertTrue(follow[7] & 0x200)
+
+    def test_challenge_is_native_area_taunt_without_a_damage_effect(self):
+        row = self.row("C05")
+        self.assertEqual(row[71:74], [114, 6, 0])
+        self.assertEqual(row[95:98], [0, 11, 0])
+        self.assertEqual(row[89:91], [15, 15])
+        self.assertEqual(row[92:94], [13, 13])
+        self.assertFalse(row[4] & 0x20000000)
+
+    def test_image_group_buffs_are_distinct_positive_cancelable_auras_not_talent_passives(self):
+        active = self.row("A08")
+        passive = self.spells.by_id(self.tuning["images"]["passive_aura_id"])
+        self.assertNotEqual(active[0], passive[0])
+        for row in (active, passive):
+            self.assertEqual(row[71:74], [6, 0, 0])
+            self.assertEqual(row[95:98], [226, 0, 0])
+            self.assertFalse(row[4] & (0x40 | 0x04000000 | 0x80000000))
+            self.assertGreaterEqual(row[49], self.tuning["images"]["active_count"])
+            self.assertEqual(row[98], 200)
+        clone = self.spells.by_id(self.tuning["images"]["clone_spell_id"])
+        self.assertEqual(clone[95:98], [247, 0, 0])
+        self.assertEqual(clone[40], 21)
+        sql = (FEATURE / "sql/003_image_template.sql").read_text()
+        for row in (active, passive):
+            self.assertIn(f"({row[0]}, 0)", sql)
+        self.assertIn("`attributes` = `attributes` | 16777216", sql)
+
 
 if __name__ == "__main__":
     unittest.main()

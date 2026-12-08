@@ -28,7 +28,13 @@ enum Spells : std::uint32_t
     SPELL_GATHER_STRENGTH = 900022,
     SPELL_WINDWALK = 900024,
     SPELL_DIVERT_ATTENTION = 900026,
-    SPELL_EXPOSURE = 903000
+    SPELL_MIRROR_IMAGES = 900007,
+    SPELL_CHALLENGE_TO_BATTLE = 900012,
+    SPELL_CIRCULAR_SEQUENCE = 900004,
+    SPELL_EXPOSURE = 903000,
+    SPELL_SWEEP_FOLLOWUP = 903001,
+    SPELL_PASSIVE_IMAGES = 903002,
+    SPELL_IMAGE_APPEARANCE = 903003
 };
 
 inline constexpr std::uint32_t CROSS_STRIKE_BONUS_PERCENT = 35;
@@ -36,6 +42,15 @@ inline constexpr std::uint32_t MAX_AREA_TARGETS = 5;
 inline constexpr float MAX_VERTICAL_DELTA = 3.0f;
 inline constexpr float LINE_HALF_WIDTH = 1.0f;
 inline constexpr std::int32_t THREAT_REDUCTION_PERCENT = 30;
+inline constexpr std::uint32_t NPC_IMAGE = 910000;
+inline constexpr std::uint32_t IMAGE_COUNT = 3;
+inline constexpr std::uint32_t PASSIVE_IMAGE_CAP = 3;
+inline constexpr std::uint32_t IMAGE_HEALTH_PERCENT = 15;
+inline constexpr std::uint32_t IMAGE_DAMAGE_PERCENT = 15;
+inline constexpr std::uint32_t IMAGE_SCAN_MS = 200;
+inline constexpr std::uint32_t IMAGE_LIFETIME_MS = 15000;
+inline constexpr std::uint32_t PASSIVE_IMAGE_LIFETIME_MS = 6000;
+inline constexpr std::uint32_t SWEEP_DELAY_MS = 250;
 }
 
 #endif

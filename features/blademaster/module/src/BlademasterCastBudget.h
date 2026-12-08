@@ -1,0 +1,41 @@
+// Local Blademaster implementation. SPDX-License-Identifier: GPL-2.0-or-later
+#ifndef BLADEMASTER_CAST_BUDGET_H
+#define BLADEMASTER_CAST_BUDGET_H
+
+#include "DataMap.h"
+#include <memory>
+
+class Player;
+
+namespace Blademaster
+{
+struct CastBudget
+{
+    bool criticalConsumed = false;
+    bool hitConsumed = false;
+    bool TakeCritical()
+    {
+        if (criticalConsumed)
+            return false;
+        criticalConsumed = true;
+        return true;
+    }
+    bool TakeHit()
+    {
+        if (hitConsumed)
+            return false;
+        hitConsumed = true;
+        return true;
+    }
+};
+
+struct SweepContext : DataMap::Base
+{
+    std::shared_ptr<CastBudget> current;
+};
+
+inline constexpr char SweepContextKey[] = "Blademaster.SweepCast";
+// For the class proc handlers added with talents. Never retain the returned pointer.
+CastBudget* GetSweepBudget(Player* player, unsigned int spellId);
+}
+#endif

@@ -197,6 +197,50 @@
       "range_id": 1,
       "kind": "threat_drop",
       "threat_reduction_percent": 30
+    },
+    "A05": {
+      "level": 20,
+      "energy": 60,
+      "cooldown_ms": 10000,
+      "weapon_percent": 50,
+      "target": "circle",
+      "range_id": 1,
+      "radius_id": 8,
+      "second_delay_ms": 250
+    },
+    "A08": {
+      "level": 30,
+      "energy": 40,
+      "cooldown_ms": 180000,
+      "target": "self",
+      "range_id": 1,
+      "kind": "images",
+      "duration_ms": 15000,
+      "duration_id": 8
+    },
+    "C05": {
+      "level": 32,
+      "energy": 20,
+      "cooldown_ms": 120000,
+      "target": "area",
+      "range_id": 1,
+      "radius_id": 13,
+      "kind": "mass_taunt",
+      "duration_ms": 3000,
+      "duration_id": 27
     }
+  },
+  "images": {
+    "creature_entry": 910000,
+    "active_count": 3,
+    "passive_cap": 3,
+    "health_percent": 15,
+    "damage_percent": 15,
+    "scan_ms": 200,
+    "active_duration_ms": 15000,
+    "passive_duration_ms": 6000,
+    "clone_spell_id": 903003,
+    "passive_aura_id": 903002,
+    "sweep_followup_spell_id": 903001
   }
 }
