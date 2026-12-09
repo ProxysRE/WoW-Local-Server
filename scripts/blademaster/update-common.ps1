@@ -76,7 +76,7 @@ function Invoke-BMDatabase([string]$Tool, $Connection, [string]$File, [switch]$R
         $process.WaitForExit()
         $null = $errors.Result
         $null = $output.Result
-        if ($process.ExitCode -ne 0) { throw "Database operation failed for $($Connection.Database); files were not considered backed up." }
+        if ($process.ExitCode -ne 0) { throw "Database operation failed for $($Connection.Database) (exit $($process.ExitCode)); files were not considered backed up." }
         if (-not $Restore -and ((-not (Test-Path -LiteralPath $File)) -or (Get-Item -LiteralPath $File).Length -lt 100)) {
             throw 'Database dump is missing or unexpectedly empty'
         }

@@ -29,7 +29,8 @@ class DatabaseFixture {
             if (File.ReadAllText(Environment.GetEnvironmentVariable("BM_ORIGINAL_EXE")) != "old auth") return 83;
             File.WriteAllText(result, "-- synthetic database dump\n" + new string('x', 150));
         } else {
-            if (!Console.In.ReadToEnd().StartsWith("-- synthetic database dump")) return 84;
+            string input = Console.In.ReadToEnd();
+            if (!input.StartsWith("-- synthetic database dump")) { Console.Error.WriteLine("Unexpected fixture input prefix: " + BitConverter.ToString(System.Text.Encoding.UTF8.GetBytes(input.Substring(0, Math.Min(input.Length, 8))))); return 84; }
         }
         File.AppendAllText(Environment.GetEnvironmentVariable("BM_DB_LOG"), (result == null ? "restore:" : "dump:") + database + "\n");
         return 0;
