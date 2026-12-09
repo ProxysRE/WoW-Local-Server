@@ -1,0 +1,31 @@
+name: Blademaster Northshire startup checks
+on:
+  push:
+    branches: [feature/blademaster]
+    paths:
+      - .github/workflows/blademaster-startup.yml
+      - features/blademaster/sql/009_northshire_start.sql
+      - scripts/blademaster/startup_data.py
+      - scripts/blademaster/fix_startup_data.py
+      - scripts/blademaster/test_startup.py
+      - tests/blademaster_startup_mysql_test.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  migration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Cloth DBC regression
+        run: python -m unittest discover -s scripts/blademaster -p test_startup.py -v
+      - name: Isolated MySQL service
+        run: sudo systemctl start mysql
+      - name: Native migration, idempotency and ownership guards
+        env:
+          BLADEMASTER_TEST_MYSQL: mysql -uroot -proot
+        run: python tests/blademaster_startup_mysql_test.py

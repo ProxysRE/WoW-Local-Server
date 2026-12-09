@@ -135,7 +135,7 @@ def build(source: Path, destination: Path, *, combat: bool = False) -> dict:
     if any(r[3] == MASK for r in rows):
         raise DBCError("Class slot 10 is already present in SkillRaceClassInfo")
     next_id = rc.next_id()
-    for skill in (*SKILLS, 55, 172, 229, 414, 413):
+    for skill in (*SKILLS, 55, 172, 229, 414, 415, 413):
         donor_skill = 38 if skill in SKILLS else skill
         donors = [r for r in rows if r[1] == donor_skill]
         if not donors:
@@ -151,7 +151,7 @@ def build(source: Path, destination: Path, *, combat: bool = False) -> dict:
     rows = [abilities.words(r) for r in abilities.records]
     next_id = abilities.next_id()
     for entry, skill in ((SPELL, SKILLS[0]), (197, 172), (200, 229), (202, 55),
-                         (9077, 414), (3127, 95)):
+                         (9077, 414), (9078, 415), (3127, 95)):
         donor = 1752 if entry == SPELL else entry
         row = list(next(r for r in rows if r[2] == donor))
         row[0:10] = [next_id, skill, entry, 1, MASK, 0, 0, 1, 0, 2]

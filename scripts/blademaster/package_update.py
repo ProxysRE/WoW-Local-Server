@@ -30,7 +30,7 @@ def manifest(output, complete):
                 entries.append(dict(path=path.relative_to(output).as_posix(), role=role, sha256=digest(path)))
     if complete:
         assert sum(x['role'] == 'dbc' for x in entries) == 18
-        assert sum(x['role'] == 'sql' for x in entries) == 8
+        assert sum(x['role'] == 'sql' for x in entries) == 9
     value = dict(format='blademaster.update/1', complete=complete, source_commit=BUILD_COMMIT,
                  source_run=48177732099, client_exe_sha256=EXE_HASH,
                  previous_class_mpq_sha256=[], files=entries)
