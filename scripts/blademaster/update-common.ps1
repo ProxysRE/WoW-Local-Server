@@ -63,10 +63,16 @@ function Invoke-BMDatabase([string]$Tool, $Connection, [string]$File, [switch]$R
         $info.RedirectStandardError = $true
         $info.RedirectStandardOutput = $true
         $info.RedirectStandardInput = [bool]$Restore
-        if ($Restore) { $info.StandardInputEncoding = New-Object Text.UTF8Encoding($false) }
         $process = New-Object Diagnostics.Process
         $process.StartInfo = $info
-        if (-not $process.Start()) { throw 'Cannot start database tool' }
+        # .NET Framework uses Console.InputEncoding for redirected stdin. Its UTF-8
+        # instance can emit a BOM before BaseStream writes; force a BOM-free instance.
+        $previousInputEncoding = [Console]::InputEncoding
+        try {
+            if ($Restore) { [Console]::InputEncoding = New-Object Text.UTF8Encoding($false) }
+            if (-not $process.Start()) { throw 'Cannot start database tool' }
+        }
+        finally { if ($Restore) { [Console]::InputEncoding = $previousInputEncoding } }
         $errors = $process.StandardError.ReadToEndAsync()
         $output = $process.StandardOutput.ReadToEndAsync()
         if ($Restore) {

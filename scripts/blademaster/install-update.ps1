@@ -21,8 +21,9 @@ if ((Get-FileHash -LiteralPath (Join-Path $client 'WoW.exe') -Algorithm SHA256).
     throw 'The client executable differs from the reviewed 12340 profile. Nothing installed.'
 }
 $data = Resolve-BMSettingPath $server (Get-BMOption $world 'DataDir' '.')
-$source = Resolve-BMSettingPath $server (Get-BMOption $world 'SourceDirectory' 'Source')
-if ((Get-BMOption $world 'SourceDirectory' '') -eq '') { $source = Join-Path $server 'Source' }
+$sourceSetting = Get-BMOption $world 'SourceDirectory' ''
+if ([string]::IsNullOrWhiteSpace($sourceSetting)) { throw 'SourceDirectory is empty; the native updater would use the old build-machine path. No files installed.' }
+$source = Resolve-BMSettingPath $server $sourceSetting
 if (-not (Test-Path -LiteralPath (Join-Path $data 'dbc'))) { throw 'Configured DataDir has no existing dbc directory' }
 if (-not (Test-Path -LiteralPath (Join-Path $source 'data/sql'))) { throw 'Configured SourceDirectory has no existing SQL tree' }
 if (([int](Get-BMOption $world 'Updates.EnableDatabases' '7') -band 4) -eq 0) { throw 'The native world SQL updater is disabled' }
