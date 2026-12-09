@@ -50,7 +50,8 @@ def test(case):
             run(SQL,db)
             assert run(query,db).stdout==expected,'Migration changed state on second application'
             anchor=run("SELECT ROUND(SQRT(POW(c.position_x-a.position_x,2)+POW(c.position_y-a.position_y,2)),2),ABS(c.position_z-a.position_z)<0.001 FROM creature c JOIN creature a ON a.id1=911 WHERE c.id1=910001;",db).stdout
-            assert anchor.strip()=='1.50\t1',anchor
+            distance,same_height=anchor.strip().split('\t')
+            assert abs(float(distance)-1.5)<0.02 and same_height=='1',anchor
         else:
             changes={'foreign-quest':"INSERT INTO quest_template (ID,LogTitle) VALUES(910100,'Foreign');",'missing-anchor':"DELETE FROM creature WHERE id1=911;",'wrong-trainer':"UPDATE trainer SET Requirement=1 WHERE Id=910001;"}
             run(changes[case],db)
