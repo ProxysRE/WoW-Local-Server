@@ -9,7 +9,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-from build_interface import build, inspect_executable, once, PROFILE
+from build_interface import build, inspect_executable, once, PROFILE, class_button_xml, relayout_class_buttons
 from collect_client import INTERFACE_FILES
 
 try:
@@ -25,6 +25,39 @@ class InterfaceGuardTests(unittest.TestCase):
         for text in ("absent", "anchor anchor"):
             with self.subTest(text=text), self.assertRaises(ValueError):
                 once(text, "anchor", "changed")
+
+
+class ClassButtonLayoutTests(unittest.TestCase):
+    def test_native_scale_hitboxes_stay_between_class_label_and_customization(self):
+        root = ET.fromstring('<Ui>' + class_button_xml() + '</Ui>')
+        self.assertEqual([int(b.get('id')) for b in root], list(range(1, 12)))
+        for parent_scale in (0.75, 1, 1080/768, 2):
+            rectangles = []
+            for button in root:
+                self.assertEqual(float(button.get('scale', '1')), 1)
+                anchor = button.find('./Anchors/Anchor')
+                self.assertEqual(anchor.get('relativeTo'), 'CharacterCreateConfigurationFrame')
+                self.assertEqual(anchor.get('point'), 'TOP')
+                self.assertEqual(anchor.get('relativePoint'), 'TOP')
+                x, top = float(anchor.get('x')), -float(anchor.get('y'))
+                self.assertLessEqual(abs(x) + 58/2, 128)
+                self.assertGreaterEqual(top, 456 + 7)
+                self.assertLessEqual(top + 38 + (58-38)/2, 560)
+                rectangles.append(((x-19)*parent_scale, (x+19)*parent_scale,
+                                   top*parent_scale, (top+38)*parent_scale))
+            for i, a in enumerate(rectangles):
+                for b in rectangles[i+1:]:
+                    overlap = min(a[1],b[1]) > max(a[0],b[0]) and min(a[3],b[3]) > max(a[2],b[2])
+                    self.assertFalse(overlap, (a,b))
+
+    def test_repair_keeps_controls_before_and_after_the_class_group(self):
+        old = ''.join(f'<CheckButton name="CharacterCreateClassButton{i}" inherits="CharacterCreateClassButtonTemplate" id="{i}" scale="0.8"><Anchors><Anchor point="TOP" x="0" y="-578.75"/></Anchors></CheckButton>' for i in range(1,12))
+        prefix='<Ui><Frame name="CharacterCreateConfigurationFrame"><Frames>'
+        suffix='<Frame name="CharacterCustomizationButtonFrame1"/></Frames></Frame></Ui>'
+        repaired=relayout_class_buttons(prefix+old+suffix, expected_count=11)
+        self.assertEqual(repaired, prefix+class_button_xml()+suffix)
+        with self.assertRaises(ValueError):
+            relayout_class_buttons(prefix+old.replace('</CheckButton><CheckButton','</CheckButton><Frame/><CheckButton',1)+suffix,expected_count=11)
 
 
 @unittest.skipUnless(os.environ.get("BLADEMASTER_CLIENT_INPUT"), "Set BLADEMASTER_CLIENT_INPUT for real UI checks")
@@ -49,8 +82,8 @@ class ActualInterfaceTests(unittest.TestCase):
         positions = []
         for button in buttons:
             anchor = next(e for e in button.iter() if e.tag.endswith("}Anchor"))
-            scale = float(button.get("scale"))
-            x, y = float(anchor.get("x")) * scale, float(anchor.get("y")) * scale
+            scale = float(button.get("scale", "1"))
+            x, y = float(anchor.get("x")), float(anchor.get("y"))
             # Include the 58px inherited shadow when checking horizontal bounds.
             self.assertLessEqual(abs(x) + 58 * scale / 2, 128)
             positions.append((x, y))

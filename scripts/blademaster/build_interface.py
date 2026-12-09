@@ -75,6 +75,35 @@ def table_entry(text: str, table: str, entry: str) -> str:
     return once(text, table + " = {", table + " = {\r\n" + entry)
 
 
+def class_button_xml() -> str:
+    """Eleven native 38px buttons, six plus five, in the existing reserved band."""
+    buttons = []
+    for index in range(11):
+        x = -97.5 + (index % 6) * 39
+        y = -463 - (index // 6) * 44
+        buttons.append(
+            f'<CheckButton name="CharacterCreateClassButton{index + 1}" '
+            f'inherits="CharacterCreateClassButtonTemplate" id="{index + 1}">\r\n'
+            f'\t<Anchors><Anchor point="TOP" relativeTo="CharacterCreateConfigurationFrame" '
+            f'relativePoint="TOP" x="{x:g}" y="{y:g}"/></Anchors>\r\n'
+            '\t</CheckButton>')
+    return "\r\n".join(buttons)
+
+
+def relayout_class_buttons(xml: str, *, expected_count: int) -> str:
+    pattern = r'<CheckButton name="CharacterCreateClassButton(\d+)" inherits="CharacterCreateClassButtonTemplate" id="\d+"[^>]*>.*?</CheckButton>'
+    matches = list(re.finditer(pattern, xml, re.DOTALL))
+    if [int(m[1]) for m in matches] != list(range(1, expected_count + 1)):
+        raise ValueError(f"Expected exactly {expected_count} class buttons in order")
+    # Do not silently discard any unrelated controls between button blocks.
+    for left, right in zip(matches, matches[1:]):
+        if xml[left.end():right.start()].strip():
+            raise ValueError("Class buttons are not a contiguous group")
+    result = xml[:matches[0].start()] + class_button_xml() + xml[matches[-1].end():]
+    ET.fromstring(result)
+    return result
+
+
 def transform(files: dict[str, bytes]) -> dict[str, bytes]:
     text = {name: data.decode("utf-8") for name, data in files.items()}
     if any("BLADEMASTER" in value or MARKER in value for value in text.values()):
@@ -85,25 +114,9 @@ def transform(files: dict[str, bytes]) -> dict[str, bytes]:
     text[lua] = table_entry(text[lua], "CLASS_ICON_TCOORDS",
                            '\t["BLADEMASTER"] = {0, 0.25, 0, 0.25}, -- temporary warrior icon')
 
-    # Eleven choices in two rows of six inside the existing 256px panel.
-    # Keep the original frame heights and customization controls. Scaling the
-    # button also scales its 58px shadow; explicit anchors account for that scale.
-    pattern = r'<CheckButton name="CharacterCreateClassButton(\d+)" inherits="CharacterCreateClassButtonTemplate" id="\d+">.*?</CheckButton>'
-    matches = list(re.finditer(pattern, text[xml], re.DOTALL))
-    if [int(m[1]) for m in matches] != list(range(1, 11)):
-        raise ValueError("Expected exactly ten original class buttons")
-    buttons = []
-    for index in range(11):
-        x = (-90 + (index % 6) * 36) / 0.8
-        y = (-463 - (index // 6) * 44) / 0.8
-        buttons.append(
-            f'<CheckButton name="CharacterCreateClassButton{index + 1}" '
-            f'inherits="CharacterCreateClassButtonTemplate" id="{index + 1}" scale="0.8">\r\n'
-            f'\t<Anchors><Anchor point="TOP" x="{x:g}" y="{y:g}"/></Anchors>\r\n'
-            '\t</CheckButton>')
-    # Replace the contiguous button group, leaving the rest of the XML byte-for-byte.
-    text[xml] = text[xml][:matches[0].start()] + "\r\n".join(buttons) + text[xml][matches[-1].end():]
-    ET.fromstring(text[xml])
+    # Keep native scale: XML anchor offsets belong to the parent coordinate
+    # system. Dividing offsets by a child scale moved the grid into customization.
+    text[xml] = relayout_class_buttons(text[xml], expected_count=10)
 
     text[constants] = table_entry(text[constants], "RAID_CLASS_COLORS",
                                   '\t["BLADEMASTER"] = { r = 217/255, g = 164/255, b = 65/255 },')

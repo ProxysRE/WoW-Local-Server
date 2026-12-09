@@ -1,0 +1,33 @@
+name: Blademaster client layout checks
+on:
+  push:
+    branches: [feature/blademaster]
+    paths:
+      - .github/workflows/blademaster-client-layout.yml
+      - scripts/blademaster/build_interface.py
+      - scripts/blademaster/test_interface.py
+      - scripts/blademaster/fix_create_layout.py
+      - scripts/blademaster/install-client-layout-fix.ps1
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check layout regressions
+        run: python -m unittest discover -s scripts/blademaster -p test_interface.py -v
+      - name: Parse client fix with Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $parseTokens=$null
+          $parseErrors=$null
+          $null=[Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'scripts/blademaster/install-client-layout-fix.ps1'),[ref]$parseTokens,[ref]$parseErrors)
+          if ($parseErrors.Count) { throw ($parseErrors | Out-String) }
