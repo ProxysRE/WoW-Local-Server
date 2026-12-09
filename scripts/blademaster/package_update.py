@@ -28,7 +28,8 @@ def manifest(output, complete):
     for directory, role in [('Server', 'server'), ('Tools', 'tool'),
                             ('Client', 'client'), ('ServerData', 'dbc'), ('SQL', 'sql')]:
         for path in sorted((output / directory).rglob('*')):
-            if path.is_file():
+            # upload-artifact omits hidden placeholder files; they are not runtime data.
+            if path.is_file() and path.name not in {'.gitkeep', '.dummy'}:
                 entries.append(dict(path=path.relative_to(output).as_posix(), role=role, sha256=digest(path)))
     if complete:
         assert sum(x['role'] == 'dbc' for x in entries) == 18
