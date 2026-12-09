@@ -1,0 +1,63 @@
+name: StormLib packaging dependency
+
+on:
+  push:
+    branches: [feature/blademaster]
+    paths:
+      - .github/workflows/stormlib-build.yml
+      - scripts/blademaster/check_stormlib.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch pinned upstream StormLib
+        uses: actions/checkout@v4
+        with:
+          repository: ladislav-zezula/StormLib
+          ref: d60b7e6d3501474f4d92c7b9c752a37e78385f67
+          path: storm-source
+      - name: Configure shared library with bundled dependencies
+        run: >-
+          cmake -S storm-source -B storm-build
+          -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON
+          -DSTORM_USE_BUNDLED_LIBRARIES=ON -DSTORM_UNICODE=ON
+          -DCMAKE_INSTALL_PREFIX=${{ github.workspace }}/storm-out
+          -DCMAKE_INSTALL_LIBDIR=lib
+      - name: Build and stage
+        run: cmake --build storm-build --config Release --parallel 4
+      - name: Install into artifact directory
+        run: cmake --install storm-build --config Release
+      - name: Verify Linux MPQ round-trip
+        if: runner.os == 'Linux'
+        run: python scripts/blademaster/check_stormlib.py storm-out/lib/libstorm.so
+      - name: Verify Windows MPQ round-trip
+        if: runner.os == 'Windows'
+        run: python scripts/blademaster/check_stormlib.py storm-out/bin/StormLib.dll
+      - name: Preserve license and upstream revision
+        shell: bash
+        run: |
+          cp storm-source/LICENSE storm-out/LICENSE
+          printf '%s\n' 'ladislav-zezula/StormLib d60b7e6d3501474f4d92c7b9c752a37e78385f67' > storm-out/UPSTREAM.txt
+      - name: Upload packaging library
+        uses: actions/upload-artifact@v4
+        with:
+          name: StormLib-${{ runner.os }}-x64
+          path: storm-out/
+          if-no-files-found: error
+          retention-days: 30
