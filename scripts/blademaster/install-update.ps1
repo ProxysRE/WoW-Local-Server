@@ -73,6 +73,7 @@ foreach ($file in $manifest.files) {
         $destination = [IO.Path]::GetFullPath($destination)
         if ($destinations.ContainsKey($destination)) { throw 'Duplicate payload destination' }
         $destinations[$destination] = $true
+        if (Test-Path -LiteralPath $destination -PathType Container) { throw 'A payload destination is occupied by a directory' }
         if ([IO.Path]::GetExtension($destination) -eq '.conf') { throw 'Active config replacement is not permitted' }
         [void]$plan.Add(@{ Input=$inputFile; Destination=$destination; Hash=$file.sha256 })
     }

@@ -63,6 +63,7 @@ function Invoke-BMDatabase([string]$Tool, $Connection, [string]$File, [switch]$R
         $info.RedirectStandardError = $true
         $info.RedirectStandardOutput = $true
         $info.RedirectStandardInput = [bool]$Restore
+        if ($Restore) { $info.StandardInputEncoding = New-Object Text.UTF8Encoding($false) }
         $process = New-Object Diagnostics.Process
         $process.StartInfo = $info
         if (-not $process.Start()) { throw 'Cannot start database tool' }
