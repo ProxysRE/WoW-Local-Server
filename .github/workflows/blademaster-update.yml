@@ -1,0 +1,59 @@
+name: Blademaster update installer
+on:
+  push:
+    branches: [feature/blademaster]
+    paths:
+      - .github/workflows/blademaster-update.yml
+      - scripts/blademaster/*update*.ps1
+      - scripts/blademaster/test_update_installer.ps1
+      - scripts/blademaster/package_update.py
+      - docs/BLADEMASTER_UPDATE_RU.md
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test real installer under Windows PowerShell 5.1
+        shell: powershell
+        run: ./scripts/blademaster/test_update_installer.ps1
+      - name: Download previously compiled server
+        uses: actions/download-artifact@v4
+        with:
+          name: Blademaster-Server-Windows-x64-2
+          run-id: 48177732099
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: compiled
+      - name: Restore dependency tools
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            C:\local\boost_1_87_0
+            C:\tools\mysql\current
+          key: wow-win2022-boost187-mysql849-v1
+          fail-on-cache-miss: true
+      - name: Package server runtime and updater
+        shell: pwsh
+        run: |
+          python scripts/blademaster/package_update.py public --runtime compiled --mysql C:/tools/mysql/current --output update-runtime
+          if ($LASTEXITCODE -ne 0) { throw 'Update packaging failed' }
+          ./update-runtime/Tools/mysqldump.exe --version
+          if ($LASTEXITCODE -ne 0) { throw 'Bundled dump tool cannot start' }
+          ./update-runtime/Tools/mysql.exe --version
+          if ($LASTEXITCODE -ne 0) { throw 'Bundled SQL tool cannot start' }
+      - name: Upload public runtime without client data
+        uses: actions/upload-artifact@v4
+        with:
+          name: Blademaster-Update-Runtime-${{ github.run_number }}
+          path: update-runtime/
+          if-no-files-found: error
+          retention-days: 30

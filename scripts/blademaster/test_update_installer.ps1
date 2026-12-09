@@ -1,0 +1,146 @@
+# Actual Windows PowerShell 5.1 installer, isolated fake native database tools.
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+$root = Join-Path ([IO.Path]::GetTempPath()) ('bm-fixtures-' + [Guid]::NewGuid().ToString('N'))
+New-Item $root -ItemType Directory | Out-Null
+function Put([string]$Path, [string]$Content) {
+    New-Item (Split-Path -Parent $Path) -ItemType Directory -Force | Out-Null
+    [IO.File]::WriteAllText($Path,$Content,(New-Object Text.UTF8Encoding($false)))
+}
+function Check([bool]$Condition,[string]$Message) { if (-not $Condition) { throw $Message } }
+$fakeExe = Join-Path $root 'fake.exe'
+Add-Type -OutputAssembly $fakeExe -OutputType ConsoleApplication -TypeDefinition @'
+using System;
+using System.IO;
+class DatabaseFixture {
+    static int Main(string[] values) {
+        string cnf = null, result = null;
+        foreach (string value in values) {
+            if (value.StartsWith("--defaults-extra-file=")) cnf = value.Substring(22);
+            if (value.StartsWith("--result-file=")) result = value.Substring(14);
+            if (value.Contains("secret")) return 80;
+        }
+        if (cnf == null || !File.Exists(cnf)) return 81;
+        string config = File.ReadAllText(cnf);
+        if (!config.Contains("password=\"secret\\\\quote\\\"pass\"")) return 82;
+        string database = values[values.Length - 1];
+        if (database == "acore_fail") return 23;
+        if (result != null) {
+            if (File.ReadAllText(Environment.GetEnvironmentVariable("BM_ORIGINAL_EXE")) != "old auth") return 83;
+            File.WriteAllText(result, "-- synthetic database dump\n" + new string('x', 150));
+        } else {
+            if (!Console.In.ReadToEnd().StartsWith("-- synthetic database dump")) return 84;
+        }
+        File.AppendAllText(Environment.GetEnvironmentVariable("BM_DB_LOG"), (result == null ? "restore:" : "dump:") + database + "\n");
+        return 0;
+    }
+}
+'@
+function Fixture([string]$Name) {
+    $base = Join-Path $root $Name
+    $server = Join-Path $base 'Server with spaces'
+    $client = Join-Path $base 'Client with spaces'
+    $payload = Join-Path $base 'Update'
+    $data = Join-Path $base 'External Data'
+    $source = Join-Path $base 'External Source'
+    foreach ($path in @($server,$client,$payload,(Join-Path $data 'dbc'),(Join-Path $source 'data/sql'))) { New-Item $path -ItemType Directory -Force | Out-Null }
+    Put (Join-Path $server 'authserver.exe') 'old auth'
+    Put (Join-Path $server 'worldserver.exe') 'old world'
+    Put (Join-Path $client 'WoW.exe') 'fixture executable'
+    $connection = '127.0.0.1;3306;root;secret\quote"pass;'
+    # Unquoted connection allows an embedded quote, as the core parser does.
+    Put (Join-Path $server 'configs/worldserver.conf') (@(
+        'LoginDatabaseInfo = ' + $connection + 'acore_auth'
+        'WorldDatabaseInfo = ' + $connection + 'acore_world'
+        'CharacterDatabaseInfo = ' + $connection + 'acore_characters'
+        'DataDir = "' + $data + '"'
+        'SourceDirectory = "' + $source + '"'
+        'Updates.EnableDatabases = 7'
+    ) -join "`n")
+    Put (Join-Path $server 'configs/authserver.conf') ('LoginDatabaseInfo = ' + $connection + 'acore_auth')
+    Put (Join-Path $server 'configs/modules/playerbots.conf') ('PlayerbotsDatabaseInfo = ' + $connection + 'acore_playerbots')
+    Put (Join-Path $server 'configs/modules/bot_gear_progression.conf') 'existing settings retained'
+    Copy-Item (Join-Path $PSScriptRoot 'install-update.ps1') (Join-Path $payload 'Install-Update.ps1')
+    Copy-Item (Join-Path $PSScriptRoot 'restore-update.ps1') (Join-Path $payload 'Restore-Update.ps1')
+    Copy-Item (Join-Path $PSScriptRoot 'update-common.ps1') (Join-Path $payload 'Update-Common.ps1')
+    New-Item (Join-Path $payload 'Tools') -ItemType Directory | Out-Null
+    Copy-Item $fakeExe (Join-Path $payload 'Tools/mysqldump.exe')
+    Copy-Item $fakeExe (Join-Path $payload 'Tools/mysql.exe')
+    $files = New-Object Collections.ArrayList
+    foreach ($name in @('authserver.exe','worldserver.exe')) { Put (Join-Path $payload ('Server/' + $name)) ('new ' + $name) }
+    Put (Join-Path $payload 'Server/Source/data/sql/updates/db_world/core.sql') 'core update'
+    foreach ($i in 1..18) { Put (Join-Path $payload "ServerData/dbc/Table$i.dbc") "new dbc $i" }
+    Put (Join-Path $data 'dbc/Table1.dbc') 'old dbc'
+    Put (Join-Path $data 'dbc/Preserved.dbc') 'unrelated dbc'
+    foreach ($i in 1..8) { Put (Join-Path $payload "SQL/00${i}_class.sql") "SELECT $i;" }
+    Put (Join-Path $payload 'Client/Data/ruRU/patch-ruRU-B.MPQ') 'class MPQ'
+    foreach ($name in @('ACBlademaster.toc','Cost.lua','Data.lua')) { Put (Join-Path $payload ('Client/Interface/AddOns/ACBlademaster/' + $name)) 'class addon' }
+    foreach ($file in Get-ChildItem $payload -Recurse -File | Where-Object Extension -ne '.ps1') {
+        $relative = $file.FullName.Substring($payload.Length + 1).Replace('\','/')
+        $role = switch ($relative.Split('/')[0]) { Server {'server'} ServerData {'dbc'} SQL {'sql'} Client {'client'} Tools {'tool'} }
+        [void]$files.Add(@{path=$relative;role=$role;sha256=(Get-FileHash $file.FullName -Algorithm SHA256).Hash})
+    }
+    # Ensure a real earlier file write precedes a later locked-file failure.
+    $files = @($files | Sort-Object path)
+    @{format='blademaster.update/1';client_exe_sha256=(Get-FileHash (Join-Path $client 'WoW.exe') -Algorithm SHA256).Hash;previous_class_mpq_sha256=@();files=$files} |
+        ConvertTo-Json -Depth 8 | Set-Content (Join-Path $payload 'Update-Manifest.json') -Encoding UTF8
+    $env:BM_ORIGINAL_EXE = Join-Path $server 'authserver.exe'
+    $env:BM_DB_LOG = Join-Path $base 'calls.log'
+    return @{Server=$server;Client=$client;Payload=$payload;Data=$data;Source=$source;Log=$env:BM_DB_LOG}
+}
+function Install($F) { & (Join-Path $F.Payload 'Install-Update.ps1') -ServerPath $F.Server -ClientPath $F.Client }
+function Must-Fail($F) {
+    $failed = $false
+    try { Install $F } catch { $failed=$true; Write-Host ('Expected rejection: ' + $_.Exception.Message) }
+    Check $failed 'Installer unexpectedly succeeded'
+    Check ((Get-Content (Join-Path $F.Server 'authserver.exe') -Raw) -eq 'old auth') 'Original executable changed on failure'
+}
+try {
+    $f=Fixture 'success'
+    $config = Get-FileHash (Join-Path $f.Server 'configs/worldserver.conf') -Algorithm SHA256
+    Install $f
+    Check ((Get-Content (Join-Path $f.Server 'authserver.exe') -Raw) -eq 'new authserver.exe') 'Executable not installed'
+    Check ((Get-FileHash (Join-Path $f.Server 'configs/worldserver.conf') -Algorithm SHA256).Hash -eq $config.Hash) 'Config changed'
+    Check ((Get-Content (Join-Path $f.Data 'dbc/Preserved.dbc') -Raw) -eq 'unrelated dbc') 'Other DBC changed'
+    Check (Test-Path (Join-Path $f.Source 'data/sql/custom/db_world/2026_12_09_00_blademaster_008_class.sql')) 'SQL not staged under configured SourceDirectory'
+    Check (@(Get-Content $f.Log).Count -eq 4) 'Expected exactly four dumps and no SQL import'
+    $backup = (Get-ChildItem (Join-Path $f.Server 'UpdateBackups') -Directory | Select-Object -First 1).FullName
+    $state=Get-Content (Join-Path $backup 'state.json') -Raw | ConvertFrom-Json
+    Check ($state.Complete -and $state.DatabaseBackupComplete) 'Backup state incomplete'
+    & (Join-Path $f.Payload 'Restore-Update.ps1') -BackupPath $backup
+    Check ((Get-Content (Join-Path $f.Server 'authserver.exe') -Raw) -eq 'old auth') 'Rollback failed'
+    Check ((Get-Content (Join-Path $f.Data 'dbc/Table1.dbc') -Raw) -eq 'old dbc') 'DBC rollback failed'
+    Check (-not (Test-Path (Join-Path $f.Client 'Data/ruRU/patch-ruRU-B.MPQ'))) 'New MPQ not removed on rollback'
+    Check (@(Get-Content $f.Log).Count -eq 8) 'Four database restores required'
+    Write-Host 'PASS: install, external paths, config preservation, database and file rollback'
+
+    $f=Fixture 'bad-hash'
+    Put (Join-Path $f.Payload 'SQL/001_class.sql') 'damaged'
+    Must-Fail $f
+    Check (-not (Test-Path $f.Log)) 'Dump ran before payload validation'
+    Write-Host 'PASS: corrupt payload rejected before mutation'
+
+    $f=Fixture 'foreign-mpq'
+    Put (Join-Path $f.Client 'Data/ruRU/patch-ruRU-B.MPQ') 'foreign assets'
+    Must-Fail $f
+    Check (-not (Test-Path $f.Log)) 'Dump ran despite foreign MPQ conflict'
+    Write-Host 'PASS: foreign client patch preserved'
+
+    $f=Fixture 'dump-failure'
+    $path=Join-Path $f.Server 'configs/worldserver.conf'
+    Put $path ((Get-Content $path -Raw).Replace('acore_characters','acore_fail'))
+    Must-Fail $f
+    Check (-not (Test-Path (Join-Path $f.Client 'Data/ruRU/patch-ruRU-B.MPQ'))) 'Client changed after failed database backup'
+    Write-Host 'PASS: failed database backup blocks every installed file write'
+
+    $f=Fixture 'copy-failure'
+    $locked=[IO.File]::Open((Join-Path $f.Server 'worldserver.exe'),[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+    try { Must-Fail $f } finally { $locked.Dispose() }
+    Check (-not (Test-Path (Join-Path $f.Client 'Data/ruRU/patch-ruRU-B.MPQ'))) 'Earlier client writes not rolled back'
+    Check ((Get-Content (Join-Path $f.Data 'dbc/Table1.dbc') -Raw) -eq 'old dbc') 'Earlier DBC writes not rolled back'
+    Write-Host 'PASS: locked destination triggers automatic rollback'
+}
+finally {
+    Remove-Item Env:BM_ORIGINAL_EXE,Env:BM_DB_LOG -ErrorAction SilentlyContinue
+    Remove-Item $root -Recurse -Force
+}
