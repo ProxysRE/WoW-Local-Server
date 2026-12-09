@@ -64,5 +64,20 @@ def test(case):
     finally:run('DROP DATABASE '+db+';')
 
 
+def test_market_prices():
+    db='bm_market_'+uuid.uuid4().hex
+    run('CREATE DATABASE '+db+' CHARACTER SET utf8mb4;')
+    try:
+        run('CREATE TABLE mod_auctionmarket_item (item INT PRIMARY KEY,max_units INT,max_lots INT,stack_size INT,restock_seconds INT,allow_filtered INT); INSERT INTO mod_auctionmarket_item VALUES(13926,3,1,1,600,0);',db)
+        migration=(ROOT/'overlays/mod-ah-bot/data/sql/db-world/2026_12_10_00_auction_market_professions.sql').read_text()
+        run(migration,db)
+        run('INSERT INTO mod_auctionmarket_price VALUES (10940,777);',db)
+        run(migration,db)
+        assert run('SELECT base_price FROM mod_auctionmarket_price WHERE item=10940; SELECT max_units FROM mod_auctionmarket_item WHERE item=13926; SELECT COUNT(*) FROM mod_auctionmarket_item;',db).stdout=='777\n3\n3\n'
+        print('PASS: auction price schema idempotency and operator overrides')
+    finally:run('DROP DATABASE '+db+';')
+
+
 if __name__=='__main__':
     for case in ['success','foreign-quest','missing-anchor','wrong-trainer']:test(case)
+    test_market_prices()

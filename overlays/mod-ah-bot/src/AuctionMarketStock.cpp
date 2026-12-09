@@ -275,6 +275,24 @@ StockCycle Snapshot(AHBConfig* config, AuctionHouseObject* house)
     return cycle;
 }
 
+void ReportCapacity(AHBConfig* config, AuctionHouseObject* house, uint32 botListings)
+{
+    if (!enabled)
+        return;
+    static std::map<uint32, time_t> lastReport;
+    time_t now = time(nullptr);
+    if (now < lastReport[config->GetAHID()] + 300)
+        return;
+    lastReport[config->GetAHID()] = now;
+    auto cycle = Snapshot(config, house);
+    uint32 missing = 0;
+    for (auto const& entry : cycle.entries)
+        if (IsProfessionMaterial(entry.item) && !cycle.lots[entry.item])
+            ++missing;
+    LOG_INFO("module", "AuctionMarket house {}: capacity {}/{}, {} profession material types missing; stock waits for expired lots/free slots",
+        config->GetAHID(), botListings, listingLimit, missing);
+}
+
 uint32 StockCycle::Pick(uint32& bin, uint32& count)
 {
     time_t now = time(nullptr);

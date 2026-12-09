@@ -63,6 +63,26 @@ int main()
     basePrices[10940]=100;assert(SellerBasePrice(dust,false)==100);basePrices.clear();
     enabled=false;assert(!AllowOverride(10940)&&!IsProfessionMaterial(10940)&&SellerBasePrice(dust,false)==0);enabled=true;
     fallbackPricePercent=1;objectMgr.templates[10940].ItemLevel=1;assert(SellerBasePrice(objectMgr.templates[10940],false)>=1);fallbackPricePercent=100;
+    for (auto [skill, reagent] : std::vector<std::pair<uint32,uint32>>{{164,2770},{165,2318},{185,6291},{197,2589},{202,4359},{755,818},{773,39151}})
+    {
+        ItemTemplate material;material.ItemId=reagent;material.Class=reagent==818?3:7;material.ItemLevel=20;
+        objectMgr.templates[reagent]=material;
+        sSkillLineAbilityStore.rows.push_back({skill,20000+skill});
+        spellMgr.spells[20000+skill].Reagent={int32(reagent)};
+    }
+    std::set<uint32> allProfessions;AddCraftedItems(allProfessions);
+    for (uint32 reagent : {2770u,2318u,6291u,2589u,4359u,818u,39151u})
+    {
+        assert(IsProfessionMaterial(reagent)&&AllowOverride(reagent));
+        assert(SellerBasePrice(objectMgr.templates.at(reagent),false)>0);
+    }
+    ItemTemplate pearl;pearl.ItemId=13926;pearl.Class=3;pearl.Quality=2;pearl.stack=20;
+    assert(Commodity(&pearl));
+    assert(DefaultLimits(3,2,20).units==40);
+    pearl.stack=1;assert(!Commodity(&pearl));
+    pearl.stack=20;pearl.Bonding=BIND_WHEN_PICKED_UP;assert(!Commodity(&pearl));
+    ItemTemplate quest=dust;quest.ItemId=11754;quest.Class=12;objectMgr.templates[11754]=quest;
+    assert(!AllowOverride(11754)&&SellerBasePrice(quest,false)==0);
     Reset();Player p;Client c;Lot(1,12,10);Lot(2,25,20);Lot(3,200,1,123); // player lot must not be used
     Quote20(p,c);assert(c.quote.purchase.price==280);uint32 token=c.quote.token;
     Confirm(p,c);assert(p.gold==720&&dbGold==720);assert(!auctionMgr.house.GetAuction(1));

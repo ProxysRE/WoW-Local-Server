@@ -56,7 +56,7 @@ void Send(Player* player, uint32 request, std::string const& payload)
 
 bool Commodity(ItemTemplate const* item)
 {
-    return item && (item->Class == 0 || item->Class == 6 || item->Class == 7) &&
+    return item && (item->Class == 0 || item->Class == 3 || item->Class == 5 || item->Class == 6 || item->Class == 7) &&
         item->GetMaxStackSize() > 1 && item->Bonding != BIND_WHEN_PICKED_UP &&
         item->Bonding != BIND_QUEST_ITEM && !item->Duration && !item->RandomProperty &&
         !item->RandomSuffix && !item->HasFlag(ITEM_FLAG_HAS_LOOT) && !item->HasFlag(ITEM_FLAG_CONJURED);

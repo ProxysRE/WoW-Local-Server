@@ -19,7 +19,7 @@ struct Limits
 
 inline Limits DefaultLimits(uint32_t itemClass, uint32_t quality, uint32_t maxStack)
 {
-    if ((itemClass == 7 || itemClass == 0 || itemClass == 6) && maxStack > 1)
+    if ((itemClass == 7 || itemClass == 0 || itemClass == 3 || itemClass == 5 || itemClass == 6) && maxStack > 1)
     {
         if (quality >= 4)
             return {2, 2, 1, 3600};

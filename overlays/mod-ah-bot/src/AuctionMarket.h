@@ -18,6 +18,7 @@ void AddCraftedItems(std::set<uint32>& items);
 bool IsProfessionMaterial(uint32 item);
 uint64 SellerBasePrice(ItemTemplate const& item, bool useBuyPrice);
 void AuditCatalog(AHBConfig* config);
+void ReportCapacity(AHBConfig* config, AuctionHouseObject* house, uint32 botListings);
 struct StockCycle
 {
     struct Entry

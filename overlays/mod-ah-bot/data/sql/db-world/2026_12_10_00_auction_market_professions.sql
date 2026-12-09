@@ -12,5 +12,4 @@ INSERT IGNORE INTO `mod_auctionmarket_item`
 (`item`, `max_units`, `max_lots`, `stack_size`, `restock_seconds`, `allow_filtered`) VALUES
 (13926, 10, 2, 5, 1800, 0),
 (7971, 10, 2, 5, 1800, 0),
-(12811, 10, 2, 5, 1800, 0),
-(11754, 10, 2, 5, 1800, 0);
+(12811, 10, 2, 5, 1800, 0);
