@@ -97,7 +97,7 @@ function Must-Fail($F) {
     Check ((Get-Content (Join-Path $F.Server 'authserver.exe') -Raw) -eq 'old auth') 'Original executable changed on failure'
 }
 try {
-    $f=Fixture 'success'
+    $f=Fixture ('success-' + [char]0x416)
     $config = Get-FileHash (Join-Path $f.Server 'configs/worldserver.conf') -Algorithm SHA256
     Install $f
     Check ((Get-Content (Join-Path $f.Server 'authserver.exe') -Raw) -eq 'new authserver.exe') 'Executable not installed'
@@ -106,7 +106,7 @@ try {
     Check (Test-Path (Join-Path $f.Source 'data/sql/custom/db_world/2026_12_09_00_blademaster_008_class.sql')) 'SQL not staged under configured SourceDirectory'
     Check (@(Get-Content $f.Log).Count -eq 4) 'Expected exactly four dumps and no SQL import'
     $backup = (Get-ChildItem (Join-Path $f.Server 'UpdateBackups') -Directory | Select-Object -First 1).FullName
-    $state=Get-Content (Join-Path $backup 'state.json') -Raw | ConvertFrom-Json
+    $state=Get-Content (Join-Path $backup 'state.json') -Encoding UTF8 -Raw | ConvertFrom-Json
     Check ($state.Complete -and $state.DatabaseBackupComplete) 'Backup state incomplete'
     & (Join-Path $f.Payload 'Restore-Update.ps1') -BackupPath $backup
     Check ((Get-Content (Join-Path $f.Server 'authserver.exe') -Raw) -eq 'old auth') 'Rollback failed'

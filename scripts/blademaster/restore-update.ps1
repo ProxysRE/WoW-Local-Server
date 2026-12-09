@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Update-Common.ps1')
 Assert-BMStopped
 $backup = (Resolve-Path -LiteralPath $BackupPath).Path
-$state = Get-Content -LiteralPath (Join-Path $backup 'state.json') -Raw | ConvertFrom-Json
+$state = Get-Content -LiteralPath (Join-Path $backup 'state.json') -Encoding UTF8 -Raw | ConvertFrom-Json
 if ($state.Format -ne 'blademaster.backup/1' -or -not $state.DatabaseBackupComplete) { throw 'A complete database backup is required' }
 # Restore returns ALL four databases to the installation-time snapshot.
 foreach ($db in $state.Databases) {

@@ -15,7 +15,7 @@ $bots = Join-Path $server 'configs/modules/playerbots.conf'
 foreach ($path in @($world,$auth,$bots,(Join-Path $client 'WoW.exe'))) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Required existing file is missing: $path" }
 }
-$manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Update-Manifest.json') -Raw | ConvertFrom-Json
+$manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Update-Manifest.json') -Encoding UTF8 -Raw | ConvertFrom-Json
 if ($manifest.format -ne 'blademaster.update/1') { throw 'Unsupported update manifest' }
 if ((Get-FileHash -LiteralPath (Join-Path $client 'WoW.exe') -Algorithm SHA256).Hash -ne $manifest.client_exe_sha256) {
     throw 'The client executable differs from the reviewed 12340 profile. Nothing installed.'

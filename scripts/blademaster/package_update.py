@@ -42,6 +42,11 @@ def public(runtime, mysql, output):
         raise ValueError('Output already exists')
     output.mkdir(parents=True)
     server = runtime / 'Server'
+    licenses = output / 'Licenses'
+    licenses.mkdir()
+    for name in ['LICENSE', 'AUTHORS']:
+        shutil.copy2(runtime / 'Source' / name, licenses / ('AzerothCore-' + name))
+    shutil.copy2(ROOT / 'sources.lock.json', output / 'sources.lock.json')
     for name in ['worldserver.exe', 'authserver.exe', 'mysql.exe']:
         target = output / 'Server' / name
         target.parent.mkdir(exist_ok=True)
