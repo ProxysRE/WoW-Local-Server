@@ -12,7 +12,7 @@ SCHEMA='''
 CREATE TABLE creature_template (entry INT PRIMARY KEY,name VARCHAR(100),npcflag INT DEFAULT 0);
 CREATE TABLE trainer (Id INT PRIMARY KEY,Type INT,Requirement INT);
 CREATE TABLE creature (guid INT PRIMARY KEY AUTO_INCREMENT,id1 INT,map INT,zoneId INT DEFAULT 0,areaId INT DEFAULT 0,spawnMask INT DEFAULT 1,phaseMask INT DEFAULT 1,position_x FLOAT DEFAULT 0,position_y FLOAT DEFAULT 0,position_z FLOAT DEFAULT 0,orientation FLOAT DEFAULT 0,spawntimesecs INT DEFAULT 120,wander_distance FLOAT DEFAULT 0,MovementType INT DEFAULT 0,Comment TEXT);
-CREATE TABLE playercreateinfo_skills (raceMask INT,classMask INT,skill INT,rank INT,comment TEXT,PRIMARY KEY(raceMask,classMask,skill));
+CREATE TABLE playercreateinfo_skills (raceMask INT,classMask INT,skill INT,`rank` INT,`comment` TEXT,PRIMARY KEY(raceMask,classMask,skill));
 CREATE TABLE playercreateinfo_spell_custom (racemask INT,classmask INT,Spell INT,Note TEXT,PRIMARY KEY(racemask,classmask,Spell));
 CREATE TABLE quest_template (ID INT PRIMARY KEY,QuestType INT DEFAULT 2,QuestLevel INT DEFAULT 1,MinLevel INT DEFAULT 1,QuestSortID INT DEFAULT 0,QuestInfoID INT DEFAULT 0,RewardXPDifficulty INT DEFAULT 0,AllowableRaces INT DEFAULT 0,LogTitle TEXT,LogDescription TEXT,QuestDescription TEXT,QuestCompletionLog TEXT);
 CREATE TABLE quest_template_addon (ID INT PRIMARY KEY,AllowableClasses INT DEFAULT 0,PrevQuestID INT DEFAULT 0,SpecialFlags INT DEFAULT 0);
