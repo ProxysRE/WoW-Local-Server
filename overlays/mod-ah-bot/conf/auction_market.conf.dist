@@ -8,3 +8,11 @@ AuctionHouseBot.Market.Enable = 1
 AuctionHouseBot.Market.MaxListings = 6000
 # Per-item supply rules are in acore_world.mod_auctionmarket_item.
 # No expansion/progression gate. Crafted goods are included in market mode.
+
+# Recover tradable profession reagents from stale blacklist/source restrictions.
+# Binding, explicit whitelist, item restrictions and per-item stock caps stay active.
+AuctionHouseBot.Market.RecoverProfessionMaterials = 1
+# Auction-only fallback for zero-price goods: max(20, level^2 * qualityWeight) copper,
+# scaled by this percent BEFORE existing seller quality multipliers. NPC prices unchanged.
+AuctionHouseBot.Market.FallbackPricePercent = 100
+# Optional per-item base prices: acore_world.mod_auctionmarket_price (copper/unit).

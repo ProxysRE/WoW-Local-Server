@@ -1,5 +1,5 @@
 diff --git a/src/AuctionHouseBot.cpp b/src/AuctionHouseBot.cpp
-index 4b85a0d..fbea626 100644
+index 4b85a0d..e96fe6c 100644
 --- a/src/AuctionHouseBot.cpp
 +++ b/src/AuctionHouseBot.cpp
 @@ -29,6 +29,7 @@
@@ -46,7 +46,30 @@ index 4b85a0d..fbea626 100644
          {
              loopbreaker++;
  
-@@ -880,6 +892,9 @@ void AuctionHouseBot::Sell(Player* AHBplayer, AHBConfig* config)
+@@ -846,19 +858,12 @@ void AuctionHouseBot::Sell(Player* AHBplayer, AHBConfig* config)
+         }
+ 
+         if (buyoutPrice == 0)
+-        {
+-            if (config->UseBuyPriceForSeller)
+-            {
+-                buyoutPrice = prototype->BuyPrice;
+-            }
+-            else
+-            {
+-                buyoutPrice = prototype->SellPrice;
+-            }
+-        }
++            buyoutPrice = AuctionMarket::SellerBasePrice(*prototype, config->UseBuyPriceForSeller);
+ 
+         buyoutPrice = buyoutPrice * urand(config->GetMinPrice(prototype->Quality), config->GetMaxPrice(prototype->Quality));
+         buyoutPrice = buyoutPrice / 100;
++        if (AuctionMarket::Enabled())
++            buyoutPrice = std::max(uint64(1), buyoutPrice);
+ 
+         bidPrice    = buyoutPrice * urand(config->GetMinBidPrice(prototype->Quality), config->GetMaxBidPrice(prototype->Quality));
+         bidPrice    = bidPrice / 100;
+@@ -880,6 +885,9 @@ void AuctionHouseBot::Sell(Player* AHBplayer, AHBConfig* config)
              stackCount = 1;
          }
  
@@ -56,7 +79,7 @@ index 4b85a0d..fbea626 100644
          item->SetCount(stackCount);
  
          // 
-@@ -921,6 +936,8 @@ void AuctionHouseBot::Sell(Player* AHBplayer, AHBConfig* config)
+@@ -921,6 +929,8 @@ void AuctionHouseBot::Sell(Player* AHBplayer, AHBConfig* config)
          auctionEntry->SaveToDB(trans);
  
          CharacterDatabase.CommitTransaction(trans);
@@ -88,7 +111,7 @@ index 08afbb5..dfdebd6 100644
              return;
          }
 diff --git a/src/AuctionHouseBotConfig.cpp b/src/AuctionHouseBotConfig.cpp
-index 444bd18..2101899 100644
+index 444bd18..a96ebb8 100644
 --- a/src/AuctionHouseBotConfig.cpp
 +++ b/src/AuctionHouseBotConfig.cpp
 @@ -30,6 +30,7 @@
@@ -99,7 +122,7 @@ index 444bd18..2101899 100644
  
  using namespace std;
  
-@@ -2049,6 +2050,11 @@ uint64 AHBConfig::GetItemPrice(uint32 id)
+@@ -2049,8 +2050,14 @@ uint64 AHBConfig::GetItemPrice(uint32 id)
  void AHBConfig::Initialize(std::set<uint32> botsIds)
  {
      InitializeFromFile();
@@ -110,8 +133,11 @@ index 444bd18..2101899 100644
 +    }
      InitializeFromSql(botsIds);
      InitializeBins();
++    AuctionMarket::AuditCatalog(this);
  }
-@@ -2172,6 +2178,8 @@ void AHBConfig::InitializeFromSql(std::set<uint32> botsIds)
+ 
+ void AHBConfig::InitializeFromFile()
+@@ -2172,6 +2179,8 @@ void AHBConfig::InitializeFromSql(std::set<uint32> botsIds)
  
      SetMinItems(WorldDatabase.Query("SELECT minitems FROM mod_auctionhousebot WHERE auctionhouse = {}", GetAHID())->Fetch()->Get<uint32>());
      SetMaxItems(WorldDatabase.Query("SELECT maxitems FROM mod_auctionhousebot WHERE auctionhouse = {}", GetAHID())->Fetch()->Get<uint32>());
@@ -120,7 +146,7 @@ index 444bd18..2101899 100644
  
      //
      // Load percentages
-@@ -2602,6 +2610,8 @@ void AHBConfig::InitializeFromSql(std::set<uint32> botsIds)
+@@ -2602,6 +2611,8 @@ void AHBConfig::InitializeFromSql(std::set<uint32> botsIds)
          }
      }
  
@@ -129,7 +155,58 @@ index 444bd18..2101899 100644
      if (DebugOutConfig)
      {
          LOG_INFO("module", "Loaded {} items from lootable items", uint32(LootItems.size()));
-@@ -2731,7 +2741,8 @@ void AHBConfig::InitializeBins()
+@@ -2649,29 +2660,9 @@ void AHBConfig::InitializeBins()
+         }
+ 
+         //
+-        // Exclude items with no possible price
+-        //
+-
+-        if (UseBuyPriceForSeller)
+-        {
+-            if (itr->second.BuyPrice == 0)
+-            {
+-                continue;
+-            }
+-        }
+-        else
+-        {
+-            if (itr->second.SellPrice == 0)
+-            {
+-                continue;
+-            }
+-        }
+-
+-        //
+-        // Exclude items with no costs associated, in any case
+-        //
+-
+-        if ((itr->second.BuyPrice == 0) && (itr->second.SellPrice == 0))
++        // A legitimate profession item may have no NPC price. The same price
++        // function is used here and when posting; no zero-valued lot is admitted.
++        if (AuctionMarket::SellerBasePrice(itr->second, UseBuyPriceForSeller) == 0)
+         {
+             continue;
+         }
+@@ -2699,7 +2690,7 @@ void AHBConfig::InitializeBins()
+                 (isLoot && Loot_TGs) ||
+                 (!isNpc && !isLoot && Other_TGs);
+ 
+-            if (!allowed)
++            if (!allowed && !AuctionMarket::IsProfessionMaterial(itr->second.ItemId))
+             {
+                 continue;
+             }
+@@ -2719,7 +2710,7 @@ void AHBConfig::InitializeBins()
+                 (isLoot && Loot_Items) ||
+                 (!isNpc && !isLoot && Other_Items);
+ 
+-            if (!allowed)
++            if (!allowed && !AuctionMarket::IsProfessionMaterial(itr->second.ItemId))
+             {
+                 continue;
+             }
+@@ -2731,7 +2722,8 @@ void AHBConfig::InitializeBins()
  
          if (SellerWhiteList.size() == 0)
          {

@@ -27,7 +27,8 @@ struct ObjectGuid
 };
 struct ItemTemplate
 {
-    uint32 ItemId=1, Class=7, SubClass=0, InventoryType=0, RequiredLevel=0, Quality=1;
+    uint32 ItemId=1, Class=7, SubClass=0, InventoryType=0, RequiredLevel=0, ItemLevel=1, Quality=1;
+    uint32 BuyPrice=0, SellPrice=0;
     uint32 Bonding=0, Duration=0, RandomProperty=0, RandomSuffix=0, flags=0, stack=200;
     std::string Name1="Copper";
     uint32 GetMaxStackSize() const{return stack;} bool HasFlag(uint32 f) const{return flags&f;}
@@ -154,7 +155,8 @@ struct PlayerScript
 inline bool Utf8toWStr(std::string const& in,std::wstring& out){out.assign(in.begin(),in.end());return true;}
 inline void wstrToLower(std::wstring& s){for(auto& c:s)if(c>=L'A'&&c<=L'Z')c+=L'a'-L'A';}
 inline uint32 urand(uint32 a,uint32){return a;}
-#define LOG_INFO(...) (void)0
+template<class... T> void FixtureLogInfo(T const&...) {}
+#define LOG_INFO(...) FixtureLogInfo(__VA_ARGS__)
 
 struct SkillLineAbilityEntry {uint32 SkillLine=0,Spell=0;};
 struct SkillStore
@@ -164,9 +166,9 @@ struct SkillStore
     SkillLineAbilityEntry const* LookupEntry(uint32 i) const{return &rows[i];}
 };
 inline SkillStore sSkillLineAbilityStore;
-constexpr uint32 SPELL_EFFECT_CREATE_ITEM=24;
+constexpr uint32 SPELL_EFFECT_CREATE_ITEM=24, SPELL_EFFECT_ENCHANT_ITEM=53, SPELL_EFFECT_CREATE_ITEM_2=157;
 struct EffectData {uint32 Effect=0,ItemType=0;};
-struct SpellInfo {std::vector<EffectData> Effects;};
+struct SpellInfo {std::vector<EffectData> Effects; std::vector<int32> Reagent;};
 struct FakeSpellMgr
 {
     std::map<uint32,SpellInfo> spells;

@@ -145,10 +145,10 @@ def main():
     subprocess.run(["git", "-C", str(ahbot), "apply", "-"], input=patch, check=True)
     shutil.copytree(ROOT / "overlays/mod-ah-bot", ahbot, dirs_exist_ok=True)
     # Existing installations use the core custom updater; do not reimport upstream base SQL.
-    market_sql = ROOT / "overlays/mod-ah-bot/data/sql/db-world/2026_11_27_00_auction_market.sql"
-    target = ROOT / "core/data/sql/custom/db_world" / market_sql.name
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(market_sql, target)
+    for market_sql in sorted((ROOT / "overlays/mod-ah-bot/data/sql/db-world").glob("*.sql")):
+        target = ROOT / "core/data/sql/custom/db_world" / market_sql.name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(market_sql, target)
     print(prepare_autobalance())
     print(prepare_teleporter())
 

@@ -8,6 +8,8 @@ on:
       - features/blademaster/module/**
       - patches/blademaster-core.patch
       - sources.lock.json
+      - overlays/mod-ah-bot/src/**
+      - patches/auction-market.patch
   workflow_dispatch:
 
 permissions:
@@ -18,11 +20,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tests/auction_market_test.py
   build:
+    needs: policy
     runs-on: windows-2022
     timeout-minutes: 180
     env:
       PYTHONUTF8: "1"
+      BLADEMASTER_BUILD_COMMIT: ${{ github.sha }}
+      BLADEMASTER_BUILD_RUN: ${{ github.run_id }}
       BOOST_ROOT: C:\local\boost_1_87_0
     steps:
       - uses: actions/checkout@v4
@@ -88,6 +102,20 @@ jobs:
             private_client_data_included = $false
             requires_matching_dbc_ui_addon_and_sql = $true
           } | ConvertTo-Json | Set-Content dist/Blademaster/BUILD_STATUS.json -Encoding utf8
+      - name: Package complete update runtime from this compilation
+        shell: pwsh
+        run: |
+          python scripts/blademaster/package_update.py public --runtime dist --mysql C:/tools/mysql/current --output update-runtime
+          if ($LASTEXITCODE -ne 0) { throw 'Update runtime packaging failed' }
+          ./update-runtime/Tools/mysqldump.exe --version
+          if ($LASTEXITCODE -ne 0) { throw 'Dump tool check failed' }
+      - name: Upload compiled update runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: Blademaster-Update-Runtime-${{ github.run_number }}
+          path: update-runtime/
+          if-no-files-found: error
+          retention-days: 30
       - name: Verify executable versions without starting realm
         shell: pwsh
         run: |

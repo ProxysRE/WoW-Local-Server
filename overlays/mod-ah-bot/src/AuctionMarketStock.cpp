@@ -24,6 +24,11 @@ namespace
 {
 bool enabled = true;
 uint32 listingLimit = 6000;
+bool recoverMaterials = true;
+uint32 fallbackPricePercent = 100;
+std::set<uint32> professionMaterials;
+std::set<uint32> professionProducts;
+std::map<uint32, uint64> basePrices;
 struct Override
 {
     Limits limits;
@@ -32,6 +37,18 @@ struct Override
 std::map<uint32, Override> overrides;
 // Kept across config reloads; timestamps are wall-clock seconds, never Player/Item pointers.
 std::map<std::pair<uint32, uint32>, time_t> nextSupply;
+
+bool SafeProfessionItem(ItemTemplate const& item)
+{
+    return item.Quality >= 1 && item.Quality <= 4 && item.Class != 12 &&
+        item.Bonding != BIND_WHEN_PICKED_UP && item.Bonding != BIND_QUEST_ITEM &&
+        !item.Duration && !item.HasFlag(ITEM_FLAG_CONJURED) && !item.HasFlag(ITEM_FLAG_HAS_LOOT);
+}
+
+bool MaterialClass(uint32 itemClass)
+{
+    return itemClass == 0 || itemClass == 3 || itemClass == 5 || itemClass == 7;
+}
 
 uint32 Group(ItemTemplate const& item)
 {
@@ -50,6 +67,20 @@ void Load()
     enabled = sConfigMgr->GetOption<bool>("AuctionHouseBot.Market.Enable", true);
     listingLimit = std::clamp(sConfigMgr->GetOption<uint32>(
         "AuctionHouseBot.Market.MaxListings", 6000), 100u, 20000u);
+    recoverMaterials = sConfigMgr->GetOption<bool>("AuctionHouseBot.Market.RecoverProfessionMaterials", true);
+    fallbackPricePercent = std::clamp(sConfigMgr->GetOption<uint32>("AuctionHouseBot.Market.FallbackPricePercent", 100), 1u, 10000u);
+    basePrices.clear();
+    if (WorldDatabase.Query("SHOW TABLES LIKE 'mod_auctionmarket_price'"))
+    {
+        if (QueryResult rows = WorldDatabase.Query("SELECT item, base_price FROM mod_auctionmarket_price WHERE base_price > 0"))
+        {
+            do
+            {
+                Field* fields = rows->Fetch();
+                basePrices[fields[0].Get<uint32>()] = std::min(fields[1].Get<uint64>(), uint64(100000000));
+            } while (rows->NextRow());
+        }
+    }
     overrides.clear();
     // Also protect fresh installations if custom SQL has not yet been installed.
     for (uint32 id : {17203u, 18562u, 19018u, 17010u, 17011u, 12363u, 22450u, 23572u,
@@ -82,8 +113,11 @@ void AddCraftedItems(std::set<uint32>& items)
 {
     if (!enabled)
         return;
-    // Read products of actual profession spells, not merely a hand-maintained SQL list.
-    std::set<uint32> const professions = {129, 164, 165, 171, 185, 186, 197, 202, 333, 755, 773};
+    professionMaterials.clear();
+    professionProducts.clear();
+    // Include gathering and all primary/secondary crafting professions.
+    std::set<uint32> const professions = {129, 164, 165, 171, 182, 185, 186, 197, 202, 333, 356, 393, 755, 773};
+    std::map<uint32, std::set<uint32>> materialCoverage, productCoverage;
     for (uint32 i = 0; i < sSkillLineAbilityStore.GetNumRows(); ++i)
     {
         auto ability = sSkillLineAbilityStore.LookupEntry(i);
@@ -92,10 +126,40 @@ void AddCraftedItems(std::set<uint32>& items)
         SpellInfo const* spell = sSpellMgr->GetSpellInfo(ability->Spell);
         if (!spell)
             continue;
+        for (int32 reagent : spell->Reagent)
+        {
+            if (reagent <= 0)
+                continue;
+            ItemTemplate const* item = sObjectMgr->GetItemTemplate(uint32(reagent));
+            if (item && SafeProfessionItem(*item) && MaterialClass(item->Class))
+            {
+                professionMaterials.insert(item->ItemId);
+                materialCoverage[ability->SkillLine].insert(item->ItemId);
+            }
+        }
         for (auto const& effect : spell->Effects)
-            if (effect.Effect == SPELL_EFFECT_CREATE_ITEM && effect.ItemType)
-                items.insert(effect.ItemType);
+        {
+            // Permanent enchanting creates a tradable scroll when cast on vellum.
+            if ((effect.Effect != SPELL_EFFECT_CREATE_ITEM && effect.Effect != SPELL_EFFECT_CREATE_ITEM_2 &&
+                effect.Effect != SPELL_EFFECT_ENCHANT_ITEM) || !effect.ItemType)
+                continue;
+            ItemTemplate const* item = sObjectMgr->GetItemTemplate(effect.ItemType);
+            if (!item)
+                continue;
+            items.insert(item->ItemId);
+            if (SafeProfessionItem(*item))
+            {
+                professionProducts.insert(item->ItemId);
+                productCoverage[ability->SkillLine].insert(item->ItemId);
+            }
+        }
     }
+    // Vendor-only reagents also need a valid acquisition source in market mode.
+    if (recoverMaterials)
+        items.insert(professionMaterials.begin(), professionMaterials.end());
+    for (uint32 skill : professions)
+        LOG_INFO("module", "AuctionMarket profession {}: {} tradable materials, {} crafted products",
+            skill, materialCoverage[skill].size(), productCoverage[skill].size());
 }
 
 bool Enabled()
@@ -107,10 +171,71 @@ uint32 ListingLimit()
 {
     return listingLimit;
 }
+bool IsProfessionMaterial(uint32 item)
+{
+    return enabled && recoverMaterials && professionMaterials.count(item);
+}
+
 bool AllowOverride(uint32 item)
 {
+    if (!enabled)
+        return false;
     auto it = overrides.find(item);
-    return enabled && it != overrides.end() && it->second.allow;
+    if (it != overrides.end() && it->second.allow)
+        return true;
+    if (IsProfessionMaterial(item))
+        return true;
+    ItemTemplate const* info = sObjectMgr->GetItemTemplate(item);
+    return info && info->Class != 2 && info->Class != 4 && professionProducts.count(item);
+}
+
+uint64 SellerBasePrice(ItemTemplate const& item, bool useBuyPrice)
+{
+    uint64 selected = useBuyPrice ? item.BuyPrice : item.SellPrice;
+    if (!enabled)
+        return selected;
+    auto price = basePrices.find(item.ItemId);
+    if (price != basePrices.end())
+        return price->second;
+    if (selected)
+        return selected;
+    if (!SafeProfessionItem(item) || (!IsProfessionMaterial(item.ItemId) && !professionProducts.count(item.ItemId)))
+        return 0;
+    // Preserve NPC prices and existing quality multipliers. This is only an
+    // auction valuation for legitimate goods that have no selected NPC price.
+    uint64 other = useBuyPrice ? item.SellPrice : item.BuyPrice;
+    if (other)
+        return other;
+    static constexpr uint32 qualityWeight[] = {1, 1, 2, 5, 20};
+    uint64 level = std::clamp(std::max(item.ItemLevel, item.RequiredLevel), 1u, 1000u);
+    uint64 fallback = std::max(uint64(20), level * level * qualityWeight[item.Quality]);
+    return std::clamp(fallback * fallbackPricePercent / 100, uint64(1), uint64(100000000));
+}
+
+void AuditCatalog(AHBConfig* config)
+{
+    if (!enabled)
+        return;
+    std::set<uint32> const* bins[] = {&config->GreyTradeGoodsBin, &config->WhiteTradeGoodsBin,
+        &config->GreenTradeGoodsBin, &config->BlueTradeGoodsBin, &config->PurpleTradeGoodsBin,
+        &config->OrangeTradeGoodsBin, &config->YellowTradeGoodsBin, &config->GreyItemsBin,
+        &config->WhiteItemsBin, &config->GreenItemsBin, &config->BlueItemsBin, &config->PurpleItemsBin,
+        &config->OrangeItemsBin, &config->YellowItemsBin};
+    uint32 materials = 0, products = 0;
+    std::map<std::pair<uint32, uint32>, uint32> categories;
+    for (auto bin : bins)
+        for (uint32 id : *bin)
+        {
+            materials += IsProfessionMaterial(id) ? 1 : 0;
+            products += professionProducts.count(id) ? 1 : 0;
+            if (auto item = sObjectMgr->GetItemTemplate(id))
+                ++categories[{item->Class, item->SubClass}];
+        }
+    LOG_INFO("module", "AuctionMarket house {}: {} of {} profession materials admitted, {} crafted products; remaining filters/whitelist stay active",
+        config->GetAHID(), materials, recoverMaterials ? professionMaterials.size() : 0, products);
+    for (auto const& [category, count] : categories)
+        LOG_INFO("module", "AuctionMarket house {}: class {} subclass {} admitted {} item types",
+            config->GetAHID(), category.first, category.second, count);
 }
 
 StockCycle Snapshot(AHBConfig* config, AuctionHouseObject* house)
@@ -165,7 +290,8 @@ uint32 StockCycle::Pick(uint32& bin, uint32& count)
         if (!amount)
             continue;
         // Cover missing commodities first, then missing equipment/recipes, then repetitions.
-        bool commodity = entry.itemClass == 7 || entry.itemClass == 0 || entry.itemClass == 6;
+        bool commodity = entry.itemClass == 7 || entry.itemClass == 0 || entry.itemClass == 6 || IsProfessionMaterial(entry.item) ||
+            (professionProducts.count(entry.item) && (entry.itemClass == 3 || entry.itemClass == 16));
         uint32 tier = lots[entry.item] ? 2 : commodity ? 0 : 1;
         auto rank = std::make_tuple(tier,
             uint64(groupLots[entry.group]) * 12 / Weight(entry.itemClass), lots[entry.item]);

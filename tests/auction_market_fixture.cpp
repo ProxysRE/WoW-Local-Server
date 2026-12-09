@@ -44,7 +44,25 @@ int main()
     sSkillLineAbilityStore.rows={{171,1},{6,2}};
     spellMgr.spells[1].Effects={{SPELL_EFFECT_CREATE_ITEM,123}};
     spellMgr.spells[2].Effects={{SPELL_EFFECT_CREATE_ITEM,999}};
-    std::set<uint32> crafted;AddCraftedItems(crafted);assert(crafted==std::set<uint32>({123}));
+    ItemTemplate product;product.ItemId=123;objectMgr.templates[123]=product;
+    ItemTemplate dust;dust.ItemId=10940;dust.SubClass=12;dust.ItemLevel=5;objectMgr.templates[10940]=dust;
+    ItemTemplate scroll;scroll.ItemId=38679;scroll.Class=0;scroll.SubClass=6;scroll.ItemLevel=5;objectMgr.templates[38679]=scroll;
+    ItemTemplate bound=dust;bound.ItemId=999;bound.Bonding=BIND_WHEN_PICKED_UP;objectMgr.templates[999]=bound;
+    spellMgr.spells[1].Reagent={10940,999};
+    sSkillLineAbilityStore.rows.push_back({333,3});
+    spellMgr.spells[3].Effects={{SPELL_EFFECT_ENCHANT_ITEM,38679}};
+    std::set<uint32> crafted;AddCraftedItems(crafted);assert(crafted==std::set<uint32>({123,10940,38679}));
+    assert(IsProfessionMaterial(10940)&&AllowOverride(10940));
+    assert(!IsProfessionMaterial(999)&&!AllowOverride(999));
+    assert(AllowOverride(38679));
+    assert(SellerBasePrice(dust,false)==25&&SellerBasePrice(scroll,false)==25);
+    assert(SellerBasePrice(bound,false)==0);
+    auto unknown=dust;unknown.ItemId=998;assert(SellerBasePrice(unknown,false)==0);
+    dust.SellPrice=7;assert(SellerBasePrice(dust,false)==7);
+    dust.SellPrice=0;dust.BuyPrice=12;assert(SellerBasePrice(dust,false)==12);
+    basePrices[10940]=100;assert(SellerBasePrice(dust,false)==100);basePrices.clear();
+    enabled=false;assert(!AllowOverride(10940)&&!IsProfessionMaterial(10940)&&SellerBasePrice(dust,false)==0);enabled=true;
+    fallbackPricePercent=1;objectMgr.templates[10940].ItemLevel=1;assert(SellerBasePrice(objectMgr.templates[10940],false)>=1);fallbackPricePercent=100;
     Reset();Player p;Client c;Lot(1,12,10);Lot(2,25,20);Lot(3,200,1,123); // player lot must not be used
     Quote20(p,c);assert(c.quote.purchase.price==280);uint32 token=c.quote.token;
     Confirm(p,c);assert(p.gold==720&&dbGold==720);assert(!auctionMgr.house.GetAuction(1));

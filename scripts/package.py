@@ -142,6 +142,8 @@ def main():
     copy_tree(ROOT / "data", upgrade / "BotGearProgressionSource/data")
     market_sql_dir = runtime / "Source/data/sql/custom/db_world"
     market_sql_dir.mkdir(parents=True, exist_ok=True)
+    for migration in (ROOT / "overlays/mod-ah-bot/data/sql/db-world").glob("*.sql"):
+        shutil.copy2(migration, market_sql_dir / migration.name)
     shutil.copy2(ROOT / "overlays/mod-ah-bot/data/sql/db-world/2026_11_27_00_auction_market.sql", market_sql_dir)
 
     copy_tree(ROOT / "overlays/mod-transmog", upgrade / "WardrobeSource/mod-transmog")

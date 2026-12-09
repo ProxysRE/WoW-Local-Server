@@ -2,12 +2,14 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 
 ROOT = Path(__file__).resolve().parents[2]
 EXE_HASH = '5eaec99ad96c721e4c4b94e50fa05069d6b725f778432bd565e4c9c12ddc4b07'
-BUILD_COMMIT = '443900243df4bf0b6d03c6e02ed4efd0c377b06c'
+BUILD_COMMIT = os.environ.get('BLADEMASTER_BUILD_COMMIT', '443900243df4bf0b6d03c6e02ed4efd0c377b06c')
+BUILD_RUN = int(os.environ.get('BLADEMASTER_BUILD_RUN', '48177732099'))
 
 
 def digest(path):
@@ -32,7 +34,7 @@ def manifest(output, complete):
         assert sum(x['role'] == 'dbc' for x in entries) == 18
         assert sum(x['role'] == 'sql' for x in entries) == 9
     value = dict(format='blademaster.update/1', complete=complete, source_commit=BUILD_COMMIT,
-                 source_run=48177732099, client_exe_sha256=EXE_HASH,
+                 source_run=BUILD_RUN, client_exe_sha256=EXE_HASH,
                  previous_class_mpq_sha256=[], files=entries)
     (output / 'Update-Manifest.json').write_text(json.dumps(value, indent=2) + '\n', encoding='utf-8')
 
@@ -57,10 +59,10 @@ def public(runtime, mysql, output):
     copy_tree(server / 'Source/modules/mod-playerbots/data/sql/playerbots/updates',
               output / 'Server/Source/modules/mod-playerbots/data/sql/playerbots/updates')
     # Keep prior custom auction migration available; no existing module settings change.
-    auction = ROOT / 'overlays/mod-ah-bot/data/sql/db-world/2026_11_27_00_auction_market.sql'
-    destination = output / 'Server/Source/data/sql/custom/db_world' / auction.name
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(auction, destination)
+    for auction in sorted((ROOT / 'overlays/mod-ah-bot/data/sql/db-world').glob('*.sql')):
+        destination = output / 'Server/Source/data/sql/custom/db_world' / auction.name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(auction, destination)
     tools = output / 'Tools'
     tools.mkdir()
     for name in ['mysqldump.exe', 'mysql.exe']:
@@ -77,7 +79,7 @@ def public(runtime, mysql, output):
         shutil.copy2(ROOT / 'scripts/blademaster' / source, output / target)
     shutil.copy2(ROOT / 'docs/BLADEMASTER_UPDATE_RU.md', output / 'UPDATE_RU.md')
     (output / 'BUILD-PROOF.json').write_text(json.dumps(dict(
-        source_commit=BUILD_COMMIT, source_run=48177732099, cpp_compiled=True,
+        source_commit=BUILD_COMMIT, source_run=BUILD_RUN, cpp_compiled=True,
         runtime_verified=False, private_client_data_included=False), indent=2) + '\n', encoding='utf-8')
     manifest(output, False)
 

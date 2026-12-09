@@ -15,6 +15,9 @@ bool Enabled();
 uint32 ListingLimit();
 bool AllowOverride(uint32 item);
 void AddCraftedItems(std::set<uint32>& items);
+bool IsProfessionMaterial(uint32 item);
+uint64 SellerBasePrice(ItemTemplate const& item, bool useBuyPrice);
+void AuditCatalog(AHBConfig* config);
 struct StockCycle
 {
     struct Entry

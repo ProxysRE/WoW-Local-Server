@@ -7,7 +7,7 @@ SET @BM_START_OK = @BM_START_OK AND EXISTS (SELECT 1 FROM `trainer` WHERE `Id` =
 SET @BM_START_OK = @BM_START_OK AND EXISTS (SELECT 1 FROM `creature_template` WHERE `entry` = 197);
 SET @BM_START_OK = @BM_START_OK AND EXISTS (SELECT 1 FROM `quest_template` WHERE `ID` = 3100);
 SET @BM_START_OK = @BM_START_OK AND EXISTS (SELECT 1 FROM `quest_template_addon` WHERE `ID` = 3100);
-SET @BM_START_OK = @BM_START_OK AND EXISTS (SELECT 1 FROM `creature` WHERE `id1` = 911 AND `map` = 0);
+SET @BM_START_OK = @BM_START_OK AND EXISTS (SELECT 1 FROM `creature` WHERE `id` = 911 AND `map` = 0);
 SET @BM_START_OK = @BM_START_OK AND NOT EXISTS (SELECT 1 FROM `quest_template` WHERE `ID` = 910100 AND (`LogTitle` IS NULL OR `LogTitle` <> 'The Way of the Blade'));
 SET @BM_START_OK = @BM_START_OK AND NOT EXISTS (SELECT 1 FROM `quest_template_addon` WHERE `ID` = 910100 AND `AllowableClasses` <> 512);
 SET @BM_START_OK = @BM_START_OK AND NOT EXISTS (SELECT 1 FROM `quest_template_locale` WHERE `ID` = 910100 AND (`locale` <> 'ruRU' OR `Title` IS NULL OR `Title` <> 'Путь клинка'));
@@ -32,7 +32,7 @@ UPDATE `creature_template` SET `npcflag` = `npcflag` | 2 WHERE `entry` = 910001;
 
 -- Allocate a free spawn GUID; keep manually placed trainers and every other NPC.
 -- The Northshire warrior trainer provides the installed world's position/height.
-INSERT INTO `creature` (`id1`, `map`, `zoneId`, `areaId`, `spawnMask`, `phaseMask`,
+INSERT INTO `creature` (`id`, `map`, `zoneId`, `areaId`, `spawnMask`, `phaseMask`,
     `position_x`, `position_y`, `position_z`, `orientation`, `spawntimesecs`,
     `wander_distance`, `MovementType`, `Comment`)
 SELECT 910001, anchor.`map`, 12, 9, anchor.`spawnMask`, anchor.`phaseMask`,
@@ -40,8 +40,8 @@ SELECT 910001, anchor.`map`, 12, 9, anchor.`spawnMask`, anchor.`phaseMask`,
     anchor.`position_y` + 1.5 * SIN(anchor.`orientation` + PI()/2),
     anchor.`position_z`, anchor.`orientation`, 120, 0, 0, 'Blademaster: Northshire trainer'
 FROM `creature` anchor
-WHERE anchor.`id1` = 911 AND anchor.`map` = 0
-AND NOT EXISTS (SELECT 1 FROM `creature` WHERE `id1` = 910001 AND `map` = 0 AND `Comment` = 'Blademaster: Northshire trainer')
+WHERE anchor.`id` = 911 AND anchor.`map` = 0
+AND NOT EXISTS (SELECT 1 FROM `creature` WHERE `id` = 910001 AND `map` = 0 AND `Comment` = 'Blademaster: Northshire trainer')
 ORDER BY anchor.`guid` LIMIT 1;
 
 DELETE FROM `quest_template` WHERE `ID` = 910100;
