@@ -47,6 +47,7 @@ def test(case):
             query="SELECT COUNT(*) FROM creature WHERE id1=910001; SELECT npcflag FROM creature_template WHERE entry=910001; SELECT COUNT(*) FROM playercreateinfo_skills WHERE classMask=512 AND skill=415; SELECT COUNT(*) FROM playercreateinfo_spell_custom WHERE classmask=512 AND Spell=9078; SELECT AllowableClasses,PrevQuestID,SpecialFlags FROM quest_template_addon WHERE ID=910100; SELECT id FROM creature_queststarter WHERE quest=910100; SELECT id FROM creature_questender WHERE quest=910100; SELECT LogTitle FROM quest_template WHERE ID=3100; SELECT COUNT(*) FROM creature WHERE guid=1 AND id1=1;"
             expected='1\n51\n1\n1\n512\t7\t0\n197\n910001\nSimple Letter\n1\n'
             assert run(query,db).stdout==expected
+            assert run('SELECT COUNT(*) FROM playercreateinfo_skills WHERE classMask=512 AND skill IN (98,162); SELECT COUNT(*) FROM playercreateinfo_spell_custom WHERE classmask=512 AND Spell IN (203,668);',db).stdout=='2\n2\n'
             run(SQL,db)
             assert run(query,db).stdout==expected,'Migration changed state on second application'
             anchor=run("SELECT ROUND(SQRT(POW(c.position_x-a.position_x,2)+POW(c.position_y-a.position_y,2)),2),ABS(c.position_z-a.position_z)<0.001 FROM creature c JOIN creature a ON a.id1=911 WHERE c.id1=910001;",db).stdout

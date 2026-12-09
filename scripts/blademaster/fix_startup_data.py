@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from dbc import DBC
 from fix_create_layout import ArchiveAPI
-from startup_data import append_cloth
+from startup_data import append_starting_proficiencies
 
 
 def repair(bundle, library, output):
@@ -27,7 +27,7 @@ def repair(bundle, library, output):
         if entries['DBFilesClient/'+name+'.dbc']!=server: raise ValueError('Server/client DBC differ')
         tables[name]=DBC(server)
     before=dict(entries)
-    append_cloth(tables)
+    append_starting_proficiencies(tables)
     output.mkdir(parents=True)
     for name,t in tables.items():
         relative='DBFilesClient/'+name+'.dbc';data=t.bytes();entries[relative]=data
@@ -44,7 +44,7 @@ def repair(bundle, library, output):
     result=dict(manifest)
     result['verified_entries']={name:sha(data) for name,data in entries.items()}
     result['mpq_sha256']=sha(destination.read_bytes())
-    result['startup_fix']={'cloth_skill':415,'cloth_spell':9078,'changed_entries':changed,'previous_mpq_sha256':manifest['mpq_sha256'],'game_verified':False}
+    result['startup_fix']={'cloth_skill':415,'cloth_spell':9078,'unarmed_skill':162,'unarmed_spell':203,'language_skill':98,'language_spell':668,'changed_entries':changed,'previous_mpq_sha256':manifest['mpq_sha256'],'game_verified':False}
     (output/'client-package-manifest.json').write_text(json.dumps(result,indent=2)+'\n')
     return result
 
@@ -52,4 +52,4 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--bundle',type=Path,required=True);p.add_argument('--stormlib',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
     a=p.parse_args();r=repair(a.bundle,a.stormlib,a.output)
-    print('Verified 25 MPQ entries; appended cloth rows to exactly two matching server/client DBCs:',r['mpq_sha256'])
+    print('Verified 25 MPQ entries; appended native starting proficiency rows to exactly two matching server/client DBCs:',r['mpq_sha256'])

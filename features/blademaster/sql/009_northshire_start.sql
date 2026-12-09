@@ -21,9 +21,13 @@ INSERT INTO `bm_startup_requires_owned_trainer_and_northshire` VALUES (1);
 INSERT INTO `bm_startup_requires_owned_trainer_and_northshire` SELECT 1 WHERE NOT @BM_START_OK;
 
 INSERT IGNORE INTO `playercreateinfo_skills` (`raceMask`, `classMask`, `skill`, `rank`, `comment`)
-VALUES (1, 512, 415, 0, 'Blademaster - Cloth');
+VALUES (1, 512, 415, 0, 'Blademaster - Cloth'),
+(1, 512, 162, 0, 'Blademaster - Unarmed'),
+(1, 512, 98, 0, 'Blademaster - Common language');
 INSERT IGNORE INTO `playercreateinfo_spell_custom` (`racemask`, `classmask`, `Spell`, `Note`)
-VALUES (1, 512, 9078, 'Blademaster - Cloth');
+VALUES (1, 512, 9078, 'Blademaster - Cloth'),
+(1, 512, 203, 'Blademaster - Unarmed'),
+(1, 512, 668, 'Blademaster - Common language');
 UPDATE `creature_template` SET `npcflag` = `npcflag` | 2 WHERE `entry` = 910001;
 
 -- Allocate a free spawn GUID; keep manually placed trainers and every other NPC.
