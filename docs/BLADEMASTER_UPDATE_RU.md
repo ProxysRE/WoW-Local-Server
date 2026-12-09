@@ -8,13 +8,18 @@ run 48177732099, commit 443900243df4bf0b6d03c6e02ed4efd0c377b06c.
 
 ## Установка
 
-1. Закройте WoW, worldserver и authserver. MySQL оставьте работающим.
+1. Закройте обновляемый WoW и его worldserver/authserver. Другой клиент (например WoW Forever) можно оставить открытым. MySQL оставьте работающим.
 2. Распакуйте весь архив в отдельную папку, например D:\Blademaster-Update.
 3. Откройте PowerShell в распакованной папке и выполните:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-Update.ps1 -ServerPath 'D:\WoW Server' -ClientPath 'D:\World of Warcraft - Wrath of the Lich King 3.3.5a'
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-Update.ps1 -ServerPath 'D:\WoW Server\Server' -ClientPath 'D:\World of Warcraft - Wrath of the Lich King 3.3.5a'
 ```
+
+Рабочая папка этого сервера — `D:\WoW Server\Server`. Можно указать и родительскую
+`D:\WoW Server`: установщик распознает единственный подкаталог Server с конфигами.
+Он не ищет конфиги в резервных копиях. Проверка процессов учитывает путь к exe,
+поэтому другая установленная игра с процессом Wow.exe не мешает обновлению.
 
 Скрипт проверит файлы и версию клиента, прочитает подключения из ваших конфигов,
 создаст резервные копии четырёх баз и заменяемых файлов. Только после успешного
@@ -38,14 +43,14 @@ SourceDirectory; прочие DBC остаются на месте. SQL пере
 ## Откат
 
 Установщик напечатает путь вида:
-`D:\WoW Server\UpdateBackups\Blademaster-YYYYMMDD-HHMMSS-fff`.
+`D:\WoW Server\Server\UpdateBackups\Blademaster-YYYYMMDD-HHMMSS-fff`.
 Сохраните распакованный архив: в нём находятся инструменты восстановления.
 
 Закройте WoW и серверные процессы, оставьте MySQL работающим и выполните из папки
 обновления, подставив напечатанный путь:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Restore-Update.ps1 -BackupPath 'D:\WoW Server\UpdateBackups\Blademaster-YYYYMMDD-HHMMSS-fff'
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Restore-Update.ps1 -BackupPath 'D:\WoW Server\Server\UpdateBackups\Blademaster-YYYYMMDD-HHMMSS-fff'
 ```
 
 Откат восстанавливает все четыре базы на момент установки, поэтому последующий

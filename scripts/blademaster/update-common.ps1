@@ -19,9 +19,41 @@ function Resolve-BMSettingPath([string]$Root, [string]$Value) {
     if (-not [IO.Path]::IsPathRooted($Value)) { $Value = Join-Path $Root $Value }
     return [IO.Path]::GetFullPath($Value)
 }
-function Assert-BMStopped {
-    if (@(Get-Process -Name worldserver,authserver,Wow -ErrorAction SilentlyContinue).Count) {
-        throw 'Close worldserver, authserver and WoW first. Leave MySQL running.'
+function Resolve-BMServerRoot([string]$Path) {
+    $root = (Resolve-Path -LiteralPath $Path).Path
+    # Only the explicit root and its conventional Server child are candidates.
+    # Never recursively select UpdateBackups or a stray executable without configs.
+    foreach ($candidate in @($root, (Join-Path $root 'Server'))) {
+        $ready = $true
+        foreach ($relative in @('worldserver.exe','configs/worldserver.conf','configs/authserver.conf','configs/modules/playerbots.conf')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $candidate $relative) -PathType Leaf)) { $ready=$false; break }
+        }
+        if ($ready) { return [IO.Path]::GetFullPath($candidate) }
+    }
+    throw "No configured server found at '$root' or its Server subfolder. Nothing installed."
+}
+function Assert-BMStopped([string]$Server, [string]$Client) {
+    $targets = @((Join-Path $Server 'worldserver.exe'), (Join-Path $Server 'authserver.exe'), (Join-Path $Client 'WoW.exe')) |
+        ForEach-Object { [IO.Path]::GetFullPath($_) }
+    $unknownPath = $false
+    foreach ($runningProcess in @(Get-Process -Name worldserver,authserver,Wow -ErrorAction SilentlyContinue)) {
+        $executable = $null
+        try { $executable = $runningProcess.Path } catch { $unknownPath=$true }
+        if ([string]::IsNullOrWhiteSpace($executable)) { $unknownPath=$true; continue }
+        if ([IO.Path]::GetFullPath($executable) -in $targets) {
+            throw "Close the target process: $executable (PID $($runningProcess.Id)). Leave MySQL running."
+        }
+    }
+    # A protected process may hide its path. Do not block unrelated installations;
+    # instead verify that the actual target executables can be opened exclusively.
+    if ($unknownPath) {
+        foreach ($target in $targets) {
+            if (-not (Test-Path -LiteralPath $target -PathType Leaf)) { continue }
+            $probe = $null
+            try { $probe = [IO.File]::Open($target, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None) }
+            catch { throw "Cannot verify that the target executable is stopped: $target. Nothing installed." }
+            finally { if ($probe) { $probe.Dispose() } }
+        }
     }
 }
 function Protect-BMDirectory([string]$Path) {

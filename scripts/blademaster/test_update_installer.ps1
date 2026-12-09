@@ -14,6 +14,7 @@ using System;
 using System.IO;
 class DatabaseFixture {
     static int Main(string[] values) {
+        if (values.Length == 1 && values[0] == "--hold") { System.Threading.Thread.Sleep(120000); return 0; }
         string cnf = null, result = null;
         foreach (string value in values) {
             if (value.StartsWith("--defaults-extra-file=")) cnf = value.Substring(22);
@@ -47,7 +48,7 @@ function Fixture([string]$Name) {
     foreach ($path in @($server,$client,$payload,(Join-Path $data 'dbc'),(Join-Path $source 'data/sql'))) { New-Item $path -ItemType Directory -Force | Out-Null }
     Put (Join-Path $server 'authserver.exe') 'old auth'
     Put (Join-Path $server 'worldserver.exe') 'old world'
-    Put (Join-Path $client 'WoW.exe') 'fixture executable'
+    Copy-Item $fakeExe (Join-Path $client 'WoW.exe')
     $connection = '127.0.0.1;3306;root;secret\quote"pass;'
     # Unquoted connection allows an embedded quote, as the core parser does.
     Put (Join-Path $server 'configs/worldserver.conf') (@(
@@ -114,6 +115,45 @@ try {
     Check (-not (Test-Path (Join-Path $f.Client 'Data/ruRU/patch-ruRU-B.MPQ'))) 'New MPQ not removed on rollback'
     Check (@(Get-Content $f.Log).Count -eq 8) 'Four database restores required'
     Write-Host 'PASS: install, external paths, config preservation, database and file rollback'
+
+    $f=Fixture 'nested-root'
+    $parent = Join-Path (Split-Path -Parent $f.Server) 'WoW Server'
+    New-Item $parent -ItemType Directory | Out-Null
+    $nested = Join-Path $parent 'Server'
+    Move-Item $f.Server $nested
+    $f.Server = $nested
+    $env:BM_ORIGINAL_EXE = Join-Path $nested 'authserver.exe'
+    Put (Join-Path $parent 'worldserver.exe') 'stray old binary'
+    # A complete-looking backup must never be selected or touched.
+    $decoy = Join-Path $nested 'UpdateBackups/old'
+    New-Item $decoy -ItemType Directory -Force | Out-Null
+    Copy-Item (Join-Path $nested 'configs') (Join-Path $decoy 'configs') -Recurse
+    Put (Join-Path $decoy 'worldserver.exe') 'backup binary'
+    $foreign = Join-Path $root 'WoW Forever/Wow.exe'
+    New-Item (Split-Path -Parent $foreign) -ItemType Directory -Force | Out-Null
+    Copy-Item $fakeExe $foreign
+    $foreignProcess = Start-Process -FilePath $foreign -ArgumentList '--hold' -PassThru
+    try {
+        & (Join-Path $f.Payload 'Install-Update.ps1') -ServerPath $parent -ClientPath $f.Client
+        Check ((Get-Content (Join-Path $nested 'authserver.exe') -Raw) -eq 'new authserver.exe') 'Nested server not installed'
+        Check ((Get-Content (Join-Path $parent 'worldserver.exe') -Raw) -eq 'stray old binary') 'Parent stray executable changed'
+        Check ((Get-Content (Join-Path $decoy 'worldserver.exe') -Raw) -eq 'backup binary') 'Backup directory changed'
+        $backup=(Get-ChildItem (Join-Path $nested 'UpdateBackups') -Directory | Where-Object Name -like 'Blademaster-*' | Select-Object -First 1).FullName
+        & (Join-Path $f.Payload 'Restore-Update.ps1') -BackupPath $backup
+        Check (-not $foreignProcess.HasExited) 'Unrelated client was stopped'
+    }
+    finally { if (-not $foreignProcess.HasExited) { Stop-Process -Id $foreignProcess.Id -Force; $foreignProcess.WaitForExit() }; $foreignProcess.Dispose() }
+    Write-Host 'PASS: parent Server layout, stray exe/backup preservation, foreign WoW during install and restore'
+
+    $f=Fixture 'running-target'
+    $targetProcess=Start-Process -FilePath (Join-Path $f.Client 'WoW.exe') -ArgumentList '--hold' -PassThru
+    try {
+        Must-Fail $f
+        Check (-not (Test-Path $f.Log)) 'Database backup started while target client was running'
+        Check (-not $targetProcess.HasExited) 'Installer stopped target client itself'
+    }
+    finally { if (-not $targetProcess.HasExited) { Stop-Process -Id $targetProcess.Id -Force; $targetProcess.WaitForExit() }; $targetProcess.Dispose() }
+    Write-Host 'PASS: actual target client blocks update before any database or file changes'
 
     $f=Fixture 'bad-hash'
     Put (Join-Path $f.Payload 'SQL/001_class.sql') 'damaged'

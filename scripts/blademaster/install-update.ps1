@@ -5,9 +5,11 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Update-Common.ps1')
-Assert-BMStopped
-$server = (Resolve-Path -LiteralPath $ServerPath).Path
+$server = Resolve-BMServerRoot $ServerPath
 $client = (Resolve-Path -LiteralPath $ClientPath).Path
+Assert-BMStopped $server $client
+Write-Host "Target server: $server"
+Write-Host "Target client: $client"
 if ($server -eq $client -or $server -eq $PSScriptRoot -or $client -eq $PSScriptRoot) { throw 'Payload, client and server must be separate folders' }
 $world = Join-Path $server 'configs/worldserver.conf'
 $auth = Join-Path $server 'configs/authserver.conf'
