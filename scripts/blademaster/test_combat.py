@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from build_dbc import build, REQUIRED, GT_BASE, GT_LEVEL
-from combat_data import FEATURE, generated_sources, load_data, WEAPON_MASK
+from combat_data import FEATURE, generated_sources, load_data, WEAPON_MASK, float_bits
 from dbc import DBC
 import mastery_data
 import deception_data
@@ -133,7 +133,7 @@ class CombatDataTests(unittest.TestCase):
         self.assertEqual(line[89:91], [15, 15])
         self.assertEqual(line[92:94], [32, 32])
         self.assertEqual(thrown[46], 34)
-        self.assertEqual(thrown[47], 0)  # no inherited thrown-weapon missile handling
+        self.assertEqual(thrown[47], float_bits(50.0))  # explicit native weapon-missile travel speed
         self.assertFalse(thrown[4] & 0x2)
 
     def test_exposure_is_separate_per_owner_and_does_not_reduce_raid_armor(self):
