@@ -74,7 +74,7 @@ function Fixture([string]$Name) {
     foreach ($i in 1..18) { Put (Join-Path $payload "ServerData/dbc/Table$i.dbc") "new dbc $i" }
     Put (Join-Path $data 'dbc/Table1.dbc') 'old dbc'
     Put (Join-Path $data 'dbc/Preserved.dbc') 'unrelated dbc'
-    foreach ($i in 1..9) { Put (Join-Path $payload "SQL/00${i}_class.sql") "SELECT $i;" }
+    foreach ($i in 1..11) { Put (Join-Path $payload ("SQL/{0:D3}_class.sql" -f $i)) "SELECT $i;" }
     Put (Join-Path $payload 'Client/Data/ruRU/patch-ruRU-B.MPQ') 'class MPQ'
     foreach ($name in @('ACBlademaster.toc','Cost.lua','Data.lua')) { Put (Join-Path $payload ('Client/Interface/AddOns/ACBlademaster/' + $name)) 'class addon' }
     foreach ($file in Get-ChildItem $payload -Recurse -File | Where-Object Extension -ne '.ps1') {

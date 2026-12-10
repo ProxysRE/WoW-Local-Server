@@ -73,7 +73,7 @@ def load_data():
             and 1 <= tuning["abilities"]["M03"]["distance"] <= 5):
         raise DBCError("Invalid buff/movement budget")
     movement = tuning["movement"]
-    if not (10 <= movement["speed_xy"] <= 30 and 1 <= movement["speed_z"] <= 6
+    if not (10 <= movement["speed_xy"] <= 80 and 10 <= movement["backstep_speed_xy"] <= 28 and 1 <= movement["speed_z"] <= 6
             and 20 <= movement["landing_poll_ms"] <= 100 and 1 <= movement["landing_max_polls"] <= 100):
         raise DBCError("Invalid landing budget")
     area = tuning["area"]
@@ -117,6 +117,7 @@ def generated_sources() -> dict[Path, str]:
             "LANDING_POLL_MS": tuning["movement"]["landing_poll_ms"],
             "LANDING_MAX_POLLS": tuning["movement"]["landing_max_polls"]}.items()) + "\n"
         + f"inline constexpr float JUMP_SPEED_XY = {tuning['movement']['speed_xy']}f;\n"
+        + f"inline constexpr float BACKSTEP_SPEED_XY = {tuning['movement']['backstep_speed_xy']}f;\n"
         + f"inline constexpr float JUMP_SPEED_Z = {tuning['movement']['speed_z']}f;\n"
         + f"inline constexpr float BACKSTEP_DISTANCE = {tuning['abilities']['M03']['distance']}f;\n"
         + "}\n\n#endif\n"
@@ -218,6 +219,12 @@ def append_combat(tables: dict[str, DBC], source: Path) -> dict:
         row = base(entry, NAMES[code][0], abilities[code]["name_ru"], description)
         appearance = spells.by_id(APPEARANCE_DONORS[code])
         row[131:135] = appearance[131:135]  # visual/icon only, never donor effects or attributes
+        if code == "A07":
+            # Native missile timing is separate from SpellVisual; without speed
+            # the weapon missile has no travel window on the client.
+            if tuning["projectile"] != {"speed": 50.0, "appearance_spell_id": 57755}:
+                raise DBCError("Unexpected reviewed thrown-weapon projectile contract")
+            row[47] = float_bits(tuning["projectile"]["speed"])
         row[4], row[29] = 0x10, data["cooldown_ms"]  # ability, ordinary cooldown
         row[38], row[39], row[42], row[46] = data["level"], data["level"], data["energy"], data["range_id"]
         if code in advanced_data.NAMES:

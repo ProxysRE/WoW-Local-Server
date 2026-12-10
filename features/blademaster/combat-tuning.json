@@ -297,9 +297,14 @@
   },
   "movement": {
     "impact_spell_id": 903004,
-    "speed_xy": 20.0,
+    "speed_xy": 80.0,
     "speed_z": 4.0,
     "landing_poll_ms": 50,
-    "landing_max_polls": 40
+    "landing_max_polls": 40,
+    "backstep_speed_xy": 20.0
+  },
+  "projectile": {
+    "speed": 50.0,
+    "appearance_spell_id": 57755
   }
 }

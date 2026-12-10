@@ -59,7 +59,8 @@ inline constexpr std::uint32_t PASSIVE_IMAGE_LIFETIME_MS = 6000;
 inline constexpr std::uint32_t SWEEP_DELAY_MS = 250;
 inline constexpr std::uint32_t LANDING_POLL_MS = 50;
 inline constexpr std::uint32_t LANDING_MAX_POLLS = 40;
-inline constexpr float JUMP_SPEED_XY = 20.0f;
+inline constexpr float JUMP_SPEED_XY = 80.0f;
+inline constexpr float BACKSTEP_SPEED_XY = 20.0f;
 inline constexpr float JUMP_SPEED_Z = 4.0f;
 inline constexpr float BACKSTEP_DISTANCE = 4.0f;
 }

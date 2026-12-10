@@ -5,6 +5,8 @@ on:
     paths:
       - .github/workflows/blademaster-startup.yml
       - features/blademaster/sql/009_northshire_start.sql
+      - features/blademaster/sql/010_live_stat_coefficients.sql
+      - features/blademaster/sql/011_town_trainers.sql
       - scripts/blademaster/startup_data.py
       - scripts/blademaster/fix_startup_data.py
       - scripts/blademaster/test_startup.py

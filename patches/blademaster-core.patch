@@ -587,3 +587,81 @@ index 502a8a743..c5cca8d08 100644
  };
  
  enum TradeStatus
+diff --git a/src/server/game/Movement/Spline/MoveSplineInitArgs.h b/src/server/game/Movement/Spline/MoveSplineInitArgs.h
+--- a/src/server/game/Movement/Spline/MoveSplineInitArgs.h
++++ b/src/server/game/Movement/Spline/MoveSplineInitArgs.h
+@@ -58,6 +58,7 @@
+         uint32 splineId{0};
+         float initialOrientation{0.f};
+         bool HasVelocity{false};
++        bool fastBlademasterLeap{false};
+         bool TransformForTransport{true};
+         bool walk;
+ 
+diff --git a/src/server/game/Movement/Spline/MoveSplineInit.h b/src/server/game/Movement/Spline/MoveSplineInit.h
+--- a/src/server/game/Movement/Spline/MoveSplineInit.h
++++ b/src/server/game/Movement/Spline/MoveSplineInit.h
+@@ -143,6 +143,7 @@
+          * velocity shouldn't be negative
+          */
+         void SetVelocity(float velocity);
++        void AllowFastBlademasterLeap() { args.fastBlademasterLeap = true; }
+ 
+         PointsArray& Path() { return args.path; }
+ 
+diff --git a/src/server/game/Movement/Spline/MoveSplineInit.cpp b/src/server/game/Movement/Spline/MoveSplineInit.cpp
+--- a/src/server/game/Movement/Spline/MoveSplineInit.cpp
++++ b/src/server/game/Movement/Spline/MoveSplineInit.cpp
+@@ -104,7 +104,14 @@
+         }
+ 
+         // limit the speed in the same way the client does
+-        args.velocity = std::min(args.velocity, args.flags.catmullrom || args.flags.flying ? 50.0f : std::max(28.0f, unit->GetSpeed(MOVE_RUN) * 4.0f));
++        float speedLimit = args.flags.catmullrom || args.flags.flying ? 50.0f : std::max(28.0f, unit->GetSpeed(MOVE_RUN) * 4.0f);
++        // Explicit opt-in only for the local class leap. Ordinary movement and
++        // every existing jump keep the upstream cap. Packet duration and the
++        // server spline are both calculated from the same bounded velocity.
++        if (args.fastBlademasterLeap && args.flags.parabolic && unit->GetTypeId() == TYPEID_PLAYER
++            && unit->getClass() == CLASS_BLADEMASTER)
++            speedLimit = 80.0f;
++        args.velocity = std::min(args.velocity, speedLimit);
+ 
+         if (!args.Validate(unit))
+             return 0;
+diff --git a/src/server/game/Movement/MotionMaster.h b/src/server/game/Movement/MotionMaster.h
+--- a/src/server/game/Movement/MotionMaster.h
++++ b/src/server/game/Movement/MotionMaster.h
+@@ -254,9 +254,9 @@
+     void MoveCharge(PathGenerator const& path, float speed = SPEED_CHARGE, ObjectGuid targetGUID = ObjectGuid::Empty);
+     void MoveKnockbackFrom(float srcX, float srcY, float speedXY, float speedZ, bool allowClientControlled = false);
+     void MoveJumpTo(float angle, float speedXY, float speedZ);
+-    void MoveJump(Position const& pos, float speedXY, float speedZ, uint32 id = 0)
+-    { MoveJump(pos.m_positionX, pos.m_positionY, pos.m_positionZ, speedXY, speedZ, id); };
+-    void MoveJump(float x, float y, float z, float speedXY, float speedZ, uint32 id = 0, Unit const* target = nullptr);
++    void MoveJump(Position const& pos, float speedXY, float speedZ, uint32 id = 0, bool fastBlademasterLeap = false)
++    { MoveJump(pos.m_positionX, pos.m_positionY, pos.m_positionZ, speedXY, speedZ, id, nullptr, fastBlademasterLeap); };
++    void MoveJump(float x, float y, float z, float speedXY, float speedZ, uint32 id = 0, Unit const* target = nullptr, bool fastBlademasterLeap = false);
+     void MoveCirclePath(float x, float y, float z, float radius, bool clockwise, uint8 stepCount,
+         ForcedMovement forcedMovement = FORCED_MOVEMENT_NONE, float speed = 0.0f);
+     void MoveFall(uint32 id = 0, bool addFlagForNPC = false);
+diff --git a/src/server/game/Movement/MotionMaster.cpp b/src/server/game/Movement/MotionMaster.cpp
+--- a/src/server/game/Movement/MotionMaster.cpp
++++ b/src/server/game/Movement/MotionMaster.cpp
+@@ -673,7 +673,7 @@
+ /**
+  * @brief The unit will jump to a specific point
+  */
+-void MotionMaster::MoveJump(float x, float y, float z, float speedXY, float speedZ, uint32 id, Unit const* target)
++void MotionMaster::MoveJump(float x, float y, float z, float speedXY, float speedZ, uint32 id, Unit const* target, bool fastBlademasterLeap)
+ {
+     LOG_DEBUG("movement.motionmaster", "Unit ({}) jump to point (X: {} Y: {} Z: {})", _owner->GetGUID().ToString(), x, y, z);
+ 
+@@ -687,6 +687,8 @@
+     init.MoveTo(x, y, z);
+     init.SetParabolic(max_height, 0);
+     init.SetVelocity(speedXY);
++    if (fastBlademasterLeap)
++        init.AllowFastBlademasterLeap();
+     if (target)
+         init.SetFacing(target);
+ 

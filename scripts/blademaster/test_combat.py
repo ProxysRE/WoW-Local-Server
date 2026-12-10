@@ -43,6 +43,17 @@ class CombatDataTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.temp.cleanup()
 
+    def test_throw_has_native_weapon_missile_timing_and_leap_is_four_times_faster(self):
+        import struct
+        shot=self.spells.by_id(self.abilities['A07']['spell_id'])
+        donor=self.spells.by_id(57755)
+        speed=struct.unpack('<f',struct.pack('<I',shot[47]))[0]
+        self.assertEqual(speed,50.0)
+        self.assertEqual(shot[131:133],donor[131:133])
+        self.assertEqual(self.tuning['movement']['speed_xy'],80.0)
+        self.assertEqual(self.tuning['movement']['backstep_speed_xy'],20.0)
+        self.assertEqual(self.tuning['movement']['speed_z'],4.0)
+
     def test_existing_game_records_are_unchanged(self):
         for name in REQUIRED:
             if name in (*GT_BASE, *GT_LEVEL, "gtoctclasscombatratingscalar"):

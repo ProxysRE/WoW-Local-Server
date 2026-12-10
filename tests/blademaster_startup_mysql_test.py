@@ -78,6 +78,45 @@ def test_market_prices():
     finally:run('DROP DATABASE '+db+';')
 
 
+def test_live_coefficients_and_town_trainers():
+    db='bm_live_'+uuid.uuid4().hex
+    run('CREATE DATABASE '+db+' CHARACTER SET utf8mb4;')
+    try:
+        run(SCHEMA,db)
+        names=['gtchancetomeleecrit','gtchancetospellcrit','gtregenhpperspt','gtregenmpperspt','gtoctregenhp']
+        for name in names:
+            run('CREATE TABLE '+name+'_dbc (ID INT PRIMARY KEY,Data FLOAT);',db)
+            rows=[(300+i,0.004118 if i==2 else 0.00355 if i==5 else 0.001) for i in range(100)]
+            rows += [(900+i,0.01) for i in range(100)]
+            rows += [(100+i,0.003) for i in range(100)]
+            run('INSERT INTO '+name+'_dbc VALUES '+','.join('(%s,%s)'%row for row in rows)+';',db)
+        for name in ['gtchancetomeleecritbase','gtchancetospellcritbase']:
+            run('CREATE TABLE '+name+'_dbc (ID INT PRIMARY KEY,Data FLOAT); INSERT INTO '+name+'_dbc VALUES (3,-0.00295),(9,0.2),(1,0.031);',db)
+        run('CREATE TABLE gtoctclasscombatratingscalar_dbc (ID INT PRIMARY KEY,Data FLOAT); INSERT INTO gtoctclasscombatratingscalar_dbc VALUES '+','.join('(%s,1)'%i for i in range(97,129))+';',db)
+        migration=(ROOT/'features/blademaster/sql/010_live_stat_coefficients.sql').read_text()
+        for _ in range(2): run(migration,db)
+        for name in names:
+            assert run('SELECT COUNT(*) FROM '+name+'_dbc b JOIN '+name+'_dbc r ON r.ID=b.ID-600 WHERE b.ID BETWEEN 900 AND 999 AND b.Data=r.Data; SELECT COUNT(*) FROM '+name+'_dbc WHERE ID BETWEEN 100 AND 199 AND ABS(Data-0.003)<0.000001;',db).stdout=='100\n100\n'
+        stats=run('SELECT ROUND((b.Data+25*r.Data)*100,4) FROM gtchancetomeleecritbase_dbc b JOIN gtchancetomeleecrit_dbc r ON r.ID=902 WHERE b.ID=9; SELECT ROUND((b.Data+31*r.Data)*100,4) FROM gtchancetomeleecritbase_dbc b JOIN gtchancetomeleecrit_dbc r ON r.ID=905 WHERE b.ID=9;',db).stdout.strip().splitlines()
+        assert abs(float(stats[0])-10.0)<0.001 and abs(float(stats[1])-10.71)<0.001,stats
+        run('DELETE FROM gtchancetomeleecrit_dbc WHERE ID=399; UPDATE gtchancetomeleecritbase_dbc SET Data=0.123 WHERE ID=9;',db)
+        assert run(migration,db,check=False).returncode
+        assert abs(float(run('SELECT Data FROM gtchancetomeleecritbase_dbc WHERE ID=9;',db).stdout)-0.123)<0.00001
+        run("INSERT INTO creature (id,map,position_x,position_y,position_z,orientation) VALUES (913,0,-9461.85,109.353,57.8784,2.6529),(5479,0,-8689.32,323.237,109.521,1.29154);",db)
+        towns=(ROOT/'features/blademaster/sql/011_town_trainers.sql').read_text()
+        for _ in range(2):run(towns,db)
+        assert run('SELECT COUNT(*) FROM creature WHERE id=910001; SELECT COUNT(*) FROM creature WHERE id IN (911,913,5479);',db).stdout=='2\n3\n'
+        for name,anchor in [('Goldshire',913),('Stormwind',5479)]:
+            delta=run("SELECT ROUND(SQRT(POW(c.position_x-a.position_x,2)+POW(c.position_y-a.position_y,2)),2),ABS(c.position_z-a.position_z)<0.001 FROM creature c JOIN creature a ON a.id="+str(anchor)+" WHERE c.Comment='Blademaster: "+name+" trainer';",db).stdout.strip().split('\t')
+            assert abs(float(delta[0])-1.5)<0.02 and delta[1]=='1',delta
+        run('DELETE FROM creature WHERE id=5479;',db)
+        assert run(towns,db,check=False).returncode
+        assert run('SELECT COUNT(*) FROM creature WHERE id=910001;',db).stdout=='2\n'
+        print('PASS: live SQL coefficient overrides, screenshot regression, isolation, guards and town trainers')
+    finally:run('DROP DATABASE '+db+';')
+
+
 if __name__=='__main__':
     for case in ['success','foreign-quest','missing-anchor','wrong-trainer']:test(case)
     test_market_prices()
+    test_live_coefficients_and_town_trainers()

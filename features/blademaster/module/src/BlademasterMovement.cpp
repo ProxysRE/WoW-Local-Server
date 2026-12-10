@@ -165,7 +165,7 @@ class spell_blademaster_movement : public SpellScript
         uint32 const instance = player->GetInstanceId();
         if (!backstep)
             player->AtTargetAttacked(GetHitUnit(), true);
-        player->GetMotionMaster()->MoveJump(landing, JUMP_SPEED_XY, JUMP_SPEED_Z);
+        player->GetMotionMaster()->MoveJump(landing, backstep ? BACKSTEP_SPEED_XY : JUMP_SPEED_XY, JUMP_SPEED_Z, 0, !backstep);
         sScriptMgr->AnticheatSetUnderACKmount(player);
         if (!backstep)
             player->m_Events.AddEventAtOffset([owner, victim, map, instance, serial, landing]()

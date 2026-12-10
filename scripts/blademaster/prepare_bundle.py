@@ -13,7 +13,8 @@ from dbc import DBC
 ROOT = Path(__file__).resolve().parents[2]
 SQL_ORDER = ('001_prototype_world.sql', '002_combat_scripts.sql', '003_image_template.sql',
              '004_attack_power_group.sql', '005_mastery_procs.sql', '006_deception_charges.sql',
-             '007_defense_procs.sql', '008_training.sql', '009_northshire_start.sql')
+             '007_defense_procs.sql', '008_training.sql', '009_northshire_start.sql',
+             '010_live_stat_coefficients.sql', '011_town_trainers.sql')
 
 
 def digest(path):
