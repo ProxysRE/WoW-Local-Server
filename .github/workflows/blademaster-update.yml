@@ -7,6 +7,9 @@ on:
       - scripts/blademaster/*update*.ps1
       - scripts/blademaster/test_update_installer.ps1
       - scripts/blademaster/package_update.py
+      - scripts/blademaster/apply_visuals.py
+      - scripts/blademaster/test_visuals.py
+      - docs/BLADEMASTER_VISUALS_RU.md
       - docs/BLADEMASTER_UPDATE_RU.md
   workflow_dispatch:
 permissions:
@@ -23,6 +26,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Test visual mutation guards with synthetic tables
+        run: python scripts/blademaster/test_visuals.py
       - name: Test real installer under Windows PowerShell 5.1
         shell: powershell
         run: ./scripts/blademaster/test_update_installer.ps1

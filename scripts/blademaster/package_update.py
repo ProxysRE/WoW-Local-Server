@@ -32,7 +32,7 @@ def manifest(output, complete):
             if path.is_file() and path.name not in {'.gitkeep', '.dummy'}:
                 entries.append(dict(path=path.relative_to(output).as_posix(), role=role, sha256=digest(path)))
     if complete:
-        assert sum(x['role'] == 'dbc' for x in entries) == 18
+        assert sum(x['role'] == 'dbc' for x in entries) in (18, 19)
         assert sum(x['role'] == 'sql' for x in entries) == 11
     value = dict(format='blademaster.update/1', complete=complete, source_commit=BUILD_COMMIT,
                  source_run=BUILD_RUN, client_exe_sha256=EXE_HASH,

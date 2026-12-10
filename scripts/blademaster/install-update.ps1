@@ -81,7 +81,7 @@ foreach ($file in $manifest.files) {
         [void]$plan.Add(@{ Input=$inputFile; Destination=$destination; Hash=$file.sha256 })
     }
 }
-if (@($manifest.files | Where-Object role -eq 'dbc').Count -ne 18 -or @($manifest.files | Where-Object role -eq 'sql').Count -ne 11) { throw 'Incomplete class DBC/SQL payload' }
+if (@($manifest.files | Where-Object role -eq 'dbc').Count -notin @(18,19) -or @($manifest.files | Where-Object role -eq 'sql').Count -ne 11) { throw 'Incomplete class DBC/SQL payload' }
 foreach ($required in @('Server/authserver.exe','Server/worldserver.exe','Client/Data/ruRU/patch-ruRU-B.MPQ','Client/Interface/AddOns/ACBlademaster/ACBlademaster.toc','Client/Interface/AddOns/ACBlademaster/Cost.lua','Client/Interface/AddOns/ACBlademaster/Data.lua','Tools/mysql.exe','Tools/mysqldump.exe')) {
     if ($required -notin @($manifest.files.path)) { throw "Missing manifest entry: $required" }
 }

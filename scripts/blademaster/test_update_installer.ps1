@@ -38,7 +38,7 @@ class DatabaseFixture {
     }
 }
 '@
-function Fixture([string]$Name) {
+function Fixture([string]$Name, [int]$DbcCount = 19) {
     $base = Join-Path $root $Name
     $server = Join-Path $base 'Server with spaces'
     $client = Join-Path $base 'Client with spaces'
@@ -71,7 +71,7 @@ function Fixture([string]$Name) {
     $files = New-Object Collections.ArrayList
     foreach ($name in @('authserver.exe','worldserver.exe')) { Put (Join-Path $payload ('Server/' + $name)) ('new ' + $name) }
     Put (Join-Path $payload 'Server/Source/data/sql/updates/db_world/core.sql') 'core update'
-    foreach ($i in 1..18) { Put (Join-Path $payload "ServerData/dbc/Table$i.dbc") "new dbc $i" }
+    foreach ($i in 1..$DbcCount) { Put (Join-Path $payload "ServerData/dbc/Table$i.dbc") "new dbc $i" }
     Put (Join-Path $data 'dbc/Table1.dbc') 'old dbc'
     Put (Join-Path $data 'dbc/Preserved.dbc') 'unrelated dbc'
     foreach ($i in 1..11) { Put (Join-Path $payload ("SQL/{0:D3}_class.sql" -f $i)) "SELECT $i;" }
@@ -115,6 +115,11 @@ try {
     Check (-not (Test-Path (Join-Path $f.Client 'Data/ruRU/patch-ruRU-B.MPQ'))) 'New MPQ not removed on rollback'
     Check (@(Get-Content $f.Log).Count -eq 8) 'Four database restores required'
     Write-Host 'PASS: install, external paths, config preservation, database and file rollback'
+
+    $f=Fixture 'legacy-eighteen' 18
+    Install $f
+    Check ((Get-Content (Join-Path $f.Data 'dbc/Table18.dbc') -Raw) -eq 'new dbc 18') 'Legacy DBC layout rejected'
+    Write-Host 'PASS: legacy eighteen-table package remains supported'
 
     $f=Fixture 'nested-root'
     $parent = Join-Path (Split-Path -Parent $f.Server) 'WoW Server'
