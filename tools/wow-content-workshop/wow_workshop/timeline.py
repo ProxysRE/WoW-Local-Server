@@ -2,11 +2,12 @@
 import math
 
 
-def samples(duration_ms,fps):
+def samples(duration_ms,fps,key_times=()):
     if type(duration_ms)!=int or not 1<=duration_ms<=5000 or type(fps)!=int or not 1<=fps<=30:
         raise ValueError('Preview animation must be 1..5000ms at 1..30fps')
     count=math.ceil(duration_ms*fps/1000)
-    return [round(i*duration_ms/count) for i in range(count+1)]
+    if len(key_times)>32 or any(type(t)!=int or not 0<=t<=duration_ms for t in key_times):raise ValueError('Too many or invalid preview phase keys')
+    return sorted(set([round(i*duration_ms/count) for i in range(count+1)]+list(key_times)))
 
 
 def opacity(keys,time_ms):

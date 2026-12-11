@@ -64,6 +64,9 @@ class EffectTests(unittest.TestCase):
         with self.assertRaises(ValueError):verify_rendered_curve(rows)
         rows[1]['alpha_sum']=0
         with self.assertRaises(ValueError):verify_rendered_curve(rows)
+    def test_short_peak_is_not_lost_between_uniform_samples(self):
+        self.assertEqual(samples(20,20,[0,5,20]),[0,5,20])
+        with self.assertRaises(ValueError):samples(500,20,list(range(33)))
     def test_preview_budget_refuses_unbounded_render(self):
         for duration,fps in [(0,20),(6000,20),(500,60),(500,0)]:
             with self.assertRaises(ValueError):samples(duration,fps)

@@ -36,7 +36,7 @@ def render(source,output,blender='blender',look='wrath335',animate=False,fps=20)
     if not shutil.which(blender):raise ValueError('Blender executable not found')
     mesh=decoded_mesh(source) if source.suffix.lower()=='.m2' else json.loads(source.read_text())
     meshes.validate(mesh)
-    times=samples(mesh['animation']['duration_ms'],fps) if animate else []
+    times=samples(mesh['animation']['duration_ms'],fps,[t for t,v in mesh['animation']['opacity']]) if animate else []
     output.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='ww-preview-',dir=output.parent) as temp:
         staging=Path(temp)/'result';staging.mkdir()
@@ -69,7 +69,8 @@ def render(source,output,blender='blender',look='wrath335',animate=False,fps=20)
                 elapsed=0
                 for i in range(image.n_frames):image.seek(i);image.load();elapsed+=image.info.get('duration',0)
                 if elapsed!=mesh['animation']['duration_ms'] and any(f.tobytes()!=frames[0].tobytes() for f in frames[1:-1]):raise ValueError('Encoded preview duration changed')
-            chosen=list(dict.fromkeys([0,len(frames)//4,len(frames)//2,3*len(frames)//4,len(frames)-1]))
+            peak_index=max(range(len(timeline)),key=lambda i:timeline[i]['expected_opacity'])
+            chosen=list(dict.fromkeys([0,peak_index,len(frames)//2,3*len(frames)//4,len(frames)-1]))
             sheet=Image.new('RGB',(256*len(chosen),282),(30,32,36));draw=ImageDraw.Draw(sheet)
             for col,i in enumerate(chosen):
                 image=frames[i].resize((256,256),Image.Resampling.LANCZOS);sheet.paste(image,(col*256,26),image)

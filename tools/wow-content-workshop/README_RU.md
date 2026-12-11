@@ -75,7 +75,7 @@ $env:WOW_WORKSHOP_STORMLIB = 'C:/Tools/StormLib.dll'
 python -m unittest discover -s tools/wow-content-workshop/tests -v
 ```
 
-37 тестов: альфа и mipmap, повреждённые файлы, геометрия/анимационная кривая,
+38 тестов: альфа и mipmap, повреждённые файлы, геометрия/анимационная кривая,
 детерминированность, отказ на неподдерживаемых анимациях, зависимости, пути и
 нативный MPQ roundtrip. Последний тест без StormLib отмечается как skipped.
 CI собирает закреплённый StormLib и выполняет весь набор на Windows и Linux.
@@ -153,7 +153,9 @@ python tools/wow-content-workshop/workshop.py effect tools/wow-content-workshop/
 python tools/wow-content-workshop/workshop.py preview C:/Workshop/slash/assets/Spells/Workshop/ww_slash_feathered.m2 --animate --fps 20 --output C:/Workshop/slash-preview --blender "C:/Tools/Blender/blender.exe"
 ```
 
-Сэмплы используют равномерные временные точки;конечный кадр включён вPNG/лист,
+Сэмплы объединяют равномерные временные точки и все ключевые фазы прозрачности,
+чтобы не пропустить короткую вспышку между кадрами. До32ключей на предпросмотр.
+Конечный кадр включён вPNG/лист,
 аWebP заканчивается точно на заявленной длительности и зациклен для просмотра.
 Для полностью неизменных кадров WebP может объединить всё в статичнуюкартинку,
 в этом случаеencoded_duration_ms=0и это не игровая анимационная длительность.
