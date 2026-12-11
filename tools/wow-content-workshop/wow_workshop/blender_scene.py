@@ -3,11 +3,13 @@ import bpy
 from mathutils import Vector
 import json,sys,math
 from pathlib import Path
-source,out=sys.argv[sys.argv.index('--')+1:]
+source,out,look=sys.argv[sys.argv.index('--')+1:]
+profile=json.loads((Path(__file__).resolve().parents[1]/'styles/wrath335.json').read_text())['preview']
+wrath=look=='wrath335'
 mesh=json.loads(Path(source).read_text());out=Path(out)
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene
-scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.cycles.samples=24;scene.cycles.use_denoising=False
+scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.cycles.samples=profile['samples'] if wrath else 24;scene.cycles.use_denoising=False
 scene.render.resolution_x=scene.render.resolution_y=512;scene.render.resolution_percentage=100
 scene.render.image_settings.file_format='PNG';scene.render.film_transparent=True
 scene.render.fps=30
@@ -21,13 +23,16 @@ for spec in mesh['materials']:
     nodes=material.node_tree.nodes;links=material.node_tree.links;nodes.clear()
     output=nodes.new('ShaderNodeOutputMaterial')
     if spec.get('additive'):
-        emit=nodes.new('ShaderNodeEmission');emit.inputs['Color'].default_value=spec['rgba'];emit.inputs['Strength'].default_value=1.3
+        emit=nodes.new('ShaderNodeEmission');emit.inputs['Color'].default_value=spec['rgba'];emit.inputs['Strength'].default_value=profile['emission_strength'] if wrath else 1.3
         transparent=nodes.new('ShaderNodeBsdfTransparent');mix=nodes.new('ShaderNodeMixShader')
         links.new(transparent.outputs[0],mix.inputs[1]);links.new(emit.outputs[0],mix.inputs[2]);links.new(mix.outputs[0],output.inputs['Surface'])
         for t,opacity in mesh['animation']['opacity']:
             mix.inputs[0].default_value=opacity;mix.inputs[0].keyframe_insert('default_value',frame=1+t*.03)
     else:
-        shader=nodes.new('ShaderNodeBsdfPrincipled');shader.inputs['Base Color'].default_value=spec['rgba'];shader.inputs['Metallic'].default_value=.65;shader.inputs['Roughness'].default_value=.35
+        if wrath:
+            shader=nodes.new('ShaderNodeBsdfDiffuse');shader.inputs['Color'].default_value=spec['rgba'];shader.inputs['Roughness'].default_value=profile['roughness']
+        else:
+            shader=nodes.new('ShaderNodeBsdfPrincipled');shader.inputs['Base Color'].default_value=spec['rgba'];shader.inputs['Metallic'].default_value=.65;shader.inputs['Roughness'].default_value=.35
         links.new(shader.outputs[0],output.inputs['Surface'])
     data.materials.append(material)
 for polygon,face in zip(data.polygons,mesh['faces']):polygon.material_index=face['material']
@@ -40,7 +45,7 @@ camera.location=center+Vector((.4,-1.7,3.8) if flat else (1,-5,1)) * extent
 camera.rotation_euler=(center-camera.location).to_track_quat('-Z','Y').to_euler()
 camera_data.type='ORTHO';camera_data.ortho_scale=extent*1.25;scene.camera=camera
 for name,delta,power,size in [('Key',(-2,-3,4),600,4),('Rim',(2,1,3),900,3)]:
-    light_data=bpy.data.lights.new(name,'AREA');light_data.energy=power;light_data.shape='DISK';light_data.size=size
+    light_data=bpy.data.lights.new(name,'AREA');light_data.energy=(profile['key_energy'] if name=='Key' else profile['rim_energy']) if wrath else power;light_data.shape='DISK';light_data.size=size
     light=bpy.data.objects.new(name,light_data);scene.collection.objects.link(light);light.location=center+Vector(delta)
     light.rotation_euler=(center-light.location).to_track_quat('-Z','Y').to_euler()
 scene.frame_set(4 if flat else 1)

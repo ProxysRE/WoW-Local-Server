@@ -15,8 +15,10 @@ def main():
     export=commands.add_parser('export-model');export.add_argument('source',type=Path);export.add_argument('--output',type=Path,required=True)
     inspect=commands.add_parser('inspect-model');inspect.add_argument('source',type=Path)
     icon=commands.add_parser('icon');icon.add_argument('source',type=Path);icon.add_argument('--size',type=int,default=64);icon.add_argument('--output',type=Path,required=True)
-    render=commands.add_parser('preview');render.add_argument('source',type=Path);render.add_argument('--output',type=Path,required=True);render.add_argument('--blender',default='blender')
+    render=commands.add_parser('preview');render.add_argument('source',type=Path);render.add_argument('--output',type=Path,required=True);render.add_argument('--blender',default='blender');render.add_argument('--look',choices=['wrath335','neutral'],default='wrath335')
     pack=commands.add_parser('patch');pack.add_argument('assets',type=Path);pack.add_argument('--stormlib',type=Path,required=True);pack.add_argument('--output',type=Path,required=True)
+    review=commands.add_parser('review-icons');review.add_argument('sources',nargs='+',type=Path);review.add_argument('--output',type=Path,required=True)
+    audit=commands.add_parser('review-mesh');audit.add_argument('source',type=Path);audit.add_argument('--category',choices=['weapon','helmet','shoulder','prop','effect'],required=True);audit.add_argument('--output',type=Path,required=True);audit.add_argument('--textures',nargs='*',type=Path,default=[])
     args=parser.parse_args()
     try:
         if args.command=='doctor':
@@ -32,7 +34,14 @@ def main():
         elif args.command=='icon':result=blp.make_icon(args.source,args.output,args.size)
         elif args.command=='preview':
             from .preview import render
-            result=render(args.source,args.output,args.blender)
+            result=render(args.source,args.output,args.blender,args.look)
+        elif args.command=='review-icons':
+            from .style import icon_sheet
+            result=icon_sheet(args.sources,args.output)
+        elif args.command=='review-mesh':
+            from .style import mesh_review
+            result=mesh_review(json.loads(args.source.read_text()),args.category,args.textures)
+            save_json(new_directory(args.output)/'review.json',result)
         elif args.command=='patch':
             from .mpq import package
             result=package(args.assets,args.output,args.stormlib)

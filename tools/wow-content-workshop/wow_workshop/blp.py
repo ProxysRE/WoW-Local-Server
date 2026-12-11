@@ -70,6 +70,11 @@ def make_icon(source,output,size=64):
     master.save(output/'master.png');small.save(output/'preview.png')
     (output/'icon.blp').write_bytes(data)
     with Image.open(output/'icon.blp') as decoded:decoded.save(output/'decoded.png')
+    from .style import icon_metrics
+    for review_size in (32,64):
+        master.resize((review_size,review_size),Image.Resampling.LANCZOS).save(output/('review-'+str(review_size)+'.png'))
+    report['readability_review']={str(n):icon_metrics(master.resize((n,n),Image.Resampling.LANCZOS)) for n in (32,64)}
+    report['style_verified']=False
     report.update(game_verified=False,source_sha256=digest(source),output_sha256=digest(output/'icon.blp'))
     save_json(output/'report.json',report)
     return report

@@ -24,6 +24,11 @@ else:
     icon_source=out/'synthetic-icon-input.png'
     Image.new('RGBA',(64,64),(40,120,240,128)).save(icon_source)
 reports['icon']=blp.make_icon(icon_source,out/'icon')
+from wow_workshop.style import icon_sheet,mesh_review
+reports['icon_review']=icon_sheet([out/'icon/preview.png',out/'icon/decoded.png'],out/'icon-review')
+for name,category in [('blade','weapon'),('arc','effect')]:
+    reports[name+'_style_review']=mesh_review(getattr(mesh,name)(),category,list((out/name/'assets').rglob('*.blp')))
+    save_json(out/name/'style-review.json',reports[name+'_style_review'])
 assets=out/'patch-assets';assets.mkdir()
 for name in ['blade','arc']:shutil.copytree(out/name/'assets',assets,dirs_exist_ok=True)
 icon=assets/'Interface/Icons/Workshop/ww_blade.blp';icon.parent.mkdir(parents=True);shutil.copy2(out/'icon/icon.blp',icon)

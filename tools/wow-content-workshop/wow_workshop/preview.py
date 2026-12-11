@@ -36,8 +36,9 @@ def decoded_mesh(path):
                 animation=dict(id=0,duration_ms=duration,opacity=[[t,v/32767] for t,v in zip(weight.timestamps[0],weight.values[0])]))
 
 
-def render(source,output,blender='blender'):
+def render(source,output,blender='blender',look='wrath335'):
     source=Path(source).resolve();output=Path(output).resolve()
+    if look not in ('wrath335','neutral'):raise ValueError('Unknown preview look')
     if output.exists():raise ValueError('Output exists')
     if not shutil.which(blender):raise ValueError('Blender executable not found')
     mesh=decoded_mesh(source) if source.suffix.lower()=='.m2' else json.loads(source.read_text())
@@ -45,14 +46,14 @@ def render(source,output,blender='blender'):
     with tempfile.TemporaryDirectory(prefix='ww-preview-',dir=output.parent) as temp:
         staging=Path(temp)/'result';staging.mkdir();save_json(staging/'preview.mesh.json',mesh)
         runner=Path(__file__).with_name('blender_scene.py')
-        result=subprocess.run([blender,'--background','--factory-startup','--threads','2','--python',str(runner),'--',str(staging/'preview.mesh.json'),str(staging)],
+        result=subprocess.run([blender,'--background','--factory-startup','--threads','2','--python',str(runner),'--',str(staging/'preview.mesh.json'),str(staging),look],
                               stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=240)
         (staging/'blender.log').write_text(result.stdout)
         if result.returncode or not (staging/'preview.png').is_file():raise ValueError('Blender preview failed: '+result.stdout[-1500:])
         with Image.open(staging/'preview.png') as image:
             if image.size!=(512,512) or image.getbbox() is None:raise ValueError('Invalid Blender image')
         report=dict(source_sha256=digest(source),geometry_source='exported_m2' if source.suffix.lower()=='.m2' else 'mesh_json',
-                    renderer='Blender Cycles CPU',native_client_shader_parity=False,game_verified=False,
+                    renderer='Blender Cycles CPU',preview_look=look,style_verified=False,native_client_shader_parity=False,game_verified=False,
                     files={p.name:digest(p) for p in staging.iterdir() if p.is_file()})
         save_json(staging/'report.json',report);shutil.move(str(staging),str(output))
     return report

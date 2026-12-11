@@ -1,0 +1,61 @@
+{
+  "format": "wow-workshop.art-profile/1",
+  "id": "wrath335",
+  "label": "Wrath-era art direction",
+  "budgets_are": "project starting budgets, not Blizzard or engine limits",
+  "icon": {
+    "game_size": 64,
+    "review_sizes": [
+      32,
+      64
+    ],
+    "low_luma_stddev_warning": 10.0,
+    "minimum_visible_fraction": 0.01,
+    "minimum_subject_coverage_hint": 0.12
+  },
+  "categories": {
+    "weapon": {
+      "triangles": 1200,
+      "materials": 4,
+      "texture_edge": 512
+    },
+    "helmet": {
+      "triangles": 1600,
+      "materials": 4,
+      "texture_edge": 512
+    },
+    "shoulder": {
+      "triangles": 1000,
+      "materials": 4,
+      "texture_edge": 512
+    },
+    "prop": {
+      "triangles": 2000,
+      "materials": 6,
+      "texture_edge": 512
+    },
+    "effect": {
+      "triangles": 256,
+      "materials": 2,
+      "texture_edge": 256,
+      "one_shot_ms": 1200
+    }
+  },
+  "preview": {
+    "shader": "diffuse",
+    "roughness": 0.8,
+    "metallic": 0.0,
+    "key_energy": 500,
+    "rim_energy": 180,
+    "emission_strength": 1.0,
+    "samples": 48
+  },
+  "manual_review": [
+    "Compare with original Wrath assets of the same role and rarity",
+    "Readable silhouette and large value/color groups at gameplay distance",
+    "Hand-painted shading and highlights; no dependence on modern PBR maps",
+    "Exaggeration and ornament match faction, material and intended rarity",
+    "Avoid tiny texture noise that vanishes at gameplay scale",
+    "Effect keeps the target and ground warnings readable"
+  ]
+}
