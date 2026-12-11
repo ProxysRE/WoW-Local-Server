@@ -17,6 +17,13 @@ for name in ['blade','arc']:
     if args.blender:
         from wow_workshop.preview import render
         reports[name+'_preview']=render(out/name/'assets'/source['game_path'],out/(name+'-preview'),args.blender)
+import json
+from wow_workshop.effects import compile_recipe
+recipe=json.loads((Path(__file__).resolve().parent/'recipes/slash.json').read_text())
+reports['feathered-slash']=m2.export(compile_recipe(recipe),out/'feathered-slash')
+if args.blender:
+    from wow_workshop.preview import render
+    reports['feathered-preview']=render(out/'feathered-slash/assets'/recipe['game_path'],out/'feathered-preview',args.blender,animate=True)
 # The render-derived icon is a technical example, not final class artwork.
 if args.blender:
     icon_source=out/'blade-preview/preview.png'
@@ -30,8 +37,8 @@ for name,category in [('blade','weapon'),('arc','effect')]:
     reports[name+'_style_review']=mesh_review(getattr(mesh,name)(),category,list((out/name/'assets').rglob('*.blp')))
     save_json(out/name/'style-review.json',reports[name+'_style_review'])
 assets=out/'patch-assets';assets.mkdir()
-for name in ['blade','arc']:shutil.copytree(out/name/'assets',assets,dirs_exist_ok=True)
+for name in ['blade','arc','feathered-slash']:shutil.copytree(out/name/'assets',assets,dirs_exist_ok=True)
 icon=assets/'Interface/Icons/Workshop/ww_blade.blp';icon.parent.mkdir(parents=True);shutil.copy2(out/'icon/icon.blp',icon)
 reports['patch']=package(assets,out/'patch',args.stormlib)
 save_json(out/'SMOKE-PROOF.json',dict(target_client=12340,reports=reports,game_verified=False,installation_performed=False))
-print('Built and checked original M2/SKIN/BLP examples and seven-entry MPQ; not installed')
+print('Built and checked original M2/SKIN/BLP examples and ten-entry MPQ; not installed')

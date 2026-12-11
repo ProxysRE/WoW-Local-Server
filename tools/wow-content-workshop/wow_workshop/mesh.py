@@ -56,6 +56,13 @@ def validate(mesh):
         if sum(x*x for x in cross)<1e-16:raise ValueError('Degenerate triangle')
     for material in materials:
         if len(material['rgba'])!=4 or any(not math.isfinite(v) or not 0<=v<=1 for v in material['rgba']):raise ValueError('Invalid material color')
+    if 'uv' in mesh:
+        if len(mesh['uv'])!=len(vertices) or any(len(v)!=2 or any(not math.isfinite(x) or not 0<=x<=1 for x in v) for v in mesh['uv']):
+            raise ValueError('Invalid native UV coordinates')
+    if 'texture' in mesh:
+        if 'uv' not in mesh or len(materials)!=1:raise ValueError('Procedural texture requires UVs and one material')
+        from .effects import texture
+        texture(mesh['texture'])
     animation=mesh['animation'];duration=animation['duration_ms'];keys=animation['opacity']
     if animation['id']!=0 or type(duration)!=int or not 1<=duration<=60000 or not keys or keys[0][0]!=0 or keys[-1][0]!=duration:
         raise ValueError('Invalid prototype animation')

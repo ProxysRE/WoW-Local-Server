@@ -1,0 +1,14 @@
+{
+  "format": "wow-workshop.effect-recipe/1",
+  "name": "WorkshopFeatheredSlash",
+  "game_path": "Spells/Workshop/ww_slash_feathered.m2",
+  "radius": 1.2,
+  "width": 0.22,
+  "angles_degrees": [-65, 65],
+  "segments": 32,
+  "rgba": [0.55, 0.8, 1.0, 0.8],
+  "texture_size": [256, 64],
+  "feather": 1.7,
+  "duration_ms": 450,
+  "opacity": [[0, 0], [45, 1], [160, 0.75], [450, 0]]
+}
