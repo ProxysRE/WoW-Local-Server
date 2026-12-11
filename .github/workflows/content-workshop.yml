@@ -55,6 +55,17 @@ jobs:
       - name: Build Windows original samples
         if: runner.os == 'Windows'
         run: python tools/wow-content-workshop/smoke.py --output workshop-proof --stormlib storm-out/bin/StormLib.dll
+      - name: Native prototype SQL ownership and idempotency
+        if: runner.os == 'Linux'
+        env:
+          WORKSHOP_TEST_MYSQL: mysql -uroot -proot
+        run: |
+          sudo systemctl start mysql
+          python tools/wow-content-workshop/tests/mysql_registration.py
+      - name: Full installer including prototype tables under PowerShell 5.1
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: ./scripts/blademaster/test_update_installer.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: Content-Workshop-Proof-${{ runner.os }}

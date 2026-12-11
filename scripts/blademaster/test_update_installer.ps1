@@ -38,7 +38,7 @@ class DatabaseFixture {
     }
 }
 '@
-function Fixture([string]$Name, [int]$DbcCount = 19) {
+function Fixture([string]$Name, [int]$DbcCount = 21) {
     $base = Join-Path $root $Name
     $server = Join-Path $base 'Server with spaces'
     $client = Join-Path $base 'Client with spaces'
@@ -74,7 +74,8 @@ function Fixture([string]$Name, [int]$DbcCount = 19) {
     foreach ($i in 1..$DbcCount) { Put (Join-Path $payload "ServerData/dbc/Table$i.dbc") "new dbc $i" }
     Put (Join-Path $data 'dbc/Table1.dbc') 'old dbc'
     Put (Join-Path $data 'dbc/Preserved.dbc') 'unrelated dbc'
-    foreach ($i in 1..11) { Put (Join-Path $payload ("SQL/{0:D3}_class.sql" -f $i)) "SELECT $i;" }
+    $sqlCount = if ($DbcCount -eq 21) { 12 } else { 11 }
+    foreach ($i in 1..$sqlCount) { Put (Join-Path $payload ("SQL/{0:D3}_class.sql" -f $i)) "SELECT $i;" }
     Put (Join-Path $payload 'Client/Data/ruRU/patch-ruRU-B.MPQ') 'class MPQ'
     foreach ($name in @('ACBlademaster.toc','Cost.lua','Data.lua')) { Put (Join-Path $payload ('Client/Interface/AddOns/ACBlademaster/' + $name)) 'class addon' }
     foreach ($file in Get-ChildItem $payload -Recurse -File | Where-Object Extension -ne '.ps1') {
@@ -120,6 +121,11 @@ try {
     Install $f
     Check ((Get-Content (Join-Path $f.Data 'dbc/Table18.dbc') -Raw) -eq 'new dbc 18') 'Legacy DBC layout rejected'
     Write-Host 'PASS: legacy eighteen-table package remains supported'
+
+    $f=Fixture 'legacy-nineteen' 19
+    Install $f
+    Check ((Get-Content (Join-Path $f.Data 'dbc/Table19.dbc') -Raw) -eq 'new dbc 19') 'Legacy nineteen-table layout rejected'
+    Write-Host 'PASS: legacy nineteen-table package remains supported'
 
     $f=Fixture 'nested-root'
     $parent = Join-Path (Split-Path -Parent $f.Server) 'WoW Server'
