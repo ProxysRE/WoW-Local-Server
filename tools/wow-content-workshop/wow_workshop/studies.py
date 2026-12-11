@@ -55,6 +55,9 @@ def render_motion(study,native,output,blender):
         if elapsed!=study['motion']['duration_ms']:raise ValueError('Motion preview duration changed')
     wanted=[0,study['motion']['poses'][1]['t'],*[min(study['motion']['duration_ms'],t+25) for t in study['storyboard_contact_ms']],study['motion']['duration_ms']]
     wanted.extend(marker['t'] for marker in study.get('review_markers',[]))
+    wanted.extend(p['t'] for image in study.get('images',[]) for p in image['poses'][1:-1])
+    if 'leap' in study:
+        launch=study['leap'];wanted.extend([round((launch['takeoff_ms']+launch['landing_ms'])/2),launch['landing_ms']])
     if 'projectile' in study:
         launch=study['projectile'];wanted.insert(2,round((launch['release_ms']+launch['impact_ms'])/2))
     chosen=list(dict.fromkeys(min(range(len(times)),key=lambda i:abs(times[i]-t)) for t in wanted))
@@ -93,7 +96,7 @@ def build(output,blender='blender',render=True,codes=None):
             poses='<a href="'+entry['code']+'/motion/poses.png">Фазы движения</a>' if render else ''
             markers=' '.join(str(m['t'])+' мс: '+m['label_ru']+'.' for m in entry.get('review_markers',[]))
             cards.append('<article><h2>'+html.escape(entry['code']+' — '+entry['name_ru'])+'</h2>'+preview+'<p>'+html.escape(entry['direction_ru'])+'</p><p>'+html.escape(entry.get('review_note_ru','')+' '+markers)+'</p>'+poses+'<p>Черновик; игровые движения не экспортированы.</p></article>')
-        (staging/'index.html').write_text('<!doctype html><meta charset="utf-8"><title>Мастер клинка — визуальные наброски</title><style>body{background:#171c21;color:#ddd;font:16px sans-serif;max-width:1100px;margin:2em auto}main{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}article{padding:16px;background:#232c34}img{width:100%;max-width:384px}a{color:#c7dce8}h1{color:#d8b576}</style><h1>Мастер клинка — наброски v01</h1><p>Условный манекен и собственные эффекты. Это постановка движений для обсуждения, а не видео из WoW. Механики и серверные тайминги не менялись.</p><main>'+''.join(cards)+'</main>',encoding='utf-8')
+        (staging/'index.html').write_text('<!doctype html><meta charset="utf-8"><title>Мастер клинка — визуальные наброски</title><style>body{background:#171c21;color:#ddd;font:16px sans-serif;max-width:1100px;margin:2em auto}main{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}article{padding:16px;background:#232c34}img{width:100%;max-width:384px}a{color:#c7dce8}h1{color:#d8b576}</style><h1>Мастер клинка — наброски '+html.escape(data['version'])+'</h1><p>Условный манекен и собственные эффекты. Это постановка движений для обсуждения, а не видео из WoW. Механики и серверные тайминги не менялись.</p><main>'+''.join(cards)+'</main>',encoding='utf-8')
         save_json(staging/'reports.json',dict(format='blademaster.visual-studies/1',game_verified=False,gameplay_modified=False,studies=reports))
         shutil.move(str(staging),str(output))
     return reports
