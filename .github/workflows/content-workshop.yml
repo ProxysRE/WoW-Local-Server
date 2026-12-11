@@ -55,6 +55,8 @@ jobs:
       - name: Build Windows original samples
         if: runner.os == 'Windows'
         run: python tools/wow-content-workshop/smoke.py --output workshop-proof --stormlib storm-out/bin/StormLib.dll
+      - name: Build native class visual studies without a renderer
+        run: python tools/wow-content-workshop/build_class_studies.py --no-render --output workshop-proof/class-studies
       - name: Native prototype SQL ownership and idempotency
         if: runner.os == 'Linux'
         env:
