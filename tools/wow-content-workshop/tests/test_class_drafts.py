@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from wow_workshop.class_drafts import catalog,compile_effect,interpolate,arm,ROOT
+from wow_workshop.class_drafts import catalog,compile_effect,interpolate,arm,ROOT,image_visibility
 from wow_workshop.studies import study_times
 
 
@@ -15,9 +15,10 @@ class ClassDraftTests(unittest.TestCase):
         source=json.loads((ROOT.parents[1]/'features/blademaster/class-catalog.json').read_text())
         known={x['code']:x['spell_id'] for x in source['abilities']}
         known['T3_07']=902130
-        self.assertEqual(len(self.entries),8)
+        known.update(T2_04=901115,T3_18=902185)
+        self.assertEqual(len(self.entries),14)
         for entry in self.entries:
-            self.assertEqual(entry['spell_id'],known[entry['code']]);self.assertFalse(entry['gameplay_modified']);self.assertFalse(entry['game_animation_exported'])
+            self.assertEqual(entry['spell_id'],known[entry.get('binding_code',entry['code'])]);self.assertFalse(entry['gameplay_modified']);self.assertFalse(entry['game_animation_exported'])
     def test_contacts_preserve_single_hit_and_two_sweep_interval(self):
         by_code={x['code']:x for x in self.entries}
         self.assertEqual(len(by_code['A03']['storyboard_contact_ms']),1)
@@ -49,6 +50,18 @@ class ClassDraftTests(unittest.TestCase):
         entry=copy.deepcopy(self.entries[0]);entry['layers']=[dict(scale=-1)]
         with self.assertRaises(ValueError):compile_effect(entry)
         with self.assertRaises(ValueError):arm([0,0,0],[2,0,0],1)
+
+    def test_cancel_active_group_preserves_passive_image(self):
+        entry=next(x for x in self.entries if x['code']=='A08_CANCEL')
+        self.assertEqual(sum(image_visibility(i,200)>0 for i in entry['images']),4)
+        self.assertEqual([i['group'] for i in entry['images'] if image_visibility(i,650)>0],['passive'])
+        self.assertTrue(all(image_visibility(i,0)==0 for i in entry['images']))
+
+    def test_root_motion_interpolation_lands_at_reference_position(self):
+        entry=next(x for x in self.entries if x['code']=='M01')
+        self.assertEqual(interpolate(entry['motion']['poses'],175)['root'],[0,6,0])
+        self.assertEqual(interpolate(entry['motion']['poses'],112.5)['root'],[0,1,.05])
+        self.assertEqual(entry['leap']['distance']/(entry['leap']['landing_ms']-entry['leap']['takeoff_ms'])*1000,80)
 
 
 if __name__=='__main__':unittest.main()

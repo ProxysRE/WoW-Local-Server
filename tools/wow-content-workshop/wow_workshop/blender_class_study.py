@@ -5,7 +5,7 @@ import json,sys,math
 from pathlib import Path
 source,out=sys.argv[sys.argv.index('--')+1:];out=Path(out);payload=json.loads(Path(source).read_text());study=payload['study']
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from wow_workshop.class_drafts import interpolate,arm
+from wow_workshop.class_drafts import interpolate,arm,image_visibility
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.cycles.samples=12;scene.cycles.use_denoising=False
 scene.render.resolution_x=scene.render.resolution_y=384;scene.render.resolution_percentage=100;scene.render.image_settings.file_format='PNG';scene.render.fps=30
@@ -42,7 +42,7 @@ def make_actor(prefix,material):
 
 
 def actor_pose(objects,pose,offset=(0,0,0)):
- yaw=Matrix.Rotation(math.radians(pose.get('yaw',0)),3,'Z');shift=Vector(offset)
+ yaw=Matrix.Rotation(math.radians(pose.get('yaw',0)),3,'Z');shift=Vector(offset)+Vector(pose.get('root',[0,0,0]))
  def world(v):return yaw@Vector(v)+shift
  origin=Vector(pose['grip']);direction=Vector(pose['direction']).normalized();handR=origin+direction*.06;handL=origin-direction*.16
  local={}
@@ -62,15 +62,19 @@ sword=bpy.data.objects.new('Two-hand blade proxy',data);scene.collection.objects
 projectile=None
 if study['motion']['mode']=='throw':projectile=bpy.data.objects.new('Projectile visual copy',data);scene.collection.objects.link(projectile)
 owner=make_actor('Owner-',body);copies=[];copy_blades=[]
-if study['motion']['mode']=='images':copies=[make_actor('Image'+str(i)+'-',ghost) for i in range(3)]
+image_specs=study.get('images',[])
+if study['motion']['mode']=='images':image_specs=[dict(group='active',offset=o,spawn_ms=250,fade_in_ms=100,poses=study['motion']['poses']) for o in [(-.85,.1,0),(.85,.1,0),(0,-.75,0)]]
+ghost_mats=[mat('Image '+i['group']+' '+str(n),(.55,.65,.7) if i['group']!='guard' else (.65,.67,.59),.42 if i['group']=='guard' else .28) for n,i in enumerate(image_specs)]
+copies=[make_actor('Image'+str(i)+'-',ghost_mats[i]) for i in range(len(image_specs))]
 for i in range(len(copies)):
- gd=data.copy();gd.materials.clear();gd.materials.append(ghost)
+ gd=data.copy();gd.materials.clear();gd.materials.append(ghost_mats[i])
  for polygon in gd.polygons:polygon.material_index=0
  gs=bpy.data.objects.new('Image blade '+str(i),gd);scene.collection.objects.link(gs);copy_blades.append(gs)
 # A neutral target and ground aid scale; this is not an imported game character.
 bpy.ops.mesh.primitive_cylinder_add(vertices=8,radius=.18,depth=1.1,location=(0,1.55,.65));target=bpy.context.object;target.name='Target marker';target.data.materials.append(mat('Target',(.35,.29,.21)))
 bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.015));bpy.context.object.data.materials.append(mat('Ground',(.10,.12,.13)))
 if projectile:target.location.y=3.47
+if 'leap' in study:target.location.y=study['leap']['distance']+1.3
 # Native-exported effect geometry/UV is used for the contact cue.
 fx=payload['effect'];ed=bpy.data.meshes.new('Draft effect');ed.from_pydata(fx['vertices'],[],[f['v'] for f in fx['faces']]);ed.update();uv=ed.uv_layers.new()
 for loop in ed.loops:
@@ -85,6 +89,9 @@ for j,contact in enumerate(study['storyboard_contact_ms']):
  if study['code']=='A03':instance.rotation_euler=(0,0,0);instance.location=(0,1.25,1.12)
  if study['code']=='A07':instance.location=(0,3.47,1.1);instance.scale=(.4,.4,.4)
  if study['code']=='A08':instance.rotation_euler=(0,0,0);instance.location=(0,.25,1.05)
+ if 'leap' in study:instance.rotation_euler=(0,0,0);instance.location=(0,study['leap']['distance']+.65,.12)
+ if 'cue' in study:
+  cue=study['cue'];instance.rotation_euler=tuple(math.radians(v) for v in cue['rotation']);instance.location=cue['offset'];instance.scale=(cue['scale'],)*3
  fx_objects.append((instance,amount,contact))
 for t in payload['times']:
  frame=1+t*.03;pose=interpolate(study['motion']['poses'],t);origin,direction=actor_pose(owner,pose)
@@ -94,7 +101,7 @@ for t in payload['times']:
   launch=study['projectile'];u=(t-launch['release_ms'])/(launch['impact_ms']-launch['release_ms']);visible=0<=u<=1
   release=interpolate(study['motion']['poses'],launch['release_ms']);projectile.location=Vector(release['grip'])+Vector((0,max(0,min(1,u))*launch['distance'],0));projectile.rotation_euler=(math.pi/2,0,u*6*math.pi);projectile.scale=(.72,.72,.72) if visible else (0,0,0);key(projectile,frame)
  for i,copy in enumerate(copies):
-  ghost_origin,ghost_direction=actor_pose(copy,pose,offset=[(-.85,.1,0),(.85,.1,0),(0,-.75,0)][i]);scale=max(0,min(1,(t-250)/100))
+  spec=image_specs[i];ghost_pose=interpolate(spec['poses'],t);ghost_origin,ghost_direction=actor_pose(copy,ghost_pose,offset=spec['offset']);scale=image_visibility(spec,t)
   for obj in copy.values():obj.scale*=scale;key(obj,frame)
   gs=copy_blades[i];gs.location=ghost_origin;gs.rotation_euler=ghost_direction.to_track_quat('Z','Y').to_euler();gs.scale=(.72*scale,)*3;key(gs,frame)
  for obj,amount,contact in fx_objects:
@@ -112,6 +119,8 @@ for material in bpy.data.materials:
   for curve in material.node_tree.animation_data.action.fcurves:
    for point in curve.keyframe_points:point.interpolation='LINEAR'
 cd=bpy.data.cameras.new('Study camera');camera=bpy.data.objects.new('Study camera',cd);scene.collection.objects.link(camera);center=Vector((0,1.6 if projectile else .45,1.25));camera.location=(3.3,5.4,2.7);camera.rotation_euler=(center-camera.location).to_track_quat('-Z','Y').to_euler();cd.type='ORTHO';cd.ortho_scale=3.65 if not projectile else 4.5;scene.camera=camera
+if 'leap' in study:
+ center=Vector((0,3.2,1.0));camera.location=(7,5.8,4);camera.rotation_euler=(center-camera.location).to_track_quat('-Z','Y').to_euler();cd.ortho_scale=8.5
 for name,pos,power in [('Key',(0,1,5),700),('Fill',(-3,0,3),350)]:
  ld=bpy.data.lights.new(name,'AREA');ld.energy=power;ld.size=4;ob=bpy.data.objects.new(name,ld);scene.collection.objects.link(ob);ob.location=pos;ob.rotation_euler=(center-ob.location).to_track_quat('-Z','Y').to_euler()
 scene.frame_set(1);bpy.ops.wm.save_as_mainfile(filepath=str(out/'motion-study.blend'))

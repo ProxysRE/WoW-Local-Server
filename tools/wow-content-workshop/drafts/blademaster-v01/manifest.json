@@ -1,6 +1,6 @@
 {
   "format": "wow-workshop.class-studies/1",
-  "version": "0.1",
+  "version": "0.2",
   "mechanics_source": "features/blademaster/class-catalog.json",
   "timeline_kind": "storyboard_not_server_damage_schedule",
   "studies": [
@@ -1087,6 +1087,1515 @@
       "gameplay_modified": false,
       "game_animation_exported": false,
       "storyboard_preroll_ms": 220
+    },
+    {
+      "code": "M01",
+      "spell_id": 900023,
+      "name_ru": "Прыжок клинка",
+      "direction_ru": "Быстрый низкий прыжок к цели, компактный стальной след при приземлении. Без оглушения и взрыва.",
+      "effect": {
+        "format": "wow-workshop.effect-recipe/1",
+        "name": "Blademaster_M01_Draft02",
+        "game_path": "Spells/Workshop/Drafts/bm_m01_v02.m2",
+        "radius": 0.65,
+        "width": 0.035,
+        "angles_degrees": [
+          -55,
+          55
+        ],
+        "segments": 24,
+        "rgba": [
+          0.78,
+          0.85,
+          0.86,
+          0.65
+        ],
+        "texture_size": [
+          256,
+          64
+        ],
+        "feather": 1.8,
+        "duration_ms": 180,
+        "opacity": [
+          [
+            0,
+            0
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            70,
+            0.6
+          ],
+          [
+            180,
+            0
+          ]
+        ]
+      },
+      "layers": [
+        {}
+      ],
+      "motion": {
+        "mode": "leap",
+        "duration_ms": 600,
+        "poses": [
+          {
+            "t": 0,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0
+          },
+          {
+            "t": 100,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0
+          },
+          {
+            "t": 125,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              2,
+              0.1
+            ],
+            "yaw": 0
+          },
+          {
+            "t": 150,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              4,
+              0.1
+            ],
+            "yaw": 0
+          },
+          {
+            "t": 175,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              6,
+              0
+            ],
+            "yaw": 0
+          },
+          {
+            "t": 260,
+            "grip": [
+              0.1,
+              0.38,
+              1.04
+            ],
+            "direction": [
+              0.05,
+              1,
+              -0.15
+            ],
+            "root": [
+              0,
+              6,
+              0
+            ],
+            "yaw": 0
+          },
+          {
+            "t": 600,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              6,
+              0
+            ],
+            "yaw": 0
+          }
+        ]
+      },
+      "storyboard_contact_ms": [
+        175
+      ],
+      "server_event_ms": [
+        0
+      ],
+      "gameplay_modified": false,
+      "game_animation_exported": false,
+      "storyboard_preroll_ms": 175,
+      "batch": 2,
+      "leap": {
+        "takeoff_ms": 100,
+        "landing_ms": 175,
+        "distance": 6,
+        "speed_xy_reference": 80,
+        "kind": "visual_reference_not_motionmaster_simulation"
+      }
+    },
+    {
+      "code": "D01",
+      "spell_id": 900014,
+      "name_ru": "Скользящий шаг",
+      "direction_ru": "Короткое смещение корпуса и след у ног. Анимация активации уклонения, без переноса игровой позиции или неуязвимости.",
+      "effect": {
+        "format": "wow-workshop.effect-recipe/1",
+        "name": "Blademaster_D01_Draft02",
+        "game_path": "Spells/Workshop/Drafts/bm_d01_v02.m2",
+        "radius": 0.42,
+        "width": 0.035,
+        "angles_degrees": [
+          -35,
+          65
+        ],
+        "segments": 24,
+        "rgba": [
+          0.65,
+          0.76,
+          0.8,
+          0.42
+        ],
+        "texture_size": [
+          256,
+          64
+        ],
+        "feather": 1.8,
+        "duration_ms": 180,
+        "opacity": [
+          [
+            0,
+            0
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            70,
+            0.6
+          ],
+          [
+            180,
+            0
+          ]
+        ]
+      },
+      "layers": [
+        {}
+      ],
+      "motion": {
+        "mode": "dodge",
+        "duration_ms": 650,
+        "poses": [
+          {
+            "t": 0,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0
+          },
+          {
+            "t": 120,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0.12,
+              0,
+              0
+            ],
+            "yaw": 0
+          },
+          {
+            "t": 240,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0.28,
+              0,
+              0
+            ],
+            "yaw": -12
+          },
+          {
+            "t": 400,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0.16,
+              0,
+              0
+            ],
+            "yaw": 0
+          },
+          {
+            "t": 650,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0
+          }
+        ]
+      },
+      "storyboard_contact_ms": [
+        100
+      ],
+      "server_event_ms": [
+        0
+      ],
+      "gameplay_modified": false,
+      "game_animation_exported": false,
+      "storyboard_preroll_ms": 100,
+      "batch": 2,
+      "cue": {
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "offset": [
+          0.2,
+          0,
+          0.08
+        ],
+        "scale": 0.65
+      }
+    },
+    {
+      "code": "D02",
+      "spell_id": 900015,
+      "name_ru": "Железная дуга",
+      "direction_ru": "Клинок закрывает линию атаки, короткая отметка контакта у гарды. Без щитового пузыря и отражения заклинаний.",
+      "effect": {
+        "format": "wow-workshop.effect-recipe/1",
+        "name": "Blademaster_D02_Draft02",
+        "game_path": "Spells/Workshop/Drafts/bm_d02_v02.m2",
+        "radius": 0.25,
+        "width": 0.025,
+        "angles_degrees": [
+          -55,
+          55
+        ],
+        "segments": 24,
+        "rgba": [
+          0.86,
+          0.75,
+          0.49,
+          0.65
+        ],
+        "texture_size": [
+          256,
+          64
+        ],
+        "feather": 1.8,
+        "duration_ms": 180,
+        "opacity": [
+          [
+            0,
+            0
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            70,
+            0.6
+          ],
+          [
+            180,
+            0
+          ]
+        ]
+      },
+      "layers": [
+        {}
+      ],
+      "motion": {
+        "mode": "parry",
+        "duration_ms": 650,
+        "poses": [
+          {
+            "t": 0,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0
+          },
+          {
+            "t": 130,
+            "grip": [
+              0.08,
+              0.38,
+              1.25
+            ],
+            "direction": [
+              -0.6,
+              0.15,
+              0.78
+            ],
+            "root": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0
+          },
+          {
+            "t": 220,
+            "grip": [
+              0.08,
+              0.38,
+              1.25
+            ],
+            "direction": [
+              -0.6,
+              0.15,
+              0.78
+            ],
+            "root": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0
+          },
+          {
+            "t": 420,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0
+          },
+          {
+            "t": 650,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0
+          }
+        ]
+      },
+      "storyboard_contact_ms": [
+        160
+      ],
+      "server_event_ms": [
+        0
+      ],
+      "gameplay_modified": false,
+      "game_animation_exported": false,
+      "storyboard_preroll_ms": 160,
+      "batch": 2,
+      "cue": {
+        "rotation": [
+          90,
+          0,
+          0
+        ],
+        "offset": [
+          0.02,
+          0.45,
+          1.32
+        ],
+        "scale": 0.55
+      }
+    },
+    {
+      "code": "T2_04",
+      "spell_id": 901115,
+      "name_ru": "Отпечаток движения — пассивная копия",
+      "direction_ru": "Одна копия появляется рядом и быстро повторяет разрез. Показ первого повтора, не всей жизни образа.",
+      "effect": {
+        "format": "wow-workshop.effect-recipe/1",
+        "name": "Blademaster_T2_04_Draft02",
+        "game_path": "Spells/Workshop/Drafts/bm_t2_04_v02.m2",
+        "radius": 0.65,
+        "width": 0.035,
+        "angles_degrees": [
+          -55,
+          55
+        ],
+        "segments": 24,
+        "rgba": [
+          0.58,
+          0.72,
+          0.78,
+          0.48
+        ],
+        "texture_size": [
+          256,
+          64
+        ],
+        "feather": 1.8,
+        "duration_ms": 180,
+        "opacity": [
+          [
+            0,
+            0
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            70,
+            0.6
+          ],
+          [
+            180,
+            0
+          ]
+        ]
+      },
+      "layers": [
+        {}
+      ],
+      "motion": {
+        "mode": "echo",
+        "duration_ms": 1000,
+        "poses": [
+          {
+            "t": 0,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0
+          },
+          {
+            "t": 100,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0
+          },
+          {
+            "t": 1000,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0
+          }
+        ]
+      },
+      "storyboard_contact_ms": [
+        80
+      ],
+      "server_event_ms": [
+        0
+      ],
+      "gameplay_modified": false,
+      "game_animation_exported": false,
+      "storyboard_preroll_ms": 80,
+      "batch": 2,
+      "images": [
+        {
+          "group": "passive",
+          "offset": [
+            -0.7,
+            0.15,
+            0
+          ],
+          "spawn_ms": 80,
+          "fade_in_ms": 60,
+          "fade_out_ms": 80,
+          "end_ms": 880,
+          "poses": [
+            {
+              "t": 0,
+              "grip": [
+                0.12,
+                0.28,
+                1.14
+              ],
+              "direction": [
+                0.05,
+                0.45,
+                0.9
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            },
+            {
+              "t": 130,
+              "grip": [
+                0.12,
+                0.23,
+                1.48
+              ],
+              "direction": [
+                -0.4,
+                0.05,
+                0.9
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            },
+            {
+              "t": 230,
+              "grip": [
+                0.1,
+                0.4,
+                1.1
+              ],
+              "direction": [
+                0.2,
+                1,
+                -0.3
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            },
+            {
+              "t": 330,
+              "grip": [
+                0.12,
+                0.28,
+                1.14
+              ],
+              "direction": [
+                0.05,
+                0.45,
+                0.9
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            },
+            {
+              "t": 1000,
+              "grip": [
+                0.12,
+                0.28,
+                1.14
+              ],
+              "direction": [
+                0.05,
+                0.45,
+                0.9
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            }
+          ]
+        }
+      ],
+      "cue": {
+        "rotation": [
+          90,
+          0,
+          0
+        ],
+        "offset": [
+          -0.7,
+          0.65,
+          1.1
+        ],
+        "scale": 0.55
+      },
+      "review_note_ru": "Жизнь копии в ролике сжата для просмотра; реальные 6 секунд базового серверного значения не меняются."
+    },
+    {
+      "code": "T3_18",
+      "spell_id": 902185,
+      "name_ru": "Защитное отражение — образы танка",
+      "direction_ru": "Три копии впереди держат клинок поперёк линии атаки. Плотнее обычных образов; короткий тёплый акцент у ног.",
+      "effect": {
+        "format": "wow-workshop.effect-recipe/1",
+        "name": "Blademaster_T3_18_Draft02",
+        "game_path": "Spells/Workshop/Drafts/bm_t3_18_v02.m2",
+        "radius": 0.55,
+        "width": 0.035,
+        "angles_degrees": [
+          -55,
+          55
+        ],
+        "segments": 24,
+        "rgba": [
+          0.76,
+          0.7,
+          0.48,
+          0.48
+        ],
+        "texture_size": [
+          256,
+          64
+        ],
+        "feather": 1.8,
+        "duration_ms": 180,
+        "opacity": [
+          [
+            0,
+            0
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            70,
+            0.6
+          ],
+          [
+            180,
+            0
+          ]
+        ]
+      },
+      "layers": [
+        {}
+      ],
+      "motion": {
+        "mode": "guard_images",
+        "duration_ms": 1000,
+        "poses": [
+          {
+            "t": 0,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0
+          },
+          {
+            "t": 100,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0
+          },
+          {
+            "t": 1000,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0
+          }
+        ]
+      },
+      "storyboard_contact_ms": [
+        100
+      ],
+      "server_event_ms": [
+        0
+      ],
+      "gameplay_modified": false,
+      "game_animation_exported": false,
+      "storyboard_preroll_ms": 100,
+      "batch": 2,
+      "images": [
+        {
+          "group": "guard",
+          "offset": [
+            -0.65,
+            0.65,
+            0
+          ],
+          "spawn_ms": 100,
+          "fade_in_ms": 100,
+          "poses": [
+            {
+              "t": 0,
+              "grip": [
+                0.12,
+                0.28,
+                1.14
+              ],
+              "direction": [
+                0.05,
+                0.45,
+                0.9
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            },
+            {
+              "t": 160,
+              "grip": [
+                0.08,
+                0.38,
+                1.25
+              ],
+              "direction": [
+                -0.6,
+                0.15,
+                0.78
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            },
+            {
+              "t": 1000,
+              "grip": [
+                0.08,
+                0.38,
+                1.25
+              ],
+              "direction": [
+                -0.6,
+                0.15,
+                0.78
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            }
+          ]
+        },
+        {
+          "group": "guard",
+          "offset": [
+            0.65,
+            0.65,
+            0
+          ],
+          "spawn_ms": 100,
+          "fade_in_ms": 100,
+          "poses": [
+            {
+              "t": 0,
+              "grip": [
+                0.12,
+                0.28,
+                1.14
+              ],
+              "direction": [
+                0.05,
+                0.45,
+                0.9
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            },
+            {
+              "t": 160,
+              "grip": [
+                0.08,
+                0.38,
+                1.25
+              ],
+              "direction": [
+                -0.6,
+                0.15,
+                0.78
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            },
+            {
+              "t": 1000,
+              "grip": [
+                0.08,
+                0.38,
+                1.25
+              ],
+              "direction": [
+                -0.6,
+                0.15,
+                0.78
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            }
+          ]
+        },
+        {
+          "group": "guard",
+          "offset": [
+            0,
+            1.15,
+            0
+          ],
+          "spawn_ms": 100,
+          "fade_in_ms": 100,
+          "poses": [
+            {
+              "t": 0,
+              "grip": [
+                0.12,
+                0.28,
+                1.14
+              ],
+              "direction": [
+                0.05,
+                0.45,
+                0.9
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            },
+            {
+              "t": 160,
+              "grip": [
+                0.08,
+                0.38,
+                1.25
+              ],
+              "direction": [
+                -0.6,
+                0.15,
+                0.78
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            },
+            {
+              "t": 1000,
+              "grip": [
+                0.08,
+                0.38,
+                1.25
+              ],
+              "direction": [
+                -0.6,
+                0.15,
+                0.78
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            }
+          ]
+        }
+      ],
+      "cue": {
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "offset": [
+          0,
+          0.7,
+          0.07
+        ],
+        "scale": 1
+      },
+      "review_note_ru": "Поза не симулирует серверную угрозу и не означает иммунитета образов к АоЕ."
+    },
+    {
+      "code": "A08_CANCEL",
+      "spell_id": 900007,
+      "name_ru": "Отмена призыва — раздельные группы",
+      "direction_ru": "После отметки отмены три активных образа исчезают, пассивная копия остаётся. Демонстрация отмены группы баффом.",
+      "effect": {
+        "format": "wow-workshop.effect-recipe/1",
+        "name": "Blademaster_A08_CANCEL_Draft02",
+        "game_path": "Spells/Workshop/Drafts/bm_a08_cancel_v02.m2",
+        "radius": 0.5,
+        "width": 0.035,
+        "angles_degrees": [
+          -55,
+          55
+        ],
+        "segments": 24,
+        "rgba": [
+          0.55,
+          0.65,
+          0.7,
+          0.35
+        ],
+        "texture_size": [
+          256,
+          64
+        ],
+        "feather": 1.8,
+        "duration_ms": 180,
+        "opacity": [
+          [
+            0,
+            0
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            70,
+            0.6
+          ],
+          [
+            180,
+            0
+          ]
+        ]
+      },
+      "layers": [
+        {}
+      ],
+      "motion": {
+        "mode": "cancel_images",
+        "duration_ms": 1200,
+        "poses": [
+          {
+            "t": 0,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0
+          },
+          {
+            "t": 100,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0
+          },
+          {
+            "t": 1200,
+            "grip": [
+              0.12,
+              0.28,
+              1.14
+            ],
+            "direction": [
+              0.05,
+              0.45,
+              0.9
+            ],
+            "root": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0
+          }
+        ]
+      },
+      "storyboard_contact_ms": [
+        400
+      ],
+      "server_event_ms": [
+        0
+      ],
+      "gameplay_modified": false,
+      "game_animation_exported": false,
+      "storyboard_preroll_ms": 400,
+      "batch": 2,
+      "binding_code": "A08",
+      "images": [
+        {
+          "group": "active",
+          "offset": [
+            -0.9,
+            0.2,
+            0
+          ],
+          "spawn_ms": 0,
+          "fade_in_ms": 80,
+          "fade_out_ms": 100,
+          "end_ms": 500,
+          "poses": [
+            {
+              "t": 0,
+              "grip": [
+                0.12,
+                0.28,
+                1.14
+              ],
+              "direction": [
+                0.05,
+                0.45,
+                0.9
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            },
+            {
+              "t": 1200,
+              "grip": [
+                0.12,
+                0.28,
+                1.14
+              ],
+              "direction": [
+                0.05,
+                0.45,
+                0.9
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            }
+          ]
+        },
+        {
+          "group": "active",
+          "offset": [
+            0.9,
+            0.2,
+            0
+          ],
+          "spawn_ms": 0,
+          "fade_in_ms": 80,
+          "fade_out_ms": 100,
+          "end_ms": 500,
+          "poses": [
+            {
+              "t": 0,
+              "grip": [
+                0.12,
+                0.28,
+                1.14
+              ],
+              "direction": [
+                0.05,
+                0.45,
+                0.9
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            },
+            {
+              "t": 1200,
+              "grip": [
+                0.12,
+                0.28,
+                1.14
+              ],
+              "direction": [
+                0.05,
+                0.45,
+                0.9
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            }
+          ]
+        },
+        {
+          "group": "active",
+          "offset": [
+            0,
+            -0.8,
+            0
+          ],
+          "spawn_ms": 0,
+          "fade_in_ms": 80,
+          "fade_out_ms": 100,
+          "end_ms": 500,
+          "poses": [
+            {
+              "t": 0,
+              "grip": [
+                0.12,
+                0.28,
+                1.14
+              ],
+              "direction": [
+                0.05,
+                0.45,
+                0.9
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            },
+            {
+              "t": 1200,
+              "grip": [
+                0.12,
+                0.28,
+                1.14
+              ],
+              "direction": [
+                0.05,
+                0.45,
+                0.9
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            }
+          ]
+        },
+        {
+          "group": "passive",
+          "offset": [
+            -0.6,
+            1,
+            0
+          ],
+          "spawn_ms": 0,
+          "fade_in_ms": 80,
+          "poses": [
+            {
+              "t": 0,
+              "grip": [
+                0.12,
+                0.28,
+                1.14
+              ],
+              "direction": [
+                0.05,
+                0.45,
+                0.9
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            },
+            {
+              "t": 1200,
+              "grip": [
+                0.12,
+                0.28,
+                1.14
+              ],
+              "direction": [
+                0.05,
+                0.45,
+                0.9
+              ],
+              "root": [
+                0,
+                0,
+                0
+              ],
+              "yaw": 0
+            }
+          ]
+        }
+      ],
+      "review_markers": [
+        {
+          "t": 400,
+          "label_ru": "Отмена активного призыва"
+        },
+        {
+          "t": 650,
+          "label_ru": "Пассивная копия остаётся"
+        }
+      ],
+      "cue": {
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "offset": [
+          0,
+          0,
+          0.05
+        ],
+        "scale": 0.7
+      }
     }
   ]
 }

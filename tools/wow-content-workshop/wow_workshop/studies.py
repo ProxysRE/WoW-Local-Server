@@ -15,6 +15,11 @@ from .common import digest,save_json
 
 def study_times(study,fps=12):
     times={p['t'] for p in study['motion']['poses']}
+    for image in study.get('images',[]):
+        times.update(p['t'] for p in image['poses'])
+        times.update([image['spawn_ms'],image['spawn_ms']+image['fade_in_ms']])
+        if 'end_ms' in image:times.update([image['end_ms']-image['fade_out_ms'],image['end_ms']])
+    times.update(marker['t'] for marker in study.get('review_markers',[]))
     if 'projectile' in study:
         launch=study['projectile'];start=launch['release_ms'];end=launch['impact_ms']
         times.update(round(start+(end-start)*fraction/4) for fraction in range(5))
@@ -29,9 +34,10 @@ def render_motion(study,native,output,blender):
     with Image.open(source_texture) as image:image.convert('RGBA').save(output/'effect-texture.png')
     times=study_times(study)
     # Reach is checked in local coordinates; the preview rotates the whole pose coherently.
-    for t in times:
-        pose=interpolate(study['motion']['poses'],t);origin=pose['grip'];direction=pose['direction'];n=sum(x*x for x in direction)**.5;direction=[x/n for x in direction]
-        for side,offset in [(1,.06),(-1,-.16)]:arm([side*.25,0,1.43],[x+offset*y for x,y in zip(origin,direction)],side)
+    for track in [study['motion']['poses']]+[i['poses'] for i in study.get('images',[])]:
+        for t in times:
+            pose=interpolate(track,t);origin=pose['grip'];direction=pose['direction'];n=sum(x*x for x in direction)**.5;direction=[x/n for x in direction]
+            for side,offset in [(1,.06),(-1,-.16)]:arm([side*.25,0,1.43],[x+offset*y for x,y in zip(origin,direction)],side)
     payload=dict(study=study,effect=fx,effect_texture=str((output/'effect-texture.png').resolve()),sword=mesh.blade(),times=times)
     save_json(output/'study-data.json',payload)
     script=Path(__file__).with_name('blender_class_study.py')
@@ -48,9 +54,11 @@ def render_motion(study,native,output,blender):
         for i in range(image.n_frames):image.seek(i);image.load();elapsed+=image.info.get('duration',0)
         if elapsed!=study['motion']['duration_ms']:raise ValueError('Motion preview duration changed')
     wanted=[0,study['motion']['poses'][1]['t'],*[min(study['motion']['duration_ms'],t+25) for t in study['storyboard_contact_ms']],study['motion']['duration_ms']]
+    wanted.extend(marker['t'] for marker in study.get('review_markers',[]))
     if 'projectile' in study:
         launch=study['projectile'];wanted.insert(2,round((launch['release_ms']+launch['impact_ms'])/2))
     chosen=list(dict.fromkeys(min(range(len(times)),key=lambda i:abs(times[i]-t)) for t in wanted))
+    chosen.sort()
     sheet=Image.new('RGB',(256*len(chosen),282),(25,29,33));draw=ImageDraw.Draw(sheet)
     for col,i in enumerate(chosen):
         sheet.paste(frames[i].resize((256,256)),(col*256,26));draw.text((col*256+8,8),study['code']+' '+str(times[i])+'ms',fill=(230,230,220))
@@ -58,6 +66,7 @@ def render_motion(study,native,output,blender):
     report=dict(code=study['code'],sample_times_ms=times,encoded_duration_ms=elapsed,source_kind='procedural_articulated_proxy',
                 two_hand_targets_reachable=True,character_animation_exported=False,game_verified=False,storyboard_contacts_ms=study['storyboard_contact_ms'],
                 server_relative_events_ms=study['server_event_ms'],storyboard_preroll_ms=study['storyboard_preroll_ms'],
+                review_markers=study.get('review_markers',[]),image_groups=[i['group'] for i in study.get('images',[])],
                 note='Pre-roll is a review aid; server damage timing must not be delayed to match it',native_effect_sha256=digest(native))
     save_json(output/'report.json',report)
     return report
@@ -82,7 +91,8 @@ def build(output,blender='blender',render=True,codes=None):
             save_json(folder/'design.json',entry)
             preview='<img src="'+entry['code']+'/motion/motion.webp" alt="'+entry['code']+' proxy animation">' if render else ''
             poses='<a href="'+entry['code']+'/motion/poses.png">Фазы движения</a>' if render else ''
-            cards.append('<article><h2>'+html.escape(entry['code']+' — '+entry['name_ru'])+'</h2>'+preview+'<p>'+html.escape(entry['direction_ru'])+'</p>'+poses+'<p>Черновик; игровые движения не экспортированы.</p></article>')
+            markers=' '.join(str(m['t'])+' мс: '+m['label_ru']+'.' for m in entry.get('review_markers',[]))
+            cards.append('<article><h2>'+html.escape(entry['code']+' — '+entry['name_ru'])+'</h2>'+preview+'<p>'+html.escape(entry['direction_ru'])+'</p><p>'+html.escape(entry.get('review_note_ru','')+' '+markers)+'</p>'+poses+'<p>Черновик; игровые движения не экспортированы.</p></article>')
         (staging/'index.html').write_text('<!doctype html><meta charset="utf-8"><title>Мастер клинка — визуальные наброски</title><style>body{background:#171c21;color:#ddd;font:16px sans-serif;max-width:1100px;margin:2em auto}main{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}article{padding:16px;background:#232c34}img{width:100%;max-width:384px}a{color:#c7dce8}h1{color:#d8b576}</style><h1>Мастер клинка — наброски v01</h1><p>Условный манекен и собственные эффекты. Это постановка движений для обсуждения, а не видео из WoW. Механики и серверные тайминги не менялись.</p><main>'+''.join(cards)+'</main>',encoding='utf-8')
         save_json(staging/'reports.json',dict(format='blademaster.visual-studies/1',game_verified=False,gameplay_modified=False,studies=reports))
         shutil.move(str(staging),str(output))

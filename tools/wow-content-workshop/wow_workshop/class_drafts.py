@@ -55,6 +55,19 @@ def catalog():
         if [x-entry['storyboard_preroll_ms'] for x in entry['storyboard_contact_ms']]!=entry['server_event_ms']:raise ValueError('Storyboard events disagree with mechanics reference')
         if len(entry['storyboard_contact_ms'])!=len(entry['server_event_ms']):raise ValueError('Contact count changes mechanics')
         if any(not 0<=t<=duration for t in entry['storyboard_contact_ms']):raise ValueError('Contact outside storyboard')
+        for image in entry.get('images',[]):
+            if image['group'] not in ['active','passive','guard']:raise ValueError('Unknown image group')
+            start=image['spawn_ms'];end=image.get('end_ms',duration)
+            if not 0<=start<end<=duration or not 1<=image['fade_in_ms']<=end-start:raise ValueError('Invalid image appearance')
+            if 'end_ms' in image and not 1<=image.get('fade_out_ms',0)<=end-start:raise ValueError('Invalid image dismissal')
+        for track in [poses]+[image['poses'] for image in entry.get('images',[])]:
+            if track[0]['t']!=0 or track[-1]['t']!=duration or any(a['t']>=b['t'] for a,b in zip(track,track[1:])):raise ValueError('Invalid image pose timeline')
+            for pose in track:
+                for field in ['grip','direction']:
+                    if len(pose[field])!=3 or any(not math.isfinite(x) or abs(x)>5 for x in pose[field]):raise ValueError('Invalid image pose vector')
+                if sum(x*x for x in pose['direction'])<.01:raise ValueError('Empty image blade direction')
+                root=pose.get('root',[0,0,0])
+                if len(root)!=3 or any(not math.isfinite(x) or abs(x)>10 for x in root):raise ValueError('Invalid root motion')
     return entries
 
 
@@ -65,8 +78,17 @@ def interpolate(poses,time):
             u=(time-a['t'])/(b['t']-a['t'])
             return dict(t=time,grip=[x+(y-x)*u for x,y in zip(a['grip'],b['grip'])],
                         direction=[x+(y-x)*u for x,y in zip(a['direction'],b['direction'])],
-                        yaw=a.get('yaw',0)+(b.get('yaw',0)-a.get('yaw',0))*u)
+                        yaw=a.get('yaw',0)+(b.get('yaw',0)-a.get('yaw',0))*u,
+                        root=[x+(y-x)*u for x,y in zip(a.get('root',[0,0,0]),b.get('root',[0,0,0]))])
     return poses[-1]
+
+
+def image_visibility(image,time):
+    start=image['spawn_ms'];end=image.get('end_ms')
+    if time<start or (end is not None and time>=end):return 0
+    alpha=min(1,(time-start)/image['fade_in_ms'])
+    if end is not None:alpha=min(alpha,(end-time)/image['fade_out_ms'])
+    return max(0,alpha)
 
 
 def arm(shoulder,hand,side,upper=.40,lower=.38):
