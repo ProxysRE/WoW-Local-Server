@@ -15,6 +15,9 @@ from .common import digest,save_json
 
 def study_times(study,fps=12):
     times={p['t'] for p in study['motion']['poses']}
+    if 'projectile' in study:
+        launch=study['projectile'];start=launch['release_ms'];end=launch['impact_ms']
+        times.update(round(start+(end-start)*fraction/4) for fraction in range(5))
     for contact in study['storyboard_contact_ms']:
         times.update(contact+t for t,a in study['effect']['opacity'] if contact+t<=study['motion']['duration_ms'])
     return samples(study['motion']['duration_ms'],fps,sorted(times))
@@ -45,6 +48,8 @@ def render_motion(study,native,output,blender):
         for i in range(image.n_frames):image.seek(i);image.load();elapsed+=image.info.get('duration',0)
         if elapsed!=study['motion']['duration_ms']:raise ValueError('Motion preview duration changed')
     wanted=[0,study['motion']['poses'][1]['t'],*[min(study['motion']['duration_ms'],t+25) for t in study['storyboard_contact_ms']],study['motion']['duration_ms']]
+    if 'projectile' in study:
+        launch=study['projectile'];wanted.insert(2,round((launch['release_ms']+launch['impact_ms'])/2))
     chosen=list(dict.fromkeys(min(range(len(times)),key=lambda i:abs(times[i]-t)) for t in wanted))
     sheet=Image.new('RGB',(256*len(chosen),282),(25,29,33));draw=ImageDraw.Draw(sheet)
     for col,i in enumerate(chosen):

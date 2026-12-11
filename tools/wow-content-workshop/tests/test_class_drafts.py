@@ -26,6 +26,8 @@ class ClassDraftTests(unittest.TestCase):
     def test_projectile_reference_speed(self):
         p=next(x for x in self.entries if x['code']=='A07')['projectile']
         self.assertEqual(p['distance']/(p['impact_ms']-p['release_ms'])*1000,p['speed']);self.assertEqual(p['speed'],50)
+        entry=next(x for x in self.entries if x['code']=='A07')
+        self.assertTrue({180,195,210,225,240}.issubset(study_times(entry)))
     def test_arm_reach_and_segment_lengths_over_every_study(self):
         for entry in self.entries:
             for t in range(0,entry['motion']['duration_ms']+1,20):
