@@ -1,0 +1,67 @@
+"""Editable native skeleton preview, verified against the read-only CPU sampler."""
+import bpy,json,sys,math
+from pathlib import Path
+from mathutils import Vector,Matrix
+source,out=sys.argv[sys.argv.index('--')+1:];p=json.loads(Path(source).read_text());out=Path(out)
+bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
+s=bpy.context.scene;s.render.engine='CYCLES';s.cycles.samples=12;s.cycles.use_denoising=False;s.render.resolution_x=s.render.resolution_y=480;s.render.resolution_percentage=100;s.render.image_settings.file_format='PNG';s.render.fps=30;s.frame_end=round(p['duration_ms']*.03)+1;s.world.color=(.15,.15,.15);s.view_settings.view_transform='Standard'
+def material(name,color,alpha=1):
+ m=bpy.data.materials.new(name);m.use_nodes=True;n=m.node_tree.nodes;l=m.node_tree.links;n.clear();o=n.new('ShaderNodeOutputMaterial');d=n.new('ShaderNodeBsdfDiffuse');d.inputs[0].default_value=(*color,1)
+ t=n.new('ShaderNodeBsdfTransparent');mix=n.new('ShaderNodeMixShader');mix.inputs[0].default_value=alpha;l.new(t.outputs[0],mix.inputs[1]);l.new(d.outputs[0],mix.inputs[2]);l.new(mix.outputs[0],o.inputs[0]);return m,mix
+body,_=material('Clay proportions study',(.27,.34,.39));ghost,ghost_mix=material('Passive image',(.55,.67,.72),.30);steel,_=material('Own proxy sword',(.62,.67,.68));floor,_=material('Floor',(.11,.13,.14))
+def actor(index):
+ arm=bpy.data.armatures.new('Native bones '+str(index));rig=bpy.data.objects.new('Native rig '+str(index),arm);s.collection.objects.link(rig);bpy.context.view_layer.objects.active=rig;rig.select_set(True);bpy.ops.object.mode_set(mode='EDIT')
+ for i,pivot in enumerate(p['pivots']):
+  b=arm.edit_bones.new(str(i));b.head=pivot;b.tail=Vector(pivot)+Vector((0,0,.04))
+ for i,parent in enumerate(p['parents']):
+  if parent>=0:arm.edit_bones[str(i)].parent=arm.edit_bones[str(parent)]
+ bpy.ops.object.mode_set(mode='OBJECT');rig.select_set(False)
+ mesh=bpy.data.meshes.new('Original body geometry');mesh.from_pydata(p['vertices'],[],p['triangles']);mesh.update();ob=bpy.data.objects.new('Original human proportions '+str(index),mesh);s.collection.objects.link(ob);mesh.materials.append(ghost if index else body)
+ for i in range(len(p['pivots'])):ob.vertex_groups.new(name=str(i))
+ for vertex,(bones,weights) in enumerate(zip(p['bone_indices'],p['weights'])):
+  total=sum(weights)
+  for b,w in zip(bones,weights):
+   if w:ob.vertex_groups[b].add([vertex],w/total,'ADD')
+ mod=ob.modifiers.new('Original M2 weights','ARMATURE');mod.object=rig
+ data=bpy.data.meshes.new('Own sword');data.from_pydata(p['sword']['vertices'],[],[f['v'] for f in p['sword']['faces']]);data.materials.append(ghost if index else steel);blade=bpy.data.objects.new('Hand attachment sword '+str(index),data);s.collection.objects.link(blade)
+ return rig,ob,blade
+actors=[actor(i) for i in range(1 if p['mode']=='attack' else 2)];max_error=0
+for sample in p['frames']:
+ f=1+sample['t']*.03
+ for (rig,ob,blade),state in zip(actors,sample['actors']):
+  done=set()
+  def pose(i):
+   if i in done:return
+   parent=p['parents'][i]
+   if parent>=0:pose(parent)
+   pb=rig.pose.bones[str(i)];rest=rig.data.bones[str(i)].matrix_local;desired=Matrix(state['matrices'][i])@rest
+   if parent>=0:
+    parent_rest=rig.data.bones[str(parent)].matrix_local;parent_pose=Matrix(state['matrices'][parent])@parent_rest
+    pb.matrix_basis=rest.inverted()@parent_rest@parent_pose.inverted()@desired
+   else:pb.matrix_basis=rest.inverted()@desired
+   done.add(i)
+  for i in range(len(p['pivots'])):pose(i)
+  bpy.context.view_layer.update()
+  # Verify Blender's actual armature deformation before adding presentation offsets.
+  deps=bpy.context.evaluated_depsgraph_get();ev=ob.evaluated_get(deps);mesh=ev.to_mesh()
+  error=max((Vector(v.co)-Vector(expected)).length for v,expected in zip(mesh.vertices,state['expected']));ev.to_mesh_clear();max_error=max(max_error,error)
+  if error>2e-4:raise ValueError('Native skeleton mismatch: '+str(error))
+  for bone in rig.pose.bones:
+   bone.rotation_mode='QUATERNION'
+   for field in ['location','rotation_quaternion','scale']:bone.keyframe_insert(field,frame=f)
+  rig.location=state['offset'];ob.location=state['offset'];rig.keyframe_insert('location',frame=f);ob.keyframe_insert('location',frame=f)
+  att=p['attachment'];matrix=Matrix(state['matrices'][att['bone']]);pos=matrix@Vector(att['position']);blade.location=pos+Vector(state['offset']);blade.rotation_mode='QUATERNION';blade.rotation_quaternion=(matrix.to_3x3()@Matrix.Rotation(math.pi/2,3,'Y')).to_quaternion();blade.scale=(.63,)*3
+  for field in ['location','rotation_quaternion','scale']:blade.keyframe_insert(field,frame=f)
+  if state['ghost']:ghost_mix.inputs[0].default_value=.30*state['alpha'];ghost_mix.inputs[0].keyframe_insert('default_value',frame=f)
+for obj in bpy.data.objects:
+ if obj.animation_data and obj.animation_data.action:
+  for curve in obj.animation_data.action.fcurves:
+   for key in curve.keyframe_points:key.interpolation='LINEAR'
+bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.02));bpy.context.object.data.materials.append(floor)
+cd=bpy.data.cameras.new('Camera');cam=bpy.data.objects.new('Camera',cd);s.collection.objects.link(cam);center=Vector((0,.3,1));cam.location=(3.8,4,2.4);cam.rotation_euler=(center-cam.location).to_track_quat('-Z','Y').to_euler();cd.type='ORTHO';cd.ortho_scale=3.5;s.camera=cam
+for pos,power in [((2,0,5),700),((-3,2,3),400)]:
+ ld=bpy.data.lights.new('Light','AREA');ld.energy=power;ld.size=4;o=bpy.data.objects.new('Light',ld);s.collection.objects.link(o);o.location=pos;o.rotation_euler=(center-o.location).to_track_quat('-Z','Y').to_euler()
+(out/'rig-proof.json').write_text(json.dumps(dict(max_vertex_error=max_error,tolerance=2e-4,bones=len(p['pivots']),vertices=len(p['vertices']),tested_frames=len(p['frames']),animation_exported=False),indent=2))
+s.frame_set(1);bpy.ops.wm.save_as_mainfile(filepath=str(out/'native-fit.blend'));(out/'frames').mkdir()
+for i,t in enumerate(p['times']):
+ f=1+t*.03;s.frame_set(int(f),subframe=f-int(f));s.render.filepath=str(out/'frames'/f'{i:03}.png');bpy.ops.render.render(write_still=True)
