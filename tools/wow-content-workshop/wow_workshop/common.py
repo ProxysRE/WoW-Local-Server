@@ -12,6 +12,7 @@ def game_path(value):
     value=value.replace('\\','/')
     path=PurePosixPath(value)
     if (not value or not value.isascii() or ':' in value or path.is_absolute()
+            or any(ord(c)<32 or c in '<>\"|?*' for c in value)
             or any(p in ('','.', '..') for p in value.split('/'))):
         raise ValueError('Expected a relative ASCII game path without traversal')
     return value

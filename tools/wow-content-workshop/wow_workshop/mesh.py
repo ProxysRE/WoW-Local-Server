@@ -21,7 +21,7 @@ def blade():
     box(.16,.14,.12,0,0,-.56,1)
     return dict(format='wow-workshop.mesh/1',name='WorkshopBlade',game_path='Item/ObjectComponents/Weapon/Workshop/ww_blade.m2',
                 materials=[dict(name='steel',rgba=[.65,.78,.85,1]),dict(name='brass',rgba=[.60,.37,.11,1]),dict(name='grip',rgba=[.13,.08,.07,1])],
-                vertices=vertices,faces=faces,animation=dict(id=0,duration_ms=1000,opacity=[[0,1],[1000,1]]))
+                vertices=[[x,y,z+.28] for x,y,z in vertices],faces=faces,animation=dict(id=0,duration_ms=1000,opacity=[[0,1],[1000,1]]))
 
 
 def arc():

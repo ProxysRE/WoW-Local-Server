@@ -59,7 +59,7 @@ class MeshTests(unittest.TestCase):
             sample=mesh.blade();mutation(sample)
             with self.assertRaises(ValueError):mesh.validate(sample)
     def test_paths_rejected(self):
-        for path in ['/absolute','../escape','C:/client','a//b','a/./b','a/../b','']:
+        for path in ['/absolute','../escape','C:/client','a//b','a/./b','a/../b','','a\nfile','bad?.blp']:
             with self.assertRaises(ValueError):game_path(path)
 
 

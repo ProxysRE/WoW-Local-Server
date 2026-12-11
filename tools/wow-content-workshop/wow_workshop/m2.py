@@ -80,6 +80,7 @@ def _export(mesh,output):
         for y in range(16):atlas.putpixel((x,y),color)
     texture_path=mesh['game_path'].removesuffix('.m2')+'.blp'
     tex=m.add_texture(texture_path.replace('/','\\'),0,0);lookup=m.add_tex_lookup(tex,tex)
+    expected_positions=[]
     for index,material in enumerate(mesh['materials']):
         pos=[];normals=[];uv=[];triangles=[]
         for face in mesh['faces']:
@@ -90,6 +91,7 @@ def _export(mesh,output):
             length=math.sqrt(sum(x*x for x in cross));normal=tuple(x/length for x in cross)
             start=len(pos);pos.extend([a,b,c]);normals.extend([normal]*3);uv.extend([((index+.5)/count,.5)]*3);triangles.append([start,start+1,start+2])
         if not pos:continue
+        expected_positions.extend(pos)
         geo=m.add_geoset(pos,normals,uv,None,triangles,[(0,0,0,0)]*len(pos),[(255,0,0,0)]*len(pos),(0,0,0),(0,0,0),radius,0)
         additive=material.get('additive',False)
         m.add_material_to_geoset(geo,0x1|0x4 if additive else 0x4,4 if additive else 0,0,0,lookup,0,0,0,0,1,-1,0,0xffff)
@@ -100,6 +102,8 @@ def _export(mesh,output):
     parsed,report=inspect_model(path)
     if len(parsed.root.vertices)!=3*len(mesh['faces']):raise ValueError('Lost vertices on export')
     if report['triangles']!=len(mesh['faces']):raise ValueError('Lost triangles on export')
+    if any(not math.isclose(a,b,abs_tol=1e-6) for vertex,expected in zip(parsed.root.vertices,expected_positions) for a,b in zip(vertex.pos,expected)):
+        raise ValueError('Vertex coordinates changed on export')
     if list(parsed.root.texture_weights[0].timestamps[0])!=[t for t,v in mesh['animation']['opacity']]:raise ValueError('Lost animation times')
     if list(parsed.root.texture_weights[0].values[0])!=[round(v*32767) for t,v in mesh['animation']['opacity']]:raise ValueError('Lost animation opacity')
     report.update(pywowlib_commit=PIN,source_kind='original_procedural_mesh',not_registered_in_dbc_or_sql=True,
