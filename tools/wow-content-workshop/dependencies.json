@@ -1,0 +1,18 @@
+{
+  "target_client": "3.3.5a.12340",
+  "python": "3.12",
+  "pillow": "13.0.0",
+  "bidict": "0.23.1",
+  "pywowlib": {
+    "repository": "https://github.com/wowdev/pywowlib",
+    "commit": "55276dc5c2195da7fe136638a2a59716622f8c65",
+    "license": "MIT",
+    "limitation": "No existing animated model rewrite; upstream external animation writer is incomplete"
+  },
+  "stormlib": {
+    "repository": "https://github.com/ladislav-zezula/StormLib",
+    "commit": "d60b7e6d3501474f4d92c7b9c752a37e78385f67"
+  },
+  "blender_tested": "4.3.2",
+  "game_verified": false
+}

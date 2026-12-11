@@ -1,0 +1,63 @@
+name: Content Workshop checks
+on:
+  push:
+    branches: [feature/content-workshop]
+    paths:
+      - tools/wow-content-workshop/**
+      - .github/workflows/content-workshop.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r tools/wow-content-workshop/requirements.txt
+      - run: python tools/wow-content-workshop/bootstrap.py
+      - uses: actions/checkout@v4
+        with:
+          repository: ladislav-zezula/StormLib
+          ref: d60b7e6d3501474f4d92c7b9c752a37e78385f67
+          path: storm-source
+      - name: Configure pinned StormLib
+        run: >-
+          cmake -S storm-source -B storm-build
+          -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON
+          -DSTORM_USE_BUNDLED_LIBRARIES=ON -DSTORM_UNICODE=ON
+          -DCMAKE_INSTALL_PREFIX=${{ github.workspace }}/storm-out
+          -DCMAKE_INSTALL_LIBDIR=lib
+      - run: cmake --build storm-build --config Release --parallel 4
+      - run: cmake --install storm-build --config Release
+      - name: Linux tests and native archive roundtrip
+        if: runner.os == 'Linux'
+        env:
+          WOW_WORKSHOP_STORMLIB: ${{ github.workspace }}/storm-out/lib/libstorm.so
+        run: python -m unittest discover -s tools/wow-content-workshop/tests -v
+      - name: Windows tests and native archive roundtrip
+        if: runner.os == 'Windows'
+        env:
+          WOW_WORKSHOP_STORMLIB: ${{ github.workspace }}/storm-out/bin/StormLib.dll
+        run: python -m unittest discover -s tools/wow-content-workshop/tests -v
+      - name: Build Linux original samples
+        if: runner.os == 'Linux'
+        run: python tools/wow-content-workshop/smoke.py --output workshop-proof --stormlib storm-out/lib/libstorm.so
+      - name: Build Windows original samples
+        if: runner.os == 'Windows'
+        run: python tools/wow-content-workshop/smoke.py --output workshop-proof --stormlib storm-out/bin/StormLib.dll
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Content-Workshop-Proof-${{ runner.os }}
+          path: workshop-proof/
+          if-no-files-found: error
+          retention-days: 30
