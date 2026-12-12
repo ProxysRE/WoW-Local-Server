@@ -1,7 +1,7 @@
 """Editable native skeleton preview, verified against the read-only CPU sampler."""
 import bpy,json,sys,math
 from pathlib import Path
-from mathutils import Vector,Matrix
+from mathutils import Vector,Matrix,Quaternion
 source,out=sys.argv[sys.argv.index('--')+1:];p=json.loads(Path(source).read_text());out=Path(out)
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 s=bpy.context.scene;s.render.engine='CYCLES';s.cycles.samples=12;s.cycles.use_denoising=False;s.render.resolution_x=s.render.resolution_y=480;s.render.resolution_percentage=100;s.render.image_settings.file_format='PNG';s.render.fps=30;s.frame_end=round(p['duration_ms']*.03)+1;s.world.color=(.15,.15,.15);s.view_settings.view_transform='Standard'
@@ -30,7 +30,7 @@ trail=None
 if 'ribbons' in p:
  data=bpy.data.meshes.new('Blade path ribbon');data.from_pydata(p['ribbons'][0]['vertices'],[],[[i*2,i*2+1,i*2+3,i*2+2] for i in range(len(p['ribbons'][0]['vertices'])//2-1)]);trail=bpy.data.objects.new('Authored steel trail',data);s.collection.objects.link(trail)
  tm=bpy.data.materials.new('Brief steel path');tm.use_nodes=True;n=tm.node_tree.nodes;l=tm.node_tree.links;n.clear();o=n.new('ShaderNodeOutputMaterial');e=n.new('ShaderNodeEmission');e.inputs[0].default_value=(.64,.73,.77,1);t=n.new('ShaderNodeBsdfTransparent');mix=n.new('ShaderNodeMixShader');l.new(t.outputs[0],mix.inputs[1]);l.new(e.outputs[0],mix.inputs[2]);l.new(mix.outputs[0],o.inputs[0]);data.materials.append(tm);trail.shape_key_add(name='Basis')
-for sample in p['frames']:
+for sample in p.get('keyframes',p['frames']):
  f=1+sample['t']*.03
  for (rig,ob,blade),state in zip(actors,sample['actors']):
   done=set()
@@ -47,17 +47,24 @@ for sample in p['frames']:
   for i in range(len(p['pivots'])):pose(i)
   bpy.context.view_layer.update()
   # Verify Blender's actual armature deformation before adding presentation offsets.
-  deps=bpy.context.evaluated_depsgraph_get();ev=ob.evaluated_get(deps);mesh=ev.to_mesh()
-  error=max((Vector(v.co)-Vector(expected)).length for v,expected in zip(mesh.vertices,state['expected']));ev.to_mesh_clear();max_error=max(max_error,error)
-  if error>2e-4:raise ValueError('Native skeleton mismatch: '+str(error))
+  if 'expected' in state:
+   deps=bpy.context.evaluated_depsgraph_get();ev=ob.evaluated_get(deps);mesh=ev.to_mesh()
+   error=max((Vector(v.co)-Vector(expected)).length for v,expected in zip(mesh.vertices,state['expected']));ev.to_mesh_clear();max_error=max(max_error,error)
+   if error>2e-4:raise ValueError('Native skeleton mismatch: '+str(error))
   for bone in rig.pose.bones:
    bone.rotation_mode='QUATERNION'
+   q=bone.rotation_quaternion.copy()
+   if '_previous_fit_quaternion' in bone and q.dot(Quaternion(bone['_previous_fit_quaternion']))<0:q.negate()
+   bone.rotation_quaternion=q;bone['_previous_fit_quaternion']=list(q)
    for field in ['location','rotation_quaternion','scale']:bone.keyframe_insert(field,frame=f)
   rig.location=state['offset'];ob.location=state['offset'];rig.keyframe_insert('location',frame=f);ob.keyframe_insert('location',frame=f)
   att=p['attachment'];matrix=Matrix(state['matrices'][att['bone']]);pos=matrix@Vector(att['position']);blade.location=pos+Vector(state['offset']);blade.rotation_mode='QUATERNION';blade.rotation_quaternion=(matrix.to_3x3()@Matrix.Rotation(math.pi/2,3,'Y')).to_quaternion();blade.scale=(.63,)*3
+  q=blade.rotation_quaternion.copy()
+  if '_previous_fit_quaternion' in blade and q.dot(Quaternion(blade['_previous_fit_quaternion']))<0:q.negate()
+  blade.rotation_quaternion=q;blade['_previous_fit_quaternion']=list(q)
   for field in ['location','rotation_quaternion','scale']:blade.keyframe_insert(field,frame=f)
   if state['ghost']:ghost_mix.inputs[0].default_value=.30*state['alpha'];ghost_mix.inputs[0].keyframe_insert('default_value',frame=f)
- if trail:
+ if trail and sample['t'] in p['times']:
   ribbon=next(r for r in p['ribbons'] if r['t']==sample['t']);key=trail.shape_key_add(name='Path '+str(sample['t']))
   for vertex,co in zip(key.data,ribbon['vertices']):vertex.co=co
   for other in trail.data.shape_keys.key_blocks[1:]:other.value=1 if other==key else 0;other.keyframe_insert('value',frame=f)

@@ -22,10 +22,10 @@ def align(a,b):
 def point(matrix,v):return np.asarray(matrix)[:3,:3]@v+np.asarray(matrix)[:3,3]
 
 
-def solve_elbow(shoulder,elbow,wrist,target):
+def solve_elbow(shoulder,elbow,wrist,target,pole_hint=None):
     a=np.linalg.norm(elbow-shoulder);b=np.linalg.norm(wrist-elbow);delta=target-shoulder;distance=np.linalg.norm(delta)
     if distance>a+b-1e-6 or distance<abs(a-b)+1e-6:raise ValueError('Authored wrist outside native arm reach: '+str((distance,a+b)))
-    line=unit(delta);pole=elbow-shoulder;pole-=line*(pole@line)
+    line=unit(delta);pole=np.array(pole_hint,dtype=float) if pole_hint is not None else elbow-shoulder;pole-=line*(pole@line)
     if np.linalg.norm(pole)<1e-6:pole=np.cross(line,[0,0,1])
     pole=unit(pole);along=(a*a-b*b+distance*distance)/(2*distance)
     return shoulder+line*along+pole*math.sqrt(max(0,a*a-along*along))
@@ -39,7 +39,7 @@ def descendants(parents,index):
     raise ValueError('Cyclic bone graph')
 
 
-def retarget(base,parents,pivots,attachment,grip,axis,separation=.13):
+def retarget(base,parents,pivots,attachment,grip,axis,separation=.13,elbow_poles=None):
     base=np.array(base,dtype=float);m=base.copy();pivots=np.asarray(pivots);axis=unit(axis);right=CHAINS[0];left=CHAINS[1]
     # The reviewed own blade is along local +Z, aligned with the native hand's +X.
     old_axis=unit(base[right[3],:3,0]);delta=align(old_axis,axis)
@@ -49,7 +49,7 @@ def retarget(base,parents,pivots,attachment,grip,axis,separation=.13):
         native_attach=np.asarray(attachment['position'] if number==0 else pivots[attach])
         target=grip if number==0 else grip-axis*separation
         wrist_target=target-hand_rotation@(native_attach-pivots[hand])
-        shoulder=point(m[upper],pivots[upper]);elbow=point(m[lower],pivots[lower]);wrist=point(m[hand],pivots[hand]);new_elbow=solve_elbow(shoulder,elbow,wrist,wrist_target)
+        shoulder=point(m[upper],pivots[upper]);elbow=point(m[lower],pivots[lower]);wrist=point(m[hand],pivots[hand]);new_elbow=solve_elbow(shoulder,elbow,wrist,wrist_target,elbow_poles[number] if elbow_poles else None)
         for bone,pivot,from_v,to_v in [(upper,shoulder,elbow-shoulder,new_elbow-shoulder),(lower,new_elbow,None,None)]:
             if bone==lower:
                 current_wrist=point(m[hand],pivots[hand]);from_v=current_wrist-new_elbow;to_v=wrist_target-new_elbow
@@ -79,3 +79,21 @@ def skin(positions,bones,weights,matrices):
         selected=matrices[bones[:,influence]];result+=(np.einsum('nij,nj->ni',selected[:,:3,:3],positions)+selected[:,:3,3])*weights[:,influence,None]
     if not np.isfinite(result).all():raise ValueError('Non-finite retarget output')
     return result
+
+
+def torso_pose(study,base,parents,pivots,t):
+    """Rotate only the reviewed upper-spine subtree; retain original leg support."""
+    m=np.asarray(base,dtype=float).copy();local=max(0,min(430,t-120));pose=interpolate(study['motion']['poses'],local)
+    u=min(1,max(0,t/120),max(0,(670-t)/120));weight=u*u*(3-2*u)
+    pitch_keys=[(0,0),(90,-5),(210,7),(430,0)]
+    pitch=0
+    for (ta,a),(tb,b) in zip(pitch_keys,pitch_keys[1:]):
+        if ta<=local<=tb:pitch=a+(b-a)*(local-ta)/(tb-ta);break
+    yaw=math.radians(pose.get('yaw',0)*weight);pitch=math.radians(pitch*weight)
+    rz=np.array([[math.cos(yaw),-math.sin(yaw),0],[math.sin(yaw),math.cos(yaw),0],[0,0,1]])
+    ry=np.array([[math.cos(pitch),0,math.sin(pitch)],[0,1,0],[-math.sin(pitch),0,math.cos(pitch)]])
+    r=rz@ry;pivot=point(m[4],np.asarray(pivots[4]));change=np.eye(4);change[:3,:3]=r;change[:3,3]=pivot-r@pivot
+    affected=descendants(parents,4)
+    if affected.intersection({21,23,35,36}):raise ValueError('Upper-spine selection would move native feet')
+    for i in affected:m[i]=change@m[i]
+    return m,dict(yaw_degrees=math.degrees(yaw),pitch_degrees=math.degrees(pitch))
