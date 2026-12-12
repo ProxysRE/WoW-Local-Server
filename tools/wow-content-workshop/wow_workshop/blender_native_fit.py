@@ -25,7 +25,11 @@ def actor(index):
  mod=ob.modifiers.new('Original M2 weights','ARMATURE');mod.object=rig
  data=bpy.data.meshes.new('Own sword');data.from_pydata(p['sword']['vertices'],[],[f['v'] for f in p['sword']['faces']]);data.materials.append(ghost if index else steel);blade=bpy.data.objects.new('Hand attachment sword '+str(index),data);s.collection.objects.link(blade)
  return rig,ob,blade
-actors=[actor(i) for i in range(1 if p['mode']=='attack' else 2)];max_error=0
+actors=[actor(i) for i in range(len(p['frames'][0]['actors']))];max_error=0
+trail=None
+if 'ribbons' in p:
+ data=bpy.data.meshes.new('Blade path ribbon');data.from_pydata(p['ribbons'][0]['vertices'],[],[[i*2,i*2+1,i*2+3,i*2+2] for i in range(len(p['ribbons'][0]['vertices'])//2-1)]);trail=bpy.data.objects.new('Authored steel trail',data);s.collection.objects.link(trail)
+ tm=bpy.data.materials.new('Brief steel path');tm.use_nodes=True;n=tm.node_tree.nodes;l=tm.node_tree.links;n.clear();o=n.new('ShaderNodeOutputMaterial');e=n.new('ShaderNodeEmission');e.inputs[0].default_value=(.64,.73,.77,1);t=n.new('ShaderNodeBsdfTransparent');mix=n.new('ShaderNodeMixShader');l.new(t.outputs[0],mix.inputs[1]);l.new(e.outputs[0],mix.inputs[2]);l.new(mix.outputs[0],o.inputs[0]);data.materials.append(tm);trail.shape_key_add(name='Basis')
 for sample in p['frames']:
  f=1+sample['t']*.03
  for (rig,ob,blade),state in zip(actors,sample['actors']):
@@ -53,9 +57,21 @@ for sample in p['frames']:
   att=p['attachment'];matrix=Matrix(state['matrices'][att['bone']]);pos=matrix@Vector(att['position']);blade.location=pos+Vector(state['offset']);blade.rotation_mode='QUATERNION';blade.rotation_quaternion=(matrix.to_3x3()@Matrix.Rotation(math.pi/2,3,'Y')).to_quaternion();blade.scale=(.63,)*3
   for field in ['location','rotation_quaternion','scale']:blade.keyframe_insert(field,frame=f)
   if state['ghost']:ghost_mix.inputs[0].default_value=.30*state['alpha'];ghost_mix.inputs[0].keyframe_insert('default_value',frame=f)
+ if trail:
+  ribbon=next(r for r in p['ribbons'] if r['t']==sample['t']);key=trail.shape_key_add(name='Path '+str(sample['t']))
+  for vertex,co in zip(key.data,ribbon['vertices']):vertex.co=co
+  for other in trail.data.shape_keys.key_blocks[1:]:other.value=1 if other==key else 0;other.keyframe_insert('value',frame=f)
+  # Future keys must also be zero at earlier authored points.
+  for earlier in p['times']:
+   if earlier<sample['t']:key.value=0;key.keyframe_insert('value',frame=1+earlier*.03)
+  key.value=1;mix.inputs[0].default_value=ribbon['opacity'];mix.inputs[0].keyframe_insert('default_value',frame=f)
 for obj in bpy.data.objects:
  if obj.animation_data and obj.animation_data.action:
   for curve in obj.animation_data.action.fcurves:
+   for key in curve.keyframe_points:key.interpolation='LINEAR'
+for datablock in [m.node_tree for m in bpy.data.materials if m.use_nodes]+[o.data.shape_keys for o in bpy.data.objects if o.type=='MESH' and o.data.shape_keys]:
+ if datablock.animation_data and datablock.animation_data.action:
+  for curve in datablock.animation_data.action.fcurves:
    for key in curve.keyframe_points:key.interpolation='LINEAR'
 bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.02));bpy.context.object.data.materials.append(floor)
 cd=bpy.data.cameras.new('Camera');cam=bpy.data.objects.new('Camera',cd);s.collection.objects.link(cam);center=Vector((0,.3,1));cam.location=(3.8,4,2.4);cam.rotation_euler=(center-cam.location).to_track_quat('-Z','Y').to_euler();cd.type='ORTHO';cd.ortho_scale=3.5;s.camera=cam

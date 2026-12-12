@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r tools/wow-content-workshop/requirements.txt
+      - run: python -m pip install -r tools/wow-content-workshop/requirements-native-fit.txt
       - run: python tools/wow-content-workshop/bootstrap.py
       - uses: actions/checkout@v4
         with:
@@ -58,7 +58,7 @@ jobs:
       - name: Build native class visual studies without a renderer
         run: python tools/wow-content-workshop/build_class_studies.py --no-render --output workshop-proof/class-studies
       - name: Validate native character fit scripts syntax without private assets
-        run: python -m py_compile tools/wow-content-workshop/native_character_fit.py tools/wow-content-workshop/wow_workshop/blender_native_fit.py tools/wow-content-workshop/verify_native_fit_blend.py
+        run: python -m py_compile tools/wow-content-workshop/native_character_fit.py tools/wow-content-workshop/wow_workshop/blender_native_fit.py tools/wow-content-workshop/verify_native_fit_blend.py tools/wow-content-workshop/author_native_cut.py
       - name: Native prototype SQL ownership and idempotency
         if: runner.os == 'Linux'
         env:
