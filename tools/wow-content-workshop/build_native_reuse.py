@@ -1,11 +1,11 @@
 """Batch native donor/adapted studies using the existing M2 reader and Blender rig."""
-import argparse,copy,functools,hashlib,html,json,shutil,subprocess,sys
+import argparse,copy,functools,hashlib,html,json,math,shutil,subprocess,sys
 from pathlib import Path
 import numpy as np
 from PIL import Image,ImageDraw
 from wow_workshop.native_retarget import point,unit,retarget,skin
-from wow_workshop.native_reuse import blend_pose,timeline
-p=argparse.ArgumentParser();p.add_argument('--native-fit',type=Path,required=True);p.add_argument('--map-tools',type=Path,required=True);p.add_argument('--assets',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--blender',default='blender');p.add_argument('--no-render',action='store_true');p.add_argument('--resume',action='store_true',help='Reuse completed renders in this output; regenerate deterministic inputs');a=p.parse_args()
+from wow_workshop.native_reuse import blend_pose,timeline,check_animation_names,phase_indices
+p=argparse.ArgumentParser();p.add_argument('--native-fit',type=Path,required=True);p.add_argument('--map-tools',type=Path,required=True);p.add_argument('--assets',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--blender',default='blender');p.add_argument('--manifest',type=Path);p.add_argument('--no-render',action='store_true');p.add_argument('--resume',action='store_true',help='Reuse completed renders in this output; regenerate deterministic inputs');a=p.parse_args()
 root=Path(__file__).parent;pin='a284dcededbabbc4589cd064b9351bb176adca4c'
 if subprocess.check_output(['git','-C',str(a.map_tools),'rev-parse','HEAD'],text=True).strip()!=pin:raise ValueError('Map tools pin differs')
 sys.path.insert(0,str(a.map_tools.resolve()))
@@ -13,7 +13,9 @@ from wowmap.models import RawAssets
 from wowmap.poses import Skeleton,pose_options
 source=json.loads((a.native_fit/'input.json').read_text());base=np.array(source['frames'][-1]['actors'][0]['matrices']);parents=source['parents'];pivots=source['pivots'];attachment=source['attachment'];gear={'main_hand':{'inventory_type':17,'subclass':8}}
 if source['model']!='character/human/female/humanfemale.m2' or len(parents)!=122:raise ValueError('Unreviewed source model')
-manifest=json.loads((root/'drafts/blademaster-native-reuse.json').read_text())
+manifest=json.loads((a.manifest or root/'drafts/blademaster-native-reuse.json').read_text())
+labels={int(line.split(';')[0]):line.split(';')[1] for line in (root/'.deps/pywowlib/enums/animation_data.csv').read_text().splitlines() if line.split(';')[0].isdigit()}
+check_animation_names(manifest,labels)
 if a.output.exists() and not a.resume:raise ValueError('Output exists; use --resume for this batch')
 a.output.mkdir(parents=True,exist_ok=a.resume);tasks=[];reports={}
 with RawAssets(a.assets) as raw:
@@ -26,10 +28,12 @@ with RawAssets(a.assets) as raw:
   if two:m=blend_pose(m,native(two['animation_id'],two['variation'],round(two.get('source_fraction_start',0)+other*(two.get('source_fraction_end',1)-two.get('source_fraction_start',0)),8)),cross,parents,pivots)
   return blend_pose(base,m,weight,parents,pivots),weight
  for entry in manifest['entries']:
-  duration=entry['duration_ms'];step=1.25 if entry['code']=='T3_07' else 2.5;keys=[i*step for i in range(round(duration/step)+1)];times=sorted(set(list(range(0,duration+1,50))+[duration]+[int(s[k]) for s in entry['segments'] for k in ['start','end']]))
+  duration=entry['duration_ms'];two_hands=entry.get('grip','two_hand')=='two_hand';step=entry.get('key_step_ms',1.25 if entry['code']=='T3_07' else 2.5);keys=[i*step for i in range(round(duration/step)+1)];times=sorted(set(list(range(0,duration+1,50))+[duration]+[int(s[k]) for s in entry['segments'] for k in ['start','end']]))
   originals={t:sample_native(entry,t) for t in keys};selected=None
   def adapted(t,factor):
-   m,w=originals[t];axis=unit(m[109,:3,0]);grip=point(m[109],attachment['position']);center=(point(m[20],pivots[20])+point(m[19],pivots[19]))/2;grip=center+(grip-center)*(1-w*(1-factor))+np.array([0,0,.08*w])
+   m,w=originals[t]
+   if not two_hands:return m.copy()
+   axis=unit(m[109,:3,0]);grip=point(m[109],attachment['position']);center=(point(m[20],pivots[20])+point(m[19],pivots[19]))/2;grip=center+(grip-center)*(1-w*(1-factor))+np.array([0,0,.08*w])
    left=m[109,:3,:3]@np.linalg.solve(base[109,:3,:3],base[39,:3,:3]);rotations=[m[41,:3,:3],left]
    try:return retarget(m,parents,pivots,attachment,grip,axis,elbow_poles=[[-.35,-.65,-.45],[-.35,.65,-.45]],hand_rotations=rotations)[0]
    except ValueError as error:raise ValueError('t='+str(t)+' '+str(error)) from error
@@ -38,26 +42,32 @@ with RawAssets(a.assets) as raw:
     rows={t:adapted(t,factor) for t in keys};selected=(factor,rows);break
    except ValueError as error:print(entry['code']+' reach factor '+str(factor)+': '+str(error),flush=True);continue
   if selected is None:raise ValueError(entry['code']+' needs more than allowed reach adaptation')
-  factor,rows=selected;reports[entry['code']]=dict(entry=entry,reach_factor=factor,gameplay_modified=False,character_animation_exported=False,source_animation_durations={str(s['animation_id']):next(x['duration_ms'] for x in Skeleton(raw,source['model'],pose_options({'animation_id':s['animation_id'],'fraction':0}),gear).rows if x['animation_id']==s['animation_id'] and x['variation']==s['variation']) for s in entry['segments']},variants={})
+  factor,rows=selected;reports[entry['code']]=dict(entry=entry,reach_factor=factor,two_hand_corrected=two_hands,gameplay_modified=False,character_animation_exported=False,source_animation_durations={str(s['animation_id']):next(x['duration_ms'] for x in Skeleton(raw,source['model'],pose_options({'animation_id':s['animation_id'],'fraction':0}),gear).rows if x['animation_id']==s['animation_id'] and x['variation']==s['variation']) for s in entry['segments']},variants={})
   for variant in ['donor','adapted']:
    folder=a.output/entry['code']/variant;folder.mkdir(parents=True,exist_ok=a.resume);frames=[];dense=[]
    matrices={t:(originals[t][0] if variant=='donor' else rows[t]) for t in keys}
    for t in keys:
-    m=matrices[t];state=dict(ghost=False,alpha=1,matrices=m.tolist(),offset=[0,0,0])
-    if variant=='adapted':state['left_grip']=point(m[110],np.array(pivots[110])).tolist()
+    m=matrices[t];offset=[0,0,0]
+    if entry.get('root_leap') and variant=='adapted':
+     leap=entry['root_leap'];u=max(0,min(1,(t-leap['start'])/(leap['end']-leap['start'])));offset=[leap['distance']*u,0,4*leap['height']*u*(1-u)]
+    if entry.get('side_step') and variant=='adapted':
+     first,last=entry['segments'][0]['start'],entry['segments'][-1]['end'];u=max(0,min(1,(t-first)/(last-first)));offset=[0,entry['side_step']*math.sin(math.pi*u)**2,0]
+    state=dict(ghost=False,alpha=1,matrices=m.tolist(),offset=offset)
+    if variant=='adapted' and two_hands:state['left_grip']=point(m[110],np.array(pivots[110])).tolist()
     if t in times:
      state['expected']=skin(source['vertices'],source['bone_indices'],source['weights'],m).tolist();frames.append(dict(t=t,actors=[copy.deepcopy(state)]))
     dense.append(dict(t=t,actors=[state]))
-   payload=copy.deepcopy(source);payload.update(mode='native_reuse',authored=True,duration_ms=duration,times=times,frames=frames,keyframes=dense,render_size=384,render_samples=8,render_ortho_scale=4.5,dense_grip_validation=variant=='adapted',key_step_ms=step,validation_step_ms=step/2)
-   encoded=json.dumps(payload);same_input=(folder/'input.json').exists() and (folder/'input.json').read_text()==encoded
+   payload=copy.deepcopy(source);payload.update(mode='native_reuse',authored=True,duration_ms=duration,times=times,frames=frames,keyframes=dense,render_size=384,render_samples=8,render_ortho_scale=entry.get('camera_scale',4.5),camera_offset=entry.get('camera_offset',[0,0,0]),bulk_keys=True,framing_validation=True,dense_grip_validation=variant=='adapted' and two_hands,key_step_ms=step,validation_step_ms=step/2)
+   if entry.get('projectile') and variant=='adapted':payload['projectile']=entry['projectile']
+   encoded=json.dumps(payload);same_input=(folder/'input.json').exists() and json.loads((folder/'input.json').read_text())==payload
    (folder/'input.json').write_text(encoded);tasks.append((entry,variant,folder,payload,same_input))
   print('Prepared '+entry['code']+' from native sources, reach factor '+str(factor),flush=True)
 (a.output/'native-selection.json').write_text(json.dumps(reports,ensure_ascii=False,indent=2))
 if a.no_render:raise SystemExit(0)
 for entry,variant,folder,payload,same_input in tasks:
- if a.resume and same_input and (folder/'motion.webp').exists() and (folder/'saved-animation-proof.json').exists() and (variant=='donor' or (folder/'between-frame-proof.json').exists()):
+ if a.resume and same_input and (folder/'motion.webp').exists() and (folder/'saved-animation-proof.json').exists() and (variant=='donor' or not payload['dense_grip_validation'] or (folder/'between-frame-proof.json').exists()):
   proof=json.loads((folder/'saved-animation-proof.json').read_text())
-  if variant=='adapted':proof['between_frames']=json.loads((folder/'between-frame-proof.json').read_text())
+  if variant=='adapted' and payload['dense_grip_validation']:proof['between_frames']=json.loads((folder/'between-frame-proof.json').read_text())
   reports[entry['code']]['variants'][variant]=proof
   print('Reused completed '+entry['code']+' '+variant,flush=True);continue
  (folder/'motion.webp').unlink(missing_ok=True)
@@ -72,17 +82,22 @@ for entry,variant,folder,payload,same_input in tasks:
   duration=0
   for i in range(image.n_frames):image.seek(i);image.load();duration+=image.info.get('duration',0)
   if duration!=payload['duration_ms']:raise ValueError('Movie duration mismatch')
- indices=sorted(set(round(i*(len(times)-1)/5) for i in range(6)));sheet=Image.new('RGB',(256*len(indices),280),(25,29,33));draw=ImageDraw.Draw(sheet)
+ indices=phase_indices(times,entry);sheet=Image.new('RGB',(256*len(indices),280),(25,29,33));draw=ImageDraw.Draw(sheet)
  for j,i in enumerate(indices):sheet.paste(images[i].resize((256,256)),(j*256,24));draw.text((j*256+8,6),str(times[i])+' ms',fill='white')
  sheet.save(folder/'phases.png');proof=json.loads((folder/'saved-animation-proof.json').read_text())
- if variant=='adapted':proof['between_frames']=json.loads((folder/'between-frame-proof.json').read_text())
+ if variant=='adapted' and payload['dense_grip_validation']:proof['between_frames']=json.loads((folder/'between-frame-proof.json').read_text())
  reports[entry['code']]['variants'][variant]=proof
  print('Rendered '+entry['code']+' '+variant,flush=True)
+for code,entry_report in reports.items():
+ for variant,proof in entry_report['variants'].items():
+  for name in ['framing','projectile']:
+   extra=a.output/code/variant/(name+'-proof.json')
+   if extra.exists():proof[name]=json.loads(extra.read_text())
 (a.output/'report.json').write_text(json.dumps(reports,ensure_ascii=False,indent=2))
 style='body{background:#20272b;color:#ddd;font:17px sans-serif;max-width:1100px;margin:2em auto;padding:10px}img{max-width:100%}.pair{display:flex;flex-wrap:wrap;gap:14px}.pair section{flex:1;min-width:300px}a{color:lightblue}'
-parts=['<meta charset="utf-8"><style>'+style+'</style><h1>Мастер клинка — пакет адаптации родных движений</h1><p>Три приёма, по два варианта. Слева донор с подобранной скоростью и переходами, справа поправленный двуручный хват. Это Blender-пробы, не запись игры и не новые серверные задержки.</p>']
+parts=['<meta charset="utf-8"><style>'+style+'</style><h1>Мастер клинка — пакет адаптации родных движений</h1><p>Приёмы представлены парами. Слева донор с подобранной скоростью и переходами, справа адаптация хвата; у броска сохраняется одна рука. Это Blender-пробы, не запись игры и не новые серверные задержки.</p>']
 for entry in manifest['entries']:
- c=entry['code'];parts.append('<h2>'+html.escape(c+' — '+entry['name_ru'])+'</h2><p>'+html.escape(entry['source_ru'])+'</p><div class="pair">'+''.join('<section><h3>'+title+'</h3><img src="'+c+'/'+v+'/motion.webp"><p><a href="'+c+'/'+v+'/phases.png">Фазы</a></p></section>' for v,title in [('donor','Донор'),('adapted','Адаптация')])+'</div><p>Охват движения: '+str(entry['duration_ms'])+' мс. Перемещения ног унаследованы от донора; неподвижная опора не заявлена. Коррекция выноса рукояти: '+str(reports[c]['reach_factor'])+'.</p>')
+ c=entry['code'];parts.append('<h2>'+html.escape(c+' — '+entry['name_ru'])+'</h2><p>'+html.escape(entry['source_ru'])+'</p><div class="pair">'+''.join('<section><h3>'+title+'</h3><img src="'+c+'/'+v+'/motion.webp"><p><a href="'+c+'/'+v+'/phases.png">Фазы</a></p></section>' for v,title in [('donor','Донор'),('adapted','Адаптация')])+'</div><p>Охват движения: '+str(entry['duration_ms'])+' мс. Перемещения ног унаследованы от донора; неподвижная опора не заявлена. Коэффициент выноса рукояти: '+str(reports[c]['reach_factor'])+'.</p>')
 for entry in manifest['entries']:
  c=entry['code'];times=json.loads((a.output/c/'adapted/input.json').read_text())['times']
  parts.append('<h3>Покадровое сравнение — '+html.escape(c)+'</h3><div class="compare" data-code="'+c+'" data-times="'+html.escape(json.dumps(times),quote=True)+'"><label>Общий отсчёт: <output>0 мс</output> <input type="range" min="0" max="'+str(len(times)-1)+'" value="0"></label><div class="pair"><section><p>Донор</p><img src="'+c+'/donor/frames/000.png"></section><section><p>Адаптация</p><img src="'+c+'/adapted/frames/000.png"></section></div></div>')

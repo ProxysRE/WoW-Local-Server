@@ -1,0 +1,166 @@
+{
+  "format": "workshop.native-reuse/1",
+  "entries": [
+    {
+      "code": "A03",
+      "spell_id": 900002,
+      "name_ru": "Перекрёстный удар",
+      "source_ru": "Special2H (58): один сильный удар, без второго игрового попадания",
+      "transition_ms": 120,
+      "duration_ms": 800,
+      "segments": [
+        {
+          "animation_id": 58,
+          "variation": 0,
+          "start": 120,
+          "end": 630,
+          "animation_name": "Special2H"
+        }
+      ],
+      "key_step_ms": 1.25
+    },
+    {
+      "code": "A05",
+      "spell_id": 900004,
+      "name_ru": "Круговая связка",
+      "source_ru": "Attack2HL (19,var0): проход и обратная фаза с паузой. Проба ритма двух ударов; окончательная круговая форма ещё требует доводки",
+      "transition_ms": 120,
+      "duration_ms": 850,
+      "segments": [
+        {
+          "animation_id": 19,
+          "variation": 0,
+          "start": 120,
+          "end": 380,
+          "source_fraction_start": 0.1,
+          "source_fraction_end": 0.85,
+          "animation_name": "Attack2HL"
+        },
+        {
+          "animation_id": 19,
+          "variation": 0,
+          "start": 400,
+          "end": 680,
+          "source_fraction_start": 0.85,
+          "source_fraction_end": 0.1,
+          "animation_name": "Attack2HL"
+        }
+      ],
+      "key_step_ms": 1.25,
+      "rejected_candidates": [
+        "Whirlwind126: вне допустимой досягаемости хвата",
+        "Attack2H18 + Attack2HL19var1: нестабильный межкадровый хват"
+      ]
+    },
+    {
+      "code": "A07",
+      "spell_id": 900006,
+      "name_ru": "Метательный клинок",
+      "source_ru": "AttackThrown (107): исходный бросок одной рукой; справа добавлен полёт временного меча на6единиц за120мс",
+      "grip": "native",
+      "transition_ms": 120,
+      "duration_ms": 700,
+      "segments": [
+        {
+          "animation_id": 107,
+          "variation": 0,
+          "start": 120,
+          "end": 530,
+          "animation_name": "AttackThrown"
+        }
+      ],
+      "projectile": {
+        "release_ms": 280,
+        "end_ms": 400,
+        "distance": 6
+      },
+      "camera_offset": [
+        3,
+        0,
+        0
+      ],
+      "camera_scale": 8
+    },
+    {
+      "code": "M01",
+      "spell_id": 900023,
+      "name_ru": "Прыжок клинка",
+      "source_ru": "JumpStart (37), Jump (38), JumpEnd (39); визуальный перенос на 6 единиц за 75мс, не симуляция MotionMaster; руки сохраняются как в родном прыжке, двуручный хват в воздухе не навязывается",
+      "transition_ms": 100,
+      "duration_ms": 650,
+      "root_leap": {
+        "start": 100,
+        "end": 175,
+        "distance": 6,
+        "height": 0.18
+      },
+      "camera_offset": [
+        3,
+        0,
+        0
+      ],
+      "camera_scale": 8,
+      "segments": [
+        {
+          "animation_id": 37,
+          "variation": 0,
+          "start": 100,
+          "end": 125,
+          "animation_name": "JumpStart"
+        },
+        {
+          "animation_id": 38,
+          "variation": 0,
+          "start": 135,
+          "end": 165,
+          "animation_name": "Jump"
+        },
+        {
+          "animation_id": 39,
+          "variation": 0,
+          "start": 175,
+          "end": 500,
+          "animation_name": "JumpEnd"
+        }
+      ],
+      "grip": "native"
+    },
+    {
+      "code": "D01",
+      "spell_id": 900014,
+      "name_ru": "Скользящий шаг",
+      "source_ru": "Dodge (30), родная работа рук; справа добавлен возвратный визуальный сдвиг на0.22 единицы. Игровая позиция не меняется",
+      "transition_ms": 120,
+      "duration_ms": 700,
+      "segments": [
+        {
+          "animation_id": 30,
+          "variation": 0,
+          "start": 120,
+          "end": 530,
+          "animation_name": "Dodge"
+        }
+      ],
+      "grip": "native",
+      "side_step": 0.22
+    },
+    {
+      "code": "D02",
+      "spell_id": 900015,
+      "name_ru": "Железная дуга",
+      "source_ru": "Parry2H (22): защитное парирование двуручным клинком",
+      "transition_ms": 120,
+      "duration_ms": 700,
+      "segments": [
+        {
+          "animation_id": 22,
+          "variation": 0,
+          "start": 120,
+          "end": 530,
+          "animation_name": "Parry2H"
+        }
+      ],
+      "key_step_ms": 1.25
+    }
+  ]
+}

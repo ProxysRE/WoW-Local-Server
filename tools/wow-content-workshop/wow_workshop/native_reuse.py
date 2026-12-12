@@ -41,3 +41,20 @@ def timeline(entry,time):
                 previous=segments[i-1];return previous,1,segment,0,smooth((time-previous['end'])/(segment['start']-previous['end'])),weight
             fraction=float(np.clip((time-segment['start'])/(segment['end']-segment['start']),0,1));return segment,fraction,None,None,0,weight
     return segments[-1],1,None,None,0,weight
+
+
+def check_animation_names(manifest,labels):
+    for entry in manifest['entries']:
+        for segment in entry['segments']:
+            if segment.get('animation_name') and labels.get(segment['animation_id'])!=segment['animation_name']:
+                raise ValueError('Animation ID/name mismatch: '+entry['code'])
+
+
+def phase_indices(times,entry):
+    indices={round(i*(len(times)-1)/5) for i in range(6)}
+    cues=[]
+    if entry.get('projectile'):cues.append((entry['projectile']['release_ms']+entry['projectile']['end_ms'])/2)
+    if entry.get('root_leap'):cues.append((entry['root_leap']['start']+entry['root_leap']['end'])/2)
+    if entry.get('side_step'):cues.append((entry['segments'][0]['start']+entry['segments'][-1]['end'])/2)
+    indices.update(min(range(len(times)),key=lambda i:abs(times[i]-t)) for t in cues)
+    return sorted(indices)

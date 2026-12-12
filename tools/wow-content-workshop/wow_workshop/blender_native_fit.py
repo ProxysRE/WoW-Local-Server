@@ -2,6 +2,8 @@
 import bpy,json,sys,math
 from pathlib import Path
 from mathutils import Vector,Matrix,Quaternion
+sys.path.insert(0,str(Path(__file__).parent.parent))
+from wow_workshop.animation_keys import Channels
 source,out=sys.argv[sys.argv.index('--')+1:];p=json.loads(Path(source).read_text());out=Path(out)
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 s=bpy.context.scene;s.render.engine='CYCLES';s.cycles.samples=12;s.cycles.use_denoising=False;s.render.resolution_x=s.render.resolution_y=480;s.render.resolution_percentage=100;s.render.image_settings.file_format='PNG';s.render.fps=30;s.frame_end=round(p['duration_ms']*.03)+1;s.world.color=(.15,.15,.15);s.view_settings.view_transform='Standard'
@@ -29,6 +31,10 @@ def actor(index):
  data=bpy.data.meshes.new('Own sword');data.from_pydata(p['sword']['vertices'],[],[f['v'] for f in p['sword']['faces']]);data.materials.append(ghost if index else steel);blade=bpy.data.objects.new('Hand attachment sword '+str(index),data);s.collection.objects.link(blade)
  return rig,ob,blade
 actors=[actor(i) for i in range(len(p['frames'][0]['actors']))];max_error=0
+buffer=Channels() if p.get('bulk_keys') else None
+def insert(obj,field,frame):
+ if buffer is None:obj.keyframe_insert(field,frame=frame)
+ else:buffer.add(obj.id_data,obj.path_from_id(field),frame,getattr(obj,field))
 trail=None
 if 'ribbons' in p:
  data=bpy.data.meshes.new('Blade path ribbon');data.from_pydata(p['ribbons'][0]['vertices'],[],[[i*2,i*2+1,i*2+3,i*2+2] for i in range(len(p['ribbons'][0]['vertices'])//2-1)]);trail=bpy.data.objects.new('Authored steel trail',data);s.collection.objects.link(trail)
@@ -59,13 +65,13 @@ for sample in p.get('keyframes',p['frames']):
    q=bone.rotation_quaternion.copy()
    if '_previous_fit_quaternion' in bone and q.dot(Quaternion(bone['_previous_fit_quaternion']))<0:q.negate()
    bone.rotation_quaternion=q;bone['_previous_fit_quaternion']=list(q)
-   for field in ['location','rotation_quaternion','scale']:bone.keyframe_insert(field,frame=f)
-  rig.location=state['offset'];ob.location=state['offset'];rig.keyframe_insert('location',frame=f);ob.keyframe_insert('location',frame=f)
+   for field in ['location','rotation_quaternion','scale']:insert(bone,field,f)
+  rig.location=state['offset'];ob.location=state['offset'];insert(rig,'location',f);insert(ob,'location',f)
   att=p['attachment'];matrix=Matrix(state['matrices'][att['bone']]);pos=matrix@Vector(att['position']);blade.location=pos+Vector(state['offset']);blade.rotation_mode='QUATERNION';blade.rotation_quaternion=(matrix.to_3x3()@Matrix.Rotation(math.pi/2,3,'Y')).to_quaternion();blade.scale=(.63,)*3
   q=blade.rotation_quaternion.copy()
   if '_previous_fit_quaternion' in blade and q.dot(Quaternion(blade['_previous_fit_quaternion']))<0:q.negate()
   blade.rotation_quaternion=q;blade['_previous_fit_quaternion']=list(q)
-  for field in ['location','rotation_quaternion','scale']:blade.keyframe_insert(field,frame=f)
+  for field in ['location','rotation_quaternion','scale']:insert(blade,field,f)
   if state['ghost']:ghost_mix.inputs[0].default_value=.30*state['alpha'];ghost_mix.inputs[0].keyframe_insert('default_value',frame=f)
  if trail and sample['t'] in p['times']:
   ribbon=next(r for r in p['ribbons'] if r['t']==sample['t']);key=trail.shape_key_add(name='Path '+str(sample['t']))
@@ -75,19 +81,29 @@ for sample in p.get('keyframes',p['frames']):
   for earlier in p['times']:
    if earlier<sample['t']:key.value=0;key.keyframe_insert('value',frame=1+earlier*.03)
   key.value=1;mix.inputs[0].default_value=ribbon['opacity'];mix.inputs[0].keyframe_insert('default_value',frame=f)
+if buffer:buffer.flush(bpy)
+if p.get('projectile'):
+ spec=p['projectile'];start=spec['release_ms'];end=spec['end_ms'];f=1+start*.03;s.frame_set(int(f),subframe=f-int(f));held=actors[0][2];origin=held.location.copy();rotation=held.rotation_quaternion.copy();projectile=held.copy();projectile.animation_data_clear();projectile.name='Thrown preview blade';s.collection.objects.link(projectile);projectile.rotation_mode='QUATERNION'
+ for t in range(start,end+1,10):
+  u=(t-start)/(end-start);projectile.location=origin+Vector((spec['distance']*u,0,0));projectile.rotation_quaternion=Quaternion((0,1,0),2*math.pi*u)@rotation;projectile.keyframe_insert('location',frame=1+t*.03);projectile.keyframe_insert('rotation_quaternion',frame=1+t*.03)
+ for obj,keys in [(held,[(0,False),(start,True),(end,False),(p['duration_ms'],False)]),(projectile,[(0,True),(start,False),(end,True),(p['duration_ms'],True)])]:
+  for t,hidden in keys:obj.hide_render=hidden;obj.keyframe_insert('hide_render',frame=1+t*.03)
+ (out/'projectile-reference.json').write_text(json.dumps(dict(start=origin[:],end=(origin+Vector((spec['distance'],0,0)))[:],release_ms=start,end_ms=end,speed_reference=spec['distance']/((end-start)/1000),gameplay_modified=False,native_export=False),indent=2))
+
 for obj in bpy.data.objects:
  if obj.animation_data and obj.animation_data.action:
   for curve in obj.animation_data.action.fcurves:
-   for key in curve.keyframe_points:key.interpolation='LINEAR'
+   for key in curve.keyframe_points:key.interpolation='CONSTANT' if curve.data_path=='hide_render' else 'LINEAR'
 for datablock in [m.node_tree for m in bpy.data.materials if m.use_nodes]+[o.data.shape_keys for o in bpy.data.objects if o.type=='MESH' and o.data.shape_keys]:
  if datablock.animation_data and datablock.animation_data.action:
   for curve in datablock.animation_data.action.fcurves:
-   for key in curve.keyframe_points:key.interpolation='LINEAR'
+   for key in curve.keyframe_points:key.interpolation='CONSTANT' if curve.data_path=='hide_render' else 'LINEAR'
 bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.02));bpy.context.object.data.materials.append(floor)
 cd=bpy.data.cameras.new('Camera');cam=bpy.data.objects.new('Camera',cd);s.collection.objects.link(cam);center=Vector((0,.3,1));cam.location=(3.8,4,2.4);cam.rotation_euler=(center-cam.location).to_track_quat('-Z','Y').to_euler();cd.type='ORTHO';cd.ortho_scale=3.5;s.camera=cam
 if p.get('authored'):
  center=Vector((0,.3,1.25));cam.rotation_euler=(center-cam.location).to_track_quat('-Z','Y').to_euler();cd.ortho_scale=float(p.get('render_ortho_scale',4.25))
  if not 3<=cd.ortho_scale<=8:raise ValueError('Preview camera scale outside 3..8')
+camera_offset=Vector(p.get('camera_offset',[0,0,0]));cam.location+=camera_offset;center+=camera_offset;cam.rotation_euler=(center-cam.location).to_track_quat('-Z','Y').to_euler()
 for pos,power in [((2,0,5),700),((-3,2,3),400)]:
  ld=bpy.data.lights.new('Light','AREA');ld.energy=power;ld.size=4;o=bpy.data.objects.new('Light',ld);s.collection.objects.link(o);o.location=pos;o.rotation_euler=(center-o.location).to_track_quat('-Z','Y').to_euler()
 (out/'rig-proof.json').write_text(json.dumps(dict(max_vertex_error=max_error,tolerance=2e-4,bones=len(p['pivots']),vertices=len(p['vertices']),tested_frames=len(p['frames']),animation_exported=False),indent=2))

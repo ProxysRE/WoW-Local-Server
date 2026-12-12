@@ -1,0 +1,342 @@
+{
+  "format": "workshop.animation-coverage/1",
+  "general_abilities": 27,
+  "talent_actives": 10,
+  "scope": "body animation and effect planning, not gameplay completion",
+  "character_anim_export": false,
+  "entries": [
+    {
+      "code": "A01",
+      "spell_id": 900000,
+      "name_ru": "Точный разрез",
+      "live_binding_changed": false,
+      "status": "prior_motion_preview",
+      "basis": "Authored Cut02",
+      "next": "Игровая привязка движений ещё не выполнена"
+    },
+    {
+      "code": "A02",
+      "spell_id": 900001,
+      "name_ru": "Раскрывающий выпад",
+      "live_binding_changed": false,
+      "status": "prior_motion_preview",
+      "basis": "Native Reuse01",
+      "next": "Игровая привязка движений ещё не выполнена"
+    },
+    {
+      "code": "A03",
+      "spell_id": 900002,
+      "name_ru": "Перекрёстный удар",
+      "live_binding_changed": false,
+      "status": "batch02_motion_preview",
+      "basis": "Native Reuse02",
+      "next": "Оценка движений и дальнейшая доводка; не клиентский ANIM"
+    },
+    {
+      "code": "A04",
+      "spell_id": 900003,
+      "name_ru": "Широкая дуга",
+      "live_binding_changed": false,
+      "status": "prior_motion_preview",
+      "basis": "Native Reuse01",
+      "next": "Игровая привязка движений ещё не выполнена"
+    },
+    {
+      "code": "A05",
+      "spell_id": 900004,
+      "name_ru": "Круговая связка",
+      "live_binding_changed": false,
+      "status": "batch02_motion_preview",
+      "basis": "Native Reuse02",
+      "next": "Оценка движений и дальнейшая доводка; не клиентский ANIM"
+    },
+    {
+      "code": "A06",
+      "spell_id": 900005,
+      "name_ru": "Лезвие навылет",
+      "live_binding_changed": false,
+      "status": "reuse_candidate_not_rendered",
+      "basis": "A02",
+      "next": "Проверить отдельный тайминг и эффекты; общее движение не означает готовность способности"
+    },
+    {
+      "code": "A07",
+      "spell_id": 900006,
+      "name_ru": "Метательный клинок",
+      "live_binding_changed": false,
+      "status": "batch02_motion_preview",
+      "basis": "Native Reuse02",
+      "next": "Оценка движений и дальнейшая доводка; не клиентский ANIM"
+    },
+    {
+      "code": "A08",
+      "spell_id": 900007,
+      "name_ru": "Зеркальные образы",
+      "live_binding_changed": false,
+      "status": "needs_separate_motion_preview",
+      "basis": null,
+      "next": "Проявление образов на родном персонаже"
+    },
+    {
+      "code": "C01",
+      "spell_id": 900008,
+      "name_ru": "Сбивающий взмах",
+      "live_binding_changed": false,
+      "status": "reuse_candidate_not_rendered",
+      "basis": "A01",
+      "next": "Проверить отдельный тайминг и эффекты; общее движение не означает готовность способности"
+    },
+    {
+      "code": "C02",
+      "spell_id": 900009,
+      "name_ru": "Подсечка",
+      "live_binding_changed": false,
+      "status": "needs_separate_motion_preview",
+      "basis": null,
+      "next": "Низкая подсечка"
+    },
+    {
+      "code": "C03",
+      "spell_id": 900010,
+      "name_ru": "Сбить хват",
+      "live_binding_changed": false,
+      "status": "reuse_candidate_not_rendered",
+      "basis": "A01",
+      "next": "Проверить отдельный тайминг и эффекты; общее движение не означает готовность способности"
+    },
+    {
+      "code": "C04",
+      "spell_id": 900011,
+      "name_ru": "Отвлекающий выпад",
+      "live_binding_changed": false,
+      "status": "reuse_candidate_not_rendered",
+      "basis": "A02",
+      "next": "Проверить отдельный тайминг и эффекты; общее движение не означает готовность способности"
+    },
+    {
+      "code": "C05",
+      "spell_id": 900012,
+      "name_ru": "Вызов на бой",
+      "live_binding_changed": false,
+      "status": "standard_pose_candidate",
+      "basis": "Короткий штатный жест/готовность",
+      "next": "Подбор неброского эффекта; отдельная новая атака не планируется"
+    },
+    {
+      "code": "C06",
+      "spell_id": 900013,
+      "name_ru": "Остановить преследование",
+      "live_binding_changed": false,
+      "status": "needs_separate_motion_preview",
+      "basis": null,
+      "next": "Жест остановки/наземная отметка"
+    },
+    {
+      "code": "D01",
+      "spell_id": 900014,
+      "name_ru": "Скользящий шаг",
+      "live_binding_changed": false,
+      "status": "batch02_motion_preview",
+      "basis": "Native Reuse02",
+      "next": "Оценка движений и дальнейшая доводка; не клиентский ANIM"
+    },
+    {
+      "code": "D02",
+      "spell_id": 900015,
+      "name_ru": "Железная дуга",
+      "live_binding_changed": false,
+      "status": "batch02_motion_preview",
+      "basis": "Native Reuse02",
+      "next": "Оценка движений и дальнейшая доводка; не клиентский ANIM"
+    },
+    {
+      "code": "D03",
+      "spell_id": 900016,
+      "name_ru": "Собраться духом",
+      "live_binding_changed": false,
+      "status": "standard_pose_candidate",
+      "basis": "Короткий штатный жест/готовность",
+      "next": "Подбор неброского эффекта; отдельная новая атака не планируется"
+    },
+    {
+      "code": "D04",
+      "spell_id": 900017,
+      "name_ru": "Прикрыть союзника",
+      "live_binding_changed": false,
+      "status": "standard_pose_candidate",
+      "basis": "Короткий штатный жест/готовность",
+      "next": "Подбор неброского эффекта; отдельная новая атака не планируется"
+    },
+    {
+      "code": "D05",
+      "spell_id": 900018,
+      "name_ru": "Упорство",
+      "live_binding_changed": false,
+      "status": "standard_pose_candidate",
+      "basis": "Короткий штатный жест/готовность",
+      "next": "Подбор неброского эффекта; отдельная новая атака не планируется"
+    },
+    {
+      "code": "B01",
+      "spell_id": 900019,
+      "name_ru": "Сосредоточение",
+      "live_binding_changed": false,
+      "status": "standard_pose_candidate",
+      "basis": "Короткий штатный жест/готовность",
+      "next": "Подбор неброского эффекта; отдельная новая атака не планируется"
+    },
+    {
+      "code": "B02",
+      "spell_id": 900020,
+      "name_ru": "Вдохновляющий пример",
+      "live_binding_changed": false,
+      "status": "standard_pose_candidate",
+      "basis": "Короткий штатный жест/готовность",
+      "next": "Подбор неброского эффекта; отдельная новая атака не планируется"
+    },
+    {
+      "code": "B03",
+      "spell_id": 900021,
+      "name_ru": "Превосходство оружия",
+      "live_binding_changed": false,
+      "status": "standard_pose_candidate",
+      "basis": "Короткий штатный жест/готовность",
+      "next": "Подбор неброского эффекта; отдельная новая атака не планируется"
+    },
+    {
+      "code": "H01",
+      "spell_id": 900022,
+      "name_ru": "Сбор сил",
+      "live_binding_changed": false,
+      "status": "standard_pose_candidate",
+      "basis": "Спокойная штатная поза восстановления",
+      "next": "Подбор неброского эффекта; отдельный новый цикл движения не нужен"
+    },
+    {
+      "code": "M01",
+      "spell_id": 900023,
+      "name_ru": "Прыжок клинка",
+      "live_binding_changed": false,
+      "status": "batch02_motion_preview",
+      "basis": "Native Reuse02",
+      "next": "Оценка движений и дальнейшая доводка; не клиентский ANIM"
+    },
+    {
+      "code": "M02",
+      "spell_id": 900024,
+      "name_ru": "Стремительность ветра",
+      "live_binding_changed": false,
+      "status": "standard_pose_candidate",
+      "basis": "Штатный бег",
+      "next": "Подбор неброского эффекта; отдельный новый цикл движения не нужен"
+    },
+    {
+      "code": "M03",
+      "spell_id": 900025,
+      "name_ru": "Отступающий шаг",
+      "live_binding_changed": false,
+      "status": "needs_separate_motion_preview",
+      "basis": null,
+      "next": "Отступление с обратной работой ног"
+    },
+    {
+      "code": "U01",
+      "spell_id": 900026,
+      "name_ru": "Отвести внимание",
+      "live_binding_changed": false,
+      "status": "standard_pose_candidate",
+      "basis": "Короткий штатный жест/готовность",
+      "next": "Подбор неброского эффекта; отдельная новая атака не планируется"
+    },
+    {
+      "code": "T1_07",
+      "spell_id": 900130,
+      "name_ru": "Мгновение слабости",
+      "live_binding_changed": false,
+      "status": "reuse_candidate_not_rendered",
+      "basis": "A03",
+      "next": "Проверить отдельный тайминг и эффекты; общее движение не означает готовность способности"
+    },
+    {
+      "code": "T1_13",
+      "spell_id": 900160,
+      "name_ru": "Веер разрезов",
+      "live_binding_changed": false,
+      "status": "reuse_candidate_not_rendered",
+      "basis": "A04",
+      "next": "Проверить отдельный тайминг и эффекты; общее движение не означает готовность способности"
+    },
+    {
+      "code": "T1_19",
+      "spell_id": 900190,
+      "name_ru": "Непрерывный ритм",
+      "live_binding_changed": false,
+      "status": "standard_pose_candidate",
+      "basis": "Короткий штатный жест/готовность",
+      "next": "Подбор неброского эффекта; отдельная новая атака не планируется"
+    },
+    {
+      "code": "T1_27",
+      "spell_id": 900230,
+      "name_ru": "Совершенный разрез",
+      "live_binding_changed": false,
+      "status": "reuse_candidate_not_rendered",
+      "basis": "A03",
+      "next": "Проверить отдельный тайминг и эффекты; общее движение не означает готовность способности"
+    },
+    {
+      "code": "T2_07",
+      "spell_id": 901130,
+      "name_ru": "Отзвук",
+      "live_binding_changed": false,
+      "status": "reuse_candidate_not_rendered",
+      "basis": "A01",
+      "next": "Проверить отдельный тайминг и эффекты; общее движение не означает готовность способности"
+    },
+    {
+      "code": "T2_13",
+      "spell_id": 901160,
+      "name_ru": "Раздвоенный выпад",
+      "live_binding_changed": false,
+      "status": "needs_separate_motion_preview",
+      "basis": null,
+      "next": "Два выпада с согласованным ритмом"
+    },
+    {
+      "code": "T2_19",
+      "spell_id": 901190,
+      "name_ru": "Подготовленный удар",
+      "live_binding_changed": false,
+      "status": "standard_pose_candidate",
+      "basis": "Короткий штатный жест/готовность",
+      "next": "Подбор неброского эффекта; отдельная новая атака не планируется"
+    },
+    {
+      "code": "T3_07",
+      "spell_id": 902130,
+      "name_ru": "Ответный клинок",
+      "live_binding_changed": false,
+      "status": "prior_motion_preview",
+      "basis": "Native Reuse01",
+      "next": "Игровая привязка движений ещё не выполнена"
+    },
+    {
+      "code": "T3_13",
+      "spell_id": 902160,
+      "name_ru": "Ответный круг",
+      "live_binding_changed": false,
+      "status": "reuse_candidate_not_rendered",
+      "basis": "A04",
+      "next": "Проверить отдельный тайминг и эффекты; общее движение не означает готовность способности"
+    },
+    {
+      "code": "T3_19",
+      "spell_id": 902190,
+      "name_ru": "Поймать удар",
+      "live_binding_changed": false,
+      "status": "reuse_candidate_not_rendered",
+      "basis": "D02",
+      "next": "Проверить отдельный тайминг и эффекты; общее движение не означает готовность способности"
+    }
+  ]
+}

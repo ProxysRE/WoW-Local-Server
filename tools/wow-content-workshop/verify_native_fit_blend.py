@@ -13,7 +13,7 @@ for sample in p['frames']:
   if 'left_grip' in state:
    rig=bpy.data.objects['Native rig '+str(index)];bone=rig.pose.bones['110'];rest=rig.data.bones['110'].matrix_local
    actual=bone.matrix@rest.inverted()@Vector(p['pivots'][110]);max_left_grip=max(max_left_grip,(actual-Vector(state['left_grip'])).length)
-   hilt=blade.location-blade.rotation_quaternion@Vector((0,0,.13));max_hilt_error=max(max_hilt_error,(actual-hilt).length)
+   hilt=blade.location-blade.rotation_quaternion@Vector((0,0,.13));max_hilt_error=max(max_hilt_error,(rig.matrix_world@actual-hilt).length)
 if max_vertex>2e-4 or max_attachment>2e-4 or max_left_grip>2e-4 or max_hilt_error>2e-4:raise ValueError('Saved animation disagrees with sample: '+str((max_vertex,max_attachment,max_left_grip,max_hilt_error)))
 (folder/'saved-animation-proof.json').write_text(json.dumps(dict(max_vertex_error=max_vertex,max_attachment_error=max_attachment,max_left_grip_error=max_left_grip,max_hilt_error=max_hilt_error,tolerance=.0002,frames=len(p['frames']),verified_saved_blend=True),indent=2))
 if p.get('torso_authored') or p.get('dense_grip_validation'):
@@ -21,11 +21,36 @@ if p.get('torso_authored') or p.get('dense_grip_validation'):
  step_ms=p.get('validation_step_ms',2.5);samples=round(p['duration_ms']/step_ms)+1
  for step in range(samples):
   t=step*step_ms;f=1+t*.03;bpy.context.scene.frame_set(int(f),subframe=f-int(f))
-  bone=rig.pose.bones['110'];actual=bone.matrix@rig.data.bones['110'].matrix_local.inverted()@Vector(p['pivots'][110]);hilt=blade.location-blade.rotation_quaternion@Vector((0,0,.13));max_between=max(max_between,(actual-hilt).length)
+  bone=rig.pose.bones['110'];actual=rig.matrix_world@bone.matrix@rig.data.bones['110'].matrix_local.inverted()@Vector(p['pivots'][110]);hilt=blade.location-blade.rotation_quaternion@Vector((0,0,.13));max_between=max(max_between,(actual-hilt).length)
   for i in [21,23,35,36]:
-   foot=rig.pose.bones[str(i)].matrix@rig.data.bones[str(i)].matrix_local.inverted()@Vector(p['pivots'][i])
+   foot=rig.matrix_world@rig.pose.bones[str(i)].matrix@rig.data.bones[str(i)].matrix_local.inverted()@Vector(p['pivots'][i])
    if i not in refs:refs[i]=foot.copy()
    max_foot=max(max_foot,(foot-refs[i]).length)
  if max_between>.0015 or (p.get('torso_authored') and max_foot>.00002):raise ValueError('Between-frame grip/support failed '+str((max_between,max_foot)))
  (folder/'between-frame-proof.json').write_text(json.dumps(dict(samples=samples,step_ms=step_ms,key_step_ms=p.get('key_step_ms',5),max_hilt_error=max_between,hilt_tolerance=.0015,max_foot_bone_drift=max_foot,foot_motion_from_donor=bool(p.get('dense_grip_validation')),foot_tolerance=.00002 if p.get('torso_authored') else None),indent=2))
 print('Saved native animation verified',max_vertex,max_attachment)
+
+if p.get('projectile'):
+ spec=p['projectile'];ref=json.loads((folder/'projectile-reference.json').read_text());ob=bpy.data.objects['Thrown preview blade'];held=bpy.data.objects['Hand attachment sword 0'];maximum=0
+ for t in range(p['duration_ms']+1):
+  f=1+t*.03;bpy.context.scene.frame_set(int(f),subframe=f-int(f));visible=spec['release_ms']<=t<spec['end_ms']
+  if bool(ob.hide_render)==visible or bool(held.hide_render)!=visible:raise ValueError('Thrown/held visibility wrong')
+  if visible:
+   u=(t-spec['release_ms'])/(spec['end_ms']-spec['release_ms']);expected=Vector(ref['start'])+Vector((spec['distance']*u,0,0));maximum=max(maximum,(ob.location-expected).length)
+ if maximum>2e-5:raise ValueError('Projectile path drift')
+ (folder/'projectile-proof.json').write_text(json.dumps(dict(samples=p['duration_ms']+1,max_position_error=maximum,held_visibility_verified=True,speed_reference=50,gameplay_modified=False,native_export=False),indent=2))
+if p.get('framing_validation'):
+ from bpy_extras.object_utils import world_to_camera_view
+ bounds=[1.,1.,0.,0.];depth=True
+ for sample in p['frames']:
+  f=1+sample['t']*.03;bpy.context.scene.frame_set(int(f),subframe=f-int(f));deps=bpy.context.evaluated_depsgraph_get()
+  names=['Original human proportions 0','Hand attachment sword 0']+(['Thrown preview blade'] if p.get('projectile') else [])
+  for name in names:
+   ob=bpy.data.objects[name]
+   if ob.hide_render:continue
+   ev=ob.evaluated_get(deps);mesh=ev.to_mesh()
+   for vertex in mesh.vertices:
+    uv=world_to_camera_view(bpy.context.scene,bpy.context.scene.camera,ob.matrix_world@vertex.co);bounds=[min(bounds[0],uv.x),min(bounds[1],uv.y),max(bounds[2],uv.x),max(bounds[3],uv.y)];depth=depth and uv.z>0
+   ev.to_mesh_clear()
+ if not depth or min(bounds[:2])<.01 or max(bounds[2:])>.99:raise ValueError('Character/weapon outside camera '+str(bounds))
+ (folder/'framing-proof.json').write_text(json.dumps(dict(bounds=bounds,positive_depth=depth,margin=.01,frames=len(p['frames']),passed=True),indent=2))
