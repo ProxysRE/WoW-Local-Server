@@ -42,6 +42,8 @@ class CurvedStrip(unittest.TestCase):
  def test_native_parent_scale_encodes_curved_interval(self):
   with tempfile.TemporaryDirectory() as temp:
    m=fixture();m['deformation']['midpoints']=[[[0,0,z],[0,.1,z],[1,0,z],[1,.1,z]] for z in [.2,.7]];out=Path(temp)/'out';report=export(m,out);model,_=inspect_model(out/'assets'/m['game_path']);self.assertEqual(len(model.root.bones),9);self.assertTrue(report['deformation']['curved_intervals']);self.assertTrue(all(abs(v[2]-.2)<1e-6 for v in decoded_positions(model,25)));self.assertTrue(all(abs(v[2]-.0875)<1e-6 for v in decoded_positions(model,12.5)))
+   model.root.bones[1].scale.interpolation_type=0
+   with self.assertRaises(ValueError):verify_roundtrip(m,model)
  def test_curved_motion_bounds_include_between_key_extremum(self):
   with tempfile.TemporaryDirectory() as temp:
    m=fixture();m['deformation']['midpoints']=[[[0,0,z],[0,.1,z],[1,0,z],[1,.1,z]] for z in [2,.7]];out=Path(temp)/'out';export(m,out);model,_=inspect_model(out/'assets'/m['game_path']);self.assertGreater(model.root.bounding_box.max[2],2);self.assertTrue(all(v[2]<=model.root.bounding_box.max[2] for v in decoded_positions(model,28.125)))

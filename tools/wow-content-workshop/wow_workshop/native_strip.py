@@ -20,6 +20,8 @@ def write_bones(model,vertices,d):
   track.interpolation_type=1;track.timestamps.new().values=list(times);track.values.new().values=list(values)
  for i,rest in enumerate(vertices):
   if 'midpoints' in d:
+   # S(t)=t+1 times linear Q(t) is quadratic. P(t) fixes endpoints;
+   # Q's interval slope is chosen to hit the independently sampled midpoint.
    q=[[0.,0.,0.]]
    for k,(a,b) in enumerate(zip(d['times'],d['times'][1:])):
     q.append([q[-1][j]+4*((d['frames'][k][i][j]+d['frames'][k+1][i][j])/2-d['midpoints'][k][i][j])/(b-a) for j in range(3)])
@@ -50,6 +52,11 @@ def verify_roundtrip(mesh,model):
   bone=model.root.bones[i]
   expected_parent=i-1 if curved and i%2==0 else -1
   if bone.parent_bone!=expected_parent or not bone.flags&0x200 or bone.translation.interpolation_type!=1 or list(bone.translation.timestamps[0])!=d['times']:raise ValueError('Native bone tracks changed')
+  if len(bone.rotation.timestamps):raise ValueError('Unexpected native rotation')
+  if curved and i%2:
+   scale=bone.scale
+   if scale.interpolation_type!=1 or len(scale.timestamps)!=1 or list(scale.timestamps[0])!=d['times'] or [tuple(v) for v in scale.values[0]]!=[(t+1,)*3 for t in d['times']]:raise ValueError('Native parent scale changed')
+  elif len(bone.scale.timestamps):raise ValueError('Unexpected native child scale')
  for skin in model.skins:
   for submesh in skin.submeshes:
    for idx in range(submesh.vertex_start,submesh.vertex_start+submesh.vertex_count):
