@@ -1,0 +1,177 @@
+{
+  "format": "workshop.native-reuse/1",
+  "entries": [
+    {
+      "code": "A08",
+      "spell_id": 900007,
+      "name_ru": "Зеркальные образы",
+      "source_ru": "Ready2H27; справа три полупрозрачные копии той же модели, без портала и новой кнопки призыва",
+      "grip": "native",
+      "key_step_ms": 10,
+      "duration_ms": 900,
+      "transition_ms": 120,
+      "camera_offset": [
+        -0.6,
+        0,
+        0
+      ],
+      "camera_scale": 6,
+      "images": {
+        "offsets": [
+          [
+            -0.5,
+            -2,
+            0
+          ],
+          [
+            -1.6,
+            -0.5,
+            0
+          ],
+          [
+            -1.6,
+            1.3,
+            0
+          ]
+        ],
+        "appear": [
+          120,
+          240
+        ],
+        "fade": [
+          600,
+          800
+        ]
+      },
+      "segments": [
+        {
+          "animation_id": 27,
+          "animation_name": "Ready2H",
+          "variation": 0,
+          "start": 120,
+          "end": 700
+        }
+      ]
+    },
+    {
+      "code": "C02",
+      "spell_id": 900009,
+      "name_ru": "Подсечка",
+      "source_ru": "Kick95: штатный удар ногой. Высота пинка пока исходная; низкую подсечку ещё нужно оценить",
+      "grip": "native",
+      "duration_ms": 750,
+      "transition_ms": 120,
+      "segments": [
+        {
+          "animation_id": 95,
+          "animation_name": "Kick",
+          "variation": 0,
+          "start": 120,
+          "end": 580
+        }
+      ]
+    },
+    {
+      "code": "C06",
+      "spell_id": 900013,
+      "name_ru": "Остановить преследование",
+      "source_ru": "Attack1HPierce85: короткий двуручный выпад и пауза удержания. Это поза применения, не симуляция удержания цели",
+      "duration_ms": 900,
+      "key_step_ms": 1.25,
+      "transition_ms": 120,
+      "segments": [
+        {
+          "animation_id": 85,
+          "animation_name": "Attack1HPierce",
+          "variation": 0,
+          "start": 120,
+          "end": 420,
+          "source_fraction_start": 0.35,
+          "source_fraction_end": 0.65
+        },
+        {
+          "animation_id": 85,
+          "animation_name": "Attack1HPierce",
+          "variation": 0,
+          "start": 430,
+          "end": 600,
+          "source_fraction_start": 0.65,
+          "source_fraction_end": 0.65
+        },
+        {
+          "animation_id": 85,
+          "animation_name": "Attack1HPierce",
+          "variation": 0,
+          "start": 610,
+          "end": 730,
+          "source_fraction_start": 0.65,
+          "source_fraction_end": 0.8
+        }
+      ]
+    },
+    {
+      "code": "M03",
+      "spell_id": 900025,
+      "name_ru": "Отступающий шаг",
+      "source_ru": "Walkbackwards13; справа визуальное отступление на2единицы по плоскости. Навигация и коллизии не симулируются",
+      "grip": "native",
+      "duration_ms": 750,
+      "transition_ms": 120,
+      "root_move": {
+        "start": 120,
+        "end": 480,
+        "vector": [
+          -2,
+          0,
+          0
+        ]
+      },
+      "camera_offset": [
+        -1,
+        0,
+        0
+      ],
+      "camera_scale": 6,
+      "segments": [
+        {
+          "animation_id": 13,
+          "animation_name": "Walkbackwards",
+          "variation": 0,
+          "start": 120,
+          "end": 480,
+          "source_fraction_start": 0.1,
+          "source_fraction_end": 0.9
+        }
+      ]
+    },
+    {
+      "code": "T2_13",
+      "spell_id": 901160,
+      "name_ru": "Раздвоенный выпад",
+      "source_ru": "Два последовательных фрагмента Attack1HPierce85. Время пробы не меняет задержку второго игрового удара",
+      "duration_ms": 900,
+      "key_step_ms": 1.25,
+      "transition_ms": 120,
+      "segments": [
+        {
+          "animation_id": 85,
+          "animation_name": "Attack1HPierce",
+          "variation": 0,
+          "start": 120,
+          "end": 380,
+          "source_fraction_start": 0.35,
+          "source_fraction_end": 0.8
+        },
+        {
+          "animation_id": 85,
+          "animation_name": "Attack1HPierce",
+          "variation": 0,
+          "start": 460,
+          "end": 720,
+          "source_fraction_start": 0.35,
+          "source_fraction_end": 0.8
+        }
+      ]
+    }
+  ]
+}

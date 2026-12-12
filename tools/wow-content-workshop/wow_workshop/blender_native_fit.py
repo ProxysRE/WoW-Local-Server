@@ -10,6 +10,7 @@ s=bpy.context.scene;s.render.engine='CYCLES';s.cycles.samples=12;s.cycles.use_de
 if 'render_size' in p:
  if not 128<=p['render_size']<=1024 or not 1<=p.get('render_samples',8)<=64:raise ValueError('Render budget outside preview limits')
  s.render.resolution_x=s.render.resolution_y=p['render_size'];s.cycles.samples=p.get('render_samples',8)
+if p.get('image_preview'):s.cycles.transparent_max_bounces=32
 def material(name,color,alpha=1):
  m=bpy.data.materials.new(name);m.use_nodes=True;n=m.node_tree.nodes;l=m.node_tree.links;n.clear();o=n.new('ShaderNodeOutputMaterial');d=n.new('ShaderNodeBsdfDiffuse');d.inputs[0].default_value=(*color,1)
  t=n.new('ShaderNodeBsdfTransparent');mix=n.new('ShaderNodeMixShader');mix.inputs[0].default_value=alpha;l.new(t.outputs[0],mix.inputs[1]);l.new(d.outputs[0],mix.inputs[2]);l.new(mix.outputs[0],o.inputs[0]);return m,mix

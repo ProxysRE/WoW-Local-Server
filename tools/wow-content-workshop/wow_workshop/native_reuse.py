@@ -58,3 +58,23 @@ def phase_indices(times,entry):
     if entry.get('side_step'):cues.append((entry['segments'][0]['start']+entry['segments'][-1]['end'])/2)
     indices.update(min(range(len(times)),key=lambda i:abs(times[i]-t)) for t in cues)
     return sorted(indices)
+
+
+def review_offset(entry,time,variant):
+    if variant!='adapted':return [0,0,0]
+    if entry.get('root_move'):
+        move=entry['root_move'];u=max(0,min(1,(time-move['start'])/(move['end']-move['start'])))
+        return [v*u for v in move['vector']]
+    if entry.get('root_leap'):
+        move=entry['root_leap'];u=max(0,min(1,(time-move['start'])/(move['end']-move['start'])))
+        return [move['distance']*u,0,4*move['height']*u*(1-u)]
+    if entry.get('side_step'):
+        first,last=entry['segments'][0]['start'],entry['segments'][-1]['end'];u=max(0,min(1,(time-first)/(last-first)))
+        return [0,entry['side_step']*__import__('math').sin(__import__('math').pi*u)**2,0]
+    return [0,0,0]
+
+
+def image_alpha(spec,time):
+    start,end=spec['appear'];fade_start,fade_end=spec['fade']
+    if not start<end<=fade_start<fade_end:raise ValueError('Invalid image appearance/fade window')
+    return smooth((time-start)/(end-start))*(1-smooth((time-fade_start)/(fade_end-fade_start)))

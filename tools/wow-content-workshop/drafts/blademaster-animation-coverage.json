@@ -73,9 +73,9 @@
       "spell_id": 900007,
       "name_ru": "Зеркальные образы",
       "live_binding_changed": false,
-      "status": "needs_separate_motion_preview",
-      "basis": null,
-      "next": "Проявление образов на родном персонаже"
+      "status": "batch03_motion_preview",
+      "basis": "Native Reuse03",
+      "next": "Проба проявления готова; остаются атаки образов, стилизация и клиентская привязка"
     },
     {
       "code": "C01",
@@ -91,9 +91,9 @@
       "spell_id": 900009,
       "name_ru": "Подсечка",
       "live_binding_changed": false,
-      "status": "needs_separate_motion_preview",
-      "basis": null,
-      "next": "Низкая подсечка"
+      "status": "batch03_motion_preview",
+      "basis": "Native Reuse03",
+      "next": "Kick95 пока высокий: требуется низкая подсечка и клиентская привязка"
     },
     {
       "code": "C03",
@@ -127,9 +127,9 @@
       "spell_id": 900013,
       "name_ru": "Остановить преследование",
       "live_binding_changed": false,
-      "status": "needs_separate_motion_preview",
-      "basis": null,
-      "next": "Жест остановки/наземная отметка"
+      "status": "batch03_motion_preview",
+      "basis": "Native Reuse03",
+      "next": "Поза выпада/удержания готова; реакция цели и клиентская привязка не сделаны"
     },
     {
       "code": "D01",
@@ -235,9 +235,9 @@
       "spell_id": 900025,
       "name_ru": "Отступающий шаг",
       "live_binding_changed": false,
-      "status": "needs_separate_motion_preview",
-      "basis": null,
-      "next": "Отступление с обратной работой ног"
+      "status": "batch03_motion_preview",
+      "basis": "Native Reuse03",
+      "next": "Визуальное отступление готово; нужен игровой путь с навигацией"
     },
     {
       "code": "U01",
@@ -298,9 +298,9 @@
       "spell_id": 901160,
       "name_ru": "Раздвоенный выпад",
       "live_binding_changed": false,
-      "status": "needs_separate_motion_preview",
-      "basis": null,
-      "next": "Два выпада с согласованным ритмом"
+      "status": "batch03_motion_preview",
+      "basis": "Native Reuse03",
+      "next": "Два выпада показаны; нужен согласованный игровой тайминг и клиентская привязка"
     },
     {
       "code": "T2_19",

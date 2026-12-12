@@ -44,7 +44,7 @@ if p.get('framing_validation'):
  bounds=[1.,1.,0.,0.];depth=True
  for sample in p['frames']:
   f=1+sample['t']*.03;bpy.context.scene.frame_set(int(f),subframe=f-int(f));deps=bpy.context.evaluated_depsgraph_get()
-  names=['Original human proportions 0','Hand attachment sword 0']+(['Thrown preview blade'] if p.get('projectile') else [])
+  names=[name for i in range(len(p['frames'][0]['actors'])) for name in ['Original human proportions '+str(i),'Hand attachment sword '+str(i)]]+(['Thrown preview blade'] if p.get('projectile') else [])
   for name in names:
    ob=bpy.data.objects[name]
    if ob.hide_render:continue
@@ -54,3 +54,12 @@ if p.get('framing_validation'):
    ev.to_mesh_clear()
  if not depth or min(bounds[:2])<.01 or max(bounds[2:])>.99:raise ValueError('Character/weapon outside camera '+str(bounds))
  (folder/'framing-proof.json').write_text(json.dumps(dict(bounds=bounds,positive_depth=depth,margin=.01,frames=len(p['frames']),passed=True),indent=2))
+
+if p.get('image_preview'):
+ tree=bpy.data.materials['Passive image'].node_tree;mix=next(n for n in tree.nodes if n.type=='MIX_SHADER');maximum=0;count=len(p['frames'][0]['actors'])-1
+ for sample in p['frames']:
+  f=1+sample['t']*.03;bpy.context.scene.frame_set(int(f),subframe=f-int(f));alphas=[a['alpha'] for a in sample['actors'] if a['ghost']]
+  if len(alphas)!=count or any(abs(a-alphas[0])>1e-8 for a in alphas):raise ValueError('Shared ghost material requires equal opacity')
+  maximum=max(maximum,abs(mix.inputs[0].default_value-.30*alphas[0]))
+ if count!=3 or maximum>2e-6:raise ValueError('Image count or opacity differs')
+ (folder/'images-proof.json').write_text(json.dumps(dict(images=count,frames=len(p['frames']),max_opacity_error=maximum,all_actors_geometry_verified=True,spell_lifetime_not_simulated=True,gameplay_modified=False,native_export=False),indent=2))
