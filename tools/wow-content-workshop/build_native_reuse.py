@@ -1,5 +1,5 @@
 """Batch native donor/adapted studies using the existing M2 reader and Blender rig."""
-import argparse,copy,functools,hashlib,html,json,subprocess,sys
+import argparse,copy,functools,hashlib,html,json,shutil,subprocess,sys
 from pathlib import Path
 import numpy as np
 from PIL import Image,ImageDraw
@@ -61,6 +61,8 @@ for entry,variant,folder,payload,same_input in tasks:
   reports[entry['code']]['variants'][variant]=proof
   print('Reused completed '+entry['code']+' '+variant,flush=True);continue
  (folder/'motion.webp').unlink(missing_ok=True)
+ if (folder/'frames').exists():shutil.rmtree(folder/'frames')
+ for stale in ['saved-animation-proof.json','between-frame-proof.json']:(folder/stale).unlink(missing_ok=True)
  result=subprocess.run([a.blender,'--background','--factory-startup','--python-exit-code','1','--threads','2','--python',str(root/'wow_workshop/blender_native_fit.py'),'--',str((folder/'input.json').resolve()),str(folder.resolve())],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True);(folder/'blender.log').write_text(result.stdout)
  if result.returncode:raise ValueError(result.stdout[-1600:])
  result=subprocess.run([a.blender,'--background','--factory-startup','--python-exit-code','1','--threads','2','--python',str(root/'verify_native_fit_blend.py'),'--',str(folder.resolve())],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True);(folder/'verify.log').write_text(result.stdout)
