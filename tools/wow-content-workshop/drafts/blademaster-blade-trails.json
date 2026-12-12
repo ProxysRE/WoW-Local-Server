@@ -1,0 +1,13 @@
+{
+  "format":"workshop.blade-trails/1",
+  "history_ms":55,
+  "samples":12,
+  "keys_ms":10,
+  "opacity":0.65,
+  "texture_rgba":[0.64,0.70,0.73,0.60],
+  "entries":[
+    {"code":"A02","name_ru":"Раскрывающий выпад","kind":"tip","window":[120,350]},
+    {"code":"A04","name_ru":"Широкая дуга","kind":"edge","window":[180,560]},
+    {"code":"T3_07","name_ru":"Ответный клинок","kind":"tip","window":[420,650],"glint_window":[170,240]}
+  ]
+}
