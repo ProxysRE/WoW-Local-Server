@@ -46,9 +46,9 @@
       "spell_id": 900004,
       "name_ru": "Круговая связка",
       "live_binding_changed": false,
-      "status": "batch02_motion_preview",
-      "basis": "Native Reuse02",
-      "next": "Оценка движений и дальнейшая доводка; не клиентский ANIM"
+      "status": "polish01_motion_preview",
+      "basis": "Motion Polish01",
+      "next": "Полный разворот показан; доводка опоры стоп и клиентская привязка"
     },
     {
       "code": "A06",
@@ -91,9 +91,9 @@
       "spell_id": 900009,
       "name_ru": "Подсечка",
       "live_binding_changed": false,
-      "status": "batch03_motion_preview",
-      "basis": "Native Reuse03",
-      "next": "Kick95 пока высокий: требуется низкая подсечка и клиентская привязка"
+      "status": "polish01_motion_preview",
+      "basis": "Motion Polish01",
+      "next": "Низкая траектория ноги показана; доводка силуэта/контакта и клиентская привязка"
     },
     {
       "code": "C03",

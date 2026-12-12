@@ -1,0 +1,74 @@
+{
+  "format": "workshop.native-reuse/1",
+  "entries": [
+    {
+      "code": "C02",
+      "spell_id": 900009,
+      "name_ru": "Подсечка",
+      "source_ru": "Kick95: справа нога опущена до уровня голени через IK бедра/колена, без растяжения; исходный разворот корпуса сохранён",
+      "grip": "native",
+      "duration_ms": 750,
+      "transition_ms": 120,
+      "segments": [
+        {
+          "animation_id": 95,
+          "animation_name": "Kick",
+          "variation": 0,
+          "start": 120,
+          "end": 580
+        }
+      ],
+      "leg_sweep": {
+        "chain": [
+          6,
+          13,
+          23,
+          36
+        ],
+        "max_ankle_z": 0.34,
+        "extension_ratio": 0.98
+      },
+      "key_step_ms": 1.25,
+      "camera_scale": 5
+    },
+    {
+      "code": "A05",
+      "spell_id": 900004,
+      "name_ru": "Круговая связка",
+      "source_ru": "Attack2HL19var0: два проверенных взмаха с полным разворотом на360°. Работа стоп ещё требует оценки; неподвижная опора не заявлена",
+      "transition_ms": 120,
+      "duration_ms": 850,
+      "segments": [
+        {
+          "animation_id": 19,
+          "variation": 0,
+          "start": 120,
+          "end": 380,
+          "source_fraction_start": 0.1,
+          "source_fraction_end": 0.85,
+          "animation_name": "Attack2HL"
+        },
+        {
+          "animation_id": 19,
+          "variation": 0,
+          "start": 400,
+          "end": 680,
+          "source_fraction_start": 0.85,
+          "source_fraction_end": 0.1,
+          "animation_name": "Attack2HL"
+        }
+      ],
+      "key_step_ms": 1.25,
+      "rejected_candidates": [
+        "Whirlwind126: вне допустимой досягаемости хвата",
+        "Attack2H18 + Attack2HL19var1: нестабильный межкадровый хват"
+      ],
+      "body_turn": {
+        "start": 120,
+        "end": 680,
+        "degrees": 360
+      },
+      "camera_scale": 6
+    }
+  ]
+}

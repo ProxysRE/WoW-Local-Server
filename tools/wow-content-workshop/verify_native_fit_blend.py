@@ -63,3 +63,25 @@ if p.get('image_preview'):
   maximum=max(maximum,abs(mix.inputs[0].default_value-.30*alphas[0]))
  if count!=3 or maximum>2e-6:raise ValueError('Image count or opacity differs')
  (folder/'images-proof.json').write_text(json.dumps(dict(images=count,frames=len(p['frames']),max_opacity_error=maximum,all_actors_geometry_verified=True,spell_lifetime_not_simulated=True,gameplay_modified=False,native_export=False),indent=2))
+
+if p.get('leg_sweep_validation'):
+ spec=p['leg_sweep_validation'];rig=bpy.data.objects['Native rig 0'];maximum=-1e9;length_error=0;refs=p['limb_reference_lengths']
+ def joint(i):return rig.matrix_world@rig.pose.bones[str(i)].matrix@rig.data.bones[str(i)].matrix_local.inverted()@Vector(p['pivots'][i])
+ count=round(p['duration_ms']/.625)+1
+ for step in range(count):
+  f=1+step*.625*.03;bpy.context.scene.frame_set(int(f),subframe=f-int(f));upper,lower,ankle,toe=spec['chain'];a,b,c=[joint(i) for i in [upper,lower,ankle]];maximum=max(maximum,c.z)
+  t=step*.625;j=min(len(refs)-2,int(t/p['key_step_ms']));u=(t-refs[j]['t'])/(refs[j+1]['t']-refs[j]['t']);expected=[refs[j]['lengths'][i]*(1-u)+refs[j+1]['lengths'][i]*u for i in [0,1]]
+  length_error=max(length_error,abs((a-b).length-expected[0]),abs((b-c).length-expected[1]))
+ if maximum>spec['max_ankle_z']+.001 or length_error>2e-4:raise ValueError('Saved low sweep height/length failed '+str((maximum,length_error)))
+ (folder/'sweep-proof.json').write_text(json.dumps(dict(samples=count,step_ms=.625,max_ankle_z=maximum,ankle_limit=spec['max_ankle_z'],height_tolerance=.001,max_segment_length_error_from_native=length_error,length_tolerance=2e-4,gameplay_modified=False,native_export=False),indent=2))
+
+if p.get('body_turn_validation'):
+ import math
+ rig=bpy.data.objects['Native rig 0'];previous=None;total=0;count=round(p['duration_ms']/1.25)+1
+ for step in range(count):
+  f=1+step*1.25*.03;bpy.context.scene.frame_set(int(f),subframe=f-int(f));m=rig.pose.bones['0'].matrix@rig.data.bones['0'].matrix_local.inverted();angle=math.atan2(m[1][0],m[0][0])
+  if previous is not None:total+=math.remainder(angle-previous,2*math.pi)
+  previous=angle
+ degrees=math.degrees(total)
+ if abs(degrees-p['body_turn_validation']['degrees'])>.01:raise ValueError('Saved full turn is incomplete '+str(degrees))
+ (folder/'turn-proof.json').write_text(json.dumps(dict(samples=count,step_ms=1.25,unwrapped_degrees=degrees,target_degrees=p['body_turn_validation']['degrees'],degree_tolerance=.01,planted_feet_claimed=False,gameplay_modified=False,native_export=False),indent=2))
