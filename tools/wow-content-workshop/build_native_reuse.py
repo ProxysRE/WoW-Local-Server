@@ -48,7 +48,7 @@ with RawAssets(a.assets) as raw:
     if t in times:
      state['expected']=skin(source['vertices'],source['bone_indices'],source['weights'],m).tolist();frames.append(dict(t=t,actors=[copy.deepcopy(state)]))
     dense.append(dict(t=t,actors=[state]))
-   payload=copy.deepcopy(source);payload.update(mode='native_reuse',authored=True,duration_ms=duration,times=times,frames=frames,keyframes=dense,render_size=384,render_samples=8,dense_grip_validation=variant=='adapted',key_step_ms=step,validation_step_ms=step/2)
+   payload=copy.deepcopy(source);payload.update(mode='native_reuse',authored=True,duration_ms=duration,times=times,frames=frames,keyframes=dense,render_size=384,render_samples=8,render_ortho_scale=4.5,dense_grip_validation=variant=='adapted',key_step_ms=step,validation_step_ms=step/2)
    encoded=json.dumps(payload);same_input=(folder/'input.json').exists() and (folder/'input.json').read_text()==encoded
    (folder/'input.json').write_text(encoded);tasks.append((entry,variant,folder,payload,same_input))
   print('Prepared '+entry['code']+' from native sources, reach factor '+str(factor),flush=True)

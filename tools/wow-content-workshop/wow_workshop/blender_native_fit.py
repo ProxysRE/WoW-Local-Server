@@ -86,7 +86,8 @@ for datablock in [m.node_tree for m in bpy.data.materials if m.use_nodes]+[o.dat
 bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.02));bpy.context.object.data.materials.append(floor)
 cd=bpy.data.cameras.new('Camera');cam=bpy.data.objects.new('Camera',cd);s.collection.objects.link(cam);center=Vector((0,.3,1));cam.location=(3.8,4,2.4);cam.rotation_euler=(center-cam.location).to_track_quat('-Z','Y').to_euler();cd.type='ORTHO';cd.ortho_scale=3.5;s.camera=cam
 if p.get('authored'):
- center=Vector((0,.3,1.25));cam.rotation_euler=(center-cam.location).to_track_quat('-Z','Y').to_euler();cd.ortho_scale=4.25
+ center=Vector((0,.3,1.25));cam.rotation_euler=(center-cam.location).to_track_quat('-Z','Y').to_euler();cd.ortho_scale=float(p.get('render_ortho_scale',4.25))
+ if not 3<=cd.ortho_scale<=8:raise ValueError('Preview camera scale outside 3..8')
 for pos,power in [((2,0,5),700),((-3,2,3),400)]:
  ld=bpy.data.lights.new('Light','AREA');ld.energy=power;ld.size=4;o=bpy.data.objects.new('Light',ld);s.collection.objects.link(o);o.location=pos;o.rotation_euler=(center-o.location).to_track_quat('-Z','Y').to_euler()
 (out/'rig-proof.json').write_text(json.dumps(dict(max_vertex_error=max_error,tolerance=2e-4,bones=len(p['pivots']),vertices=len(p['vertices']),tested_frames=len(p['frames']),animation_exported=False),indent=2))
