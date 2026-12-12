@@ -31,14 +31,14 @@ if p.get('torso_authored') or p.get('dense_grip_validation'):
 print('Saved native animation verified',max_vertex,max_attachment)
 
 if p.get('projectile'):
- spec=p['projectile'];ref=json.loads((folder/'projectile-reference.json').read_text());ob=bpy.data.objects['Thrown preview blade'];held=bpy.data.objects['Hand attachment sword 0'];maximum=0
+ spec=p['projectile'];ref=json.loads((folder/'projectile-reference.json').read_text());ob=bpy.data.objects['Thrown preview blade'];held=bpy.data.objects['Hand attachment sword 0'];maximum=0;minimum_z=1e9
  for t in range(p['duration_ms']+1):
   f=1+t*.03;bpy.context.scene.frame_set(int(f),subframe=f-int(f));visible=spec['release_ms']<=t<spec['end_ms']
   if bool(ob.hide_render)==visible or bool(held.hide_render)!=visible:raise ValueError('Thrown/held visibility wrong')
   if visible:
-   u=(t-spec['release_ms'])/(spec['end_ms']-spec['release_ms']);expected=Vector(ref['start'])+Vector((spec['distance']*u,0,0));maximum=max(maximum,(ob.location-expected).length)
- if maximum>2e-5:raise ValueError('Projectile path drift')
- (folder/'projectile-proof.json').write_text(json.dumps(dict(samples=p['duration_ms']+1,max_position_error=maximum,held_visibility_verified=True,speed_reference=50,gameplay_modified=False,native_export=False),indent=2))
+   u=(t-spec['release_ms'])/(spec['end_ms']-spec['release_ms']);expected=Vector(ref['start'])+Vector((spec['distance']*u,0,0));maximum=max(maximum,(ob.matrix_world@Vector(ref['center_local'])-expected).length);minimum_z=min(minimum_z,min((ob.matrix_world@v.co).z for v in ob.data.vertices))
+ if maximum>2e-5 or minimum_z<.01:raise ValueError('Projectile path drift or floor intersection '+str((maximum,minimum_z)))
+ (folder/'projectile-proof.json').write_text(json.dumps(dict(samples=p['duration_ms']+1,max_position_error=maximum,min_visible_vertex_z=minimum_z,ground_plane_verified=True,held_visibility_verified=True,speed_reference=50,gameplay_modified=False,native_export=False),indent=2))
 if p.get('framing_validation'):
  from bpy_extras.object_utils import world_to_camera_view
  bounds=[1.,1.,0.,0.];depth=True

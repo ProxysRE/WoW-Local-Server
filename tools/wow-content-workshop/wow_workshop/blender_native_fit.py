@@ -83,12 +83,13 @@ for sample in p.get('keyframes',p['frames']):
   key.value=1;mix.inputs[0].default_value=ribbon['opacity'];mix.inputs[0].keyframe_insert('default_value',frame=f)
 if buffer:buffer.flush(bpy)
 if p.get('projectile'):
- spec=p['projectile'];start=spec['release_ms'];end=spec['end_ms'];f=1+start*.03;s.frame_set(int(f),subframe=f-int(f));held=actors[0][2];origin=held.location.copy();rotation=held.rotation_quaternion.copy();projectile=held.copy();projectile.animation_data_clear();projectile.name='Thrown preview blade';s.collection.objects.link(projectile);projectile.rotation_mode='QUATERNION'
+ spec=p['projectile'];start=spec['release_ms'];end=spec['end_ms'];f=1+start*.03;s.frame_set(int(f),subframe=f-int(f));held=actors[0][2];rotation=held.rotation_quaternion.copy();local_center=Vector(tuple((min(v.co[i] for v in held.data.vertices)+max(v.co[i] for v in held.data.vertices))/2 for i in range(3)));center=held.matrix_world@local_center
+ pivot=bpy.data.objects.new('Thrown preview pivot',None);s.collection.objects.link(pivot);pivot.rotation_mode='QUATERNION';projectile=held.copy();projectile.animation_data_clear();projectile.name='Thrown preview blade';s.collection.objects.link(projectile);projectile.parent=pivot;projectile.matrix_parent_inverse=Matrix.Identity(4);projectile.rotation_mode='QUATERNION';projectile.rotation_quaternion=Quaternion();projectile.location=-Vector(tuple(local_center[i]*held.scale[i] for i in range(3)))
  for t in range(start,end+1,10):
-  u=(t-start)/(end-start);projectile.location=origin+Vector((spec['distance']*u,0,0));projectile.rotation_quaternion=Quaternion((0,1,0),2*math.pi*u)@rotation;projectile.keyframe_insert('location',frame=1+t*.03);projectile.keyframe_insert('rotation_quaternion',frame=1+t*.03)
+  u=(t-start)/(end-start);pivot.location=center+Vector((spec['distance']*u,0,0));pivot.rotation_quaternion=Quaternion((0,1,0),2*math.pi*u)@rotation;pivot.keyframe_insert('location',frame=1+t*.03);pivot.keyframe_insert('rotation_quaternion',frame=1+t*.03)
  for obj,keys in [(held,[(0,False),(start,True),(end,False),(p['duration_ms'],False)]),(projectile,[(0,True),(start,False),(end,True),(p['duration_ms'],True)])]:
   for t,hidden in keys:obj.hide_render=hidden;obj.keyframe_insert('hide_render',frame=1+t*.03)
- (out/'projectile-reference.json').write_text(json.dumps(dict(start=origin[:],end=(origin+Vector((spec['distance'],0,0)))[:],release_ms=start,end_ms=end,speed_reference=spec['distance']/((end-start)/1000),gameplay_modified=False,native_export=False),indent=2))
+ (out/'projectile-reference.json').write_text(json.dumps(dict(start=center[:],end=(center+Vector((spec['distance'],0,0)))[:],center_local=local_center[:],rotation_pivot='mesh bounding box center',release_ms=start,end_ms=end,speed_reference=spec['distance']/((end-start)/1000),gameplay_modified=False,native_export=False),indent=2))
 
 for obj in bpy.data.objects:
  if obj.animation_data and obj.animation_data.action:

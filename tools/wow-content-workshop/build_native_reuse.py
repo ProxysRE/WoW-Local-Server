@@ -18,6 +18,7 @@ labels={int(line.split(';')[0]):line.split(';')[1] for line in (root/'.deps/pywo
 check_animation_names(manifest,labels)
 if a.output.exists() and not a.resume:raise ValueError('Output exists; use --resume for this batch')
 a.output.mkdir(parents=True,exist_ok=a.resume);tasks=[];reports={}
+renderer_signature=hashlib.sha256(b''.join((root/name).read_bytes() for name in ['wow_workshop/blender_native_fit.py','wow_workshop/animation_keys.py','verify_native_fit_blend.py','wow_workshop/native_reuse.py'])).hexdigest()
 with RawAssets(a.assets) as raw:
  @functools.lru_cache(maxsize=2048)
  def native(aid,variation,fraction):
@@ -57,7 +58,7 @@ with RawAssets(a.assets) as raw:
     if t in times:
      state['expected']=skin(source['vertices'],source['bone_indices'],source['weights'],m).tolist();frames.append(dict(t=t,actors=[copy.deepcopy(state)]))
     dense.append(dict(t=t,actors=[state]))
-   payload=copy.deepcopy(source);payload.update(mode='native_reuse',authored=True,duration_ms=duration,times=times,frames=frames,keyframes=dense,render_size=384,render_samples=8,render_ortho_scale=entry.get('camera_scale',4.5),camera_offset=entry.get('camera_offset',[0,0,0]),bulk_keys=True,framing_validation=True,dense_grip_validation=variant=='adapted' and two_hands,key_step_ms=step,validation_step_ms=step/2)
+   payload=copy.deepcopy(source);payload.update(mode='native_reuse',authored=True,duration_ms=duration,times=times,frames=frames,keyframes=dense,render_size=384,render_samples=8,render_ortho_scale=entry.get('camera_scale',4.5),camera_offset=entry.get('camera_offset',[0,0,0]),bulk_keys=True,framing_validation=True,renderer_signature=renderer_signature,dense_grip_validation=variant=='adapted' and two_hands,key_step_ms=step,validation_step_ms=step/2)
    if entry.get('projectile') and variant=='adapted':payload['projectile']=entry['projectile']
    encoded=json.dumps(payload);same_input=(folder/'input.json').exists() and json.loads((folder/'input.json').read_text())==payload
    (folder/'input.json').write_text(encoded);tasks.append((entry,variant,folder,payload,same_input))
