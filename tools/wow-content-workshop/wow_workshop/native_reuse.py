@@ -1,0 +1,43 @@
+"""Reuse native skeletal poses, preserving pivot semantics during transitions."""
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+
+def smooth(value):
+    value=float(np.clip(value,0,1));return value*value*(3-2*value)
+
+
+def blend_pose(a,b,weight,parents,pivots):
+    if not 0<=weight<=1:raise ValueError('Pose weight outside 0..1')
+    a=np.asarray(a,dtype=float);b=np.asarray(b,dtype=float);pivots=np.asarray(pivots)
+    if not np.isfinite(a).all() or not np.isfinite(b).all():raise ValueError('Non-finite pose')
+    if weight==0:return a.copy()
+    if weight==1:return b.copy()
+    local=[]
+    for matrices in [a,b]:
+        rows=np.array([np.linalg.solve(matrices[p],matrices[i]) if p>=0 else matrices[i] for i,p in enumerate(parents)])
+        scale=np.linalg.norm(rows[:,:3,:3],axis=1);valid=(scale>1e-8).all(axis=1);rot=np.array([np.eye(3) for _ in parents]);rot[valid]=rows[valid,:3,:3]/scale[valid,None,:]
+        if np.any(np.linalg.det(rot)<0):raise ValueError('Reflected native bone is unsupported')
+        translation=rows[:,:3,3]-pivots+np.einsum('nij,nj->ni',rows[:,:3,:3],pivots)
+        local.append((Rotation.from_matrix(rot),scale,translation))
+    (ra,sa,ta),(rb,sb,tb)=local
+    rotation=(ra*Rotation.from_rotvec((ra.inv()*rb).as_rotvec()*weight)).as_matrix()
+    scale=(1-weight)*sa+weight*sb;translation=(1-weight)*ta+weight*tb
+    rows=np.repeat(np.eye(4)[None],len(parents),axis=0);rows[:,:3,:3]=rotation*scale[:,None,:];rows[:,:3,3]=pivots+translation-np.einsum('nij,nj->ni',rows[:,:3,:3],pivots)
+    result=[None]*len(parents);visiting=set()
+    def build(i):
+        if result[i] is not None:return result[i]
+        if i in visiting:raise ValueError('Cyclic native hierarchy')
+        visiting.add(i);p=parents[i];result[i]=build(p)@rows[i] if p>=0 else rows[i];visiting.remove(i);return result[i]
+    return np.array([build(i) for i in range(len(parents))])
+
+
+def timeline(entry,time):
+    segments=entry['segments'];start=segments[0]['start'];end=segments[-1]['end'];fade=entry['transition_ms']
+    weight=smooth(time/start) if time<start else smooth((end+fade-time)/fade) if time>end else 1
+    for i,segment in enumerate(segments):
+        if time<=segment['end']:
+            if i and time<segment['start']:
+                previous=segments[i-1];return previous,1,segment,0,smooth((time-previous['end'])/(segment['start']-previous['end'])),weight
+            fraction=float(np.clip((time-segment['start'])/(segment['end']-segment['start']),0,1));return segment,fraction,None,None,0,weight
+    return segments[-1],1,None,None,0,weight

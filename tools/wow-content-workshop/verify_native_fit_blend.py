@@ -16,15 +16,16 @@ for sample in p['frames']:
    hilt=blade.location-blade.rotation_quaternion@Vector((0,0,.13));max_hilt_error=max(max_hilt_error,(actual-hilt).length)
 if max_vertex>2e-4 or max_attachment>2e-4 or max_left_grip>2e-4 or max_hilt_error>2e-4:raise ValueError('Saved animation disagrees with sample: '+str((max_vertex,max_attachment,max_left_grip,max_hilt_error)))
 (folder/'saved-animation-proof.json').write_text(json.dumps(dict(max_vertex_error=max_vertex,max_attachment_error=max_attachment,max_left_grip_error=max_left_grip,max_hilt_error=max_hilt_error,tolerance=.0002,frames=len(p['frames']),verified_saved_blend=True),indent=2))
-if p.get('torso_authored'):
+if p.get('torso_authored') or p.get('dense_grip_validation'):
  max_between=0;max_foot=0;refs={};rig=bpy.data.objects['Native rig 0'];blade=bpy.data.objects['Hand attachment sword 0']
- for step in range(289):
-  t=step*2.5;f=1+t*.03;bpy.context.scene.frame_set(int(f),subframe=f-int(f))
+ step_ms=p.get('validation_step_ms',2.5);samples=round(p['duration_ms']/step_ms)+1
+ for step in range(samples):
+  t=step*step_ms;f=1+t*.03;bpy.context.scene.frame_set(int(f),subframe=f-int(f))
   bone=rig.pose.bones['110'];actual=bone.matrix@rig.data.bones['110'].matrix_local.inverted()@Vector(p['pivots'][110]);hilt=blade.location-blade.rotation_quaternion@Vector((0,0,.13));max_between=max(max_between,(actual-hilt).length)
   for i in [21,23,35,36]:
    foot=rig.pose.bones[str(i)].matrix@rig.data.bones[str(i)].matrix_local.inverted()@Vector(p['pivots'][i])
    if i not in refs:refs[i]=foot.copy()
    max_foot=max(max_foot,(foot-refs[i]).length)
- if max_between>.0015 or max_foot>.00002:raise ValueError('Between-frame grip/support failed '+str((max_between,max_foot)))
- (folder/'between-frame-proof.json').write_text(json.dumps(dict(samples=289,step_ms=2.5,key_step_ms=5,max_hilt_error=max_between,hilt_tolerance=.0015,max_foot_bone_drift=max_foot,foot_tolerance=.00002),indent=2))
+ if max_between>.0015 or (p.get('torso_authored') and max_foot>.00002):raise ValueError('Between-frame grip/support failed '+str((max_between,max_foot)))
+ (folder/'between-frame-proof.json').write_text(json.dumps(dict(samples=samples,step_ms=step_ms,key_step_ms=p.get('key_step_ms',5),max_hilt_error=max_between,hilt_tolerance=.0015,max_foot_bone_drift=max_foot,foot_motion_from_donor=bool(p.get('dense_grip_validation')),foot_tolerance=.00002 if p.get('torso_authored') else None),indent=2))
 print('Saved native animation verified',max_vertex,max_attachment)

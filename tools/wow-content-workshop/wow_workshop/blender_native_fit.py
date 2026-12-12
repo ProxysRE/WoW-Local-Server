@@ -5,6 +5,9 @@ from mathutils import Vector,Matrix,Quaternion
 source,out=sys.argv[sys.argv.index('--')+1:];p=json.loads(Path(source).read_text());out=Path(out)
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 s=bpy.context.scene;s.render.engine='CYCLES';s.cycles.samples=12;s.cycles.use_denoising=False;s.render.resolution_x=s.render.resolution_y=480;s.render.resolution_percentage=100;s.render.image_settings.file_format='PNG';s.render.fps=30;s.frame_end=round(p['duration_ms']*.03)+1;s.world.color=(.15,.15,.15);s.view_settings.view_transform='Standard'
+if 'render_size' in p:
+ if not 128<=p['render_size']<=1024 or not 1<=p.get('render_samples',8)<=64:raise ValueError('Render budget outside preview limits')
+ s.render.resolution_x=s.render.resolution_y=p['render_size'];s.cycles.samples=p.get('render_samples',8)
 def material(name,color,alpha=1):
  m=bpy.data.materials.new(name);m.use_nodes=True;n=m.node_tree.nodes;l=m.node_tree.links;n.clear();o=n.new('ShaderNodeOutputMaterial');d=n.new('ShaderNodeBsdfDiffuse');d.inputs[0].default_value=(*color,1)
  t=n.new('ShaderNodeBsdfTransparent');mix=n.new('ShaderNodeMixShader');mix.inputs[0].default_value=alpha;l.new(t.outputs[0],mix.inputs[1]);l.new(d.outputs[0],mix.inputs[2]);l.new(mix.outputs[0],o.inputs[0]);return m,mix

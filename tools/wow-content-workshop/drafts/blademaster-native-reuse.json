@@ -1,0 +1,63 @@
+{
+  "format": "workshop.native-reuse/1",
+  "entries": [
+    {
+      "code": "A02",
+      "spell_id": 900001,
+      "name_ru": "Раскрывающий выпад",
+      "source_ru": "Attack1HPierce: одноручный выпад, адаптированный под двуручный хват",
+      "transition_ms": 120,
+      "duration_ms": 790,
+      "segments": [
+        {
+          "animation_id": 85,
+          "variation": 0,
+          "start": 120,
+          "end": 620,
+          "source_fraction_start": 0.35,
+          "source_fraction_end": 0.8
+        }
+      ]
+    },
+    {
+      "code": "A04",
+      "spell_id": 900003,
+      "name_ru": "Широкая дуга",
+      "source_ru": "Attack2HL: родной двуручный удар с поправкой хвата",
+      "transition_ms": 120,
+      "duration_ms": 830,
+      "segments": [
+        {
+          "animation_id": 19,
+          "variation": 0,
+          "start": 120,
+          "end": 660
+        }
+      ]
+    },
+    {
+      "code": "T3_07",
+      "spell_id": 902130,
+      "name_ru": "Ответный клинок",
+      "source_ru": "Parry2H и Attack1HPierce: родное парирование с ответным выпадом",
+      "transition_ms": 120,
+      "duration_ms": 970,
+      "segments": [
+        {
+          "animation_id": 22,
+          "variation": 0,
+          "start": 120,
+          "end": 340
+        },
+        {
+          "animation_id": 85,
+          "variation": 0,
+          "start": 420,
+          "end": 800,
+          "source_fraction_start": 0.35,
+          "source_fraction_end": 0.8
+        }
+      ]
+    }
+  ]
+}

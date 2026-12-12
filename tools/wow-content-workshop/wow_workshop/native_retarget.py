@@ -39,13 +39,13 @@ def descendants(parents,index):
     raise ValueError('Cyclic bone graph')
 
 
-def retarget(base,parents,pivots,attachment,grip,axis,separation=.13,elbow_poles=None):
+def retarget(base,parents,pivots,attachment,grip,axis,separation=.13,elbow_poles=None,hand_rotations=None):
     base=np.array(base,dtype=float);m=base.copy();pivots=np.asarray(pivots);axis=unit(axis);right=CHAINS[0];left=CHAINS[1]
     # The reviewed own blade is along local +Z, aligned with the native hand's +X.
     old_axis=unit(base[right[3],:3,0]);delta=align(old_axis,axis)
     grip=np.asarray(grip,dtype=float);metrics={}
     for number,(upper,lower,hand,attach) in enumerate(CHAINS):
-        hand_rotation=delta@base[hand,:3,:3]
+        hand_rotation=np.asarray(hand_rotations[number]) if hand_rotations is not None else delta@base[hand,:3,:3]
         native_attach=np.asarray(attachment['position'] if number==0 else pivots[attach])
         target=grip if number==0 else grip-axis*separation
         wrist_target=target-hand_rotation@(native_attach-pivots[hand])
