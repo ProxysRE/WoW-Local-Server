@@ -27,6 +27,23 @@ class Storm:
         for name,(args,result) in signatures.items():
             function=getattr(self.lib,name);function.argtypes=args;function.restype=result
     def path(self,path):return str(path) if os.name=='nt' else os.fsencode(path)
+    def path_arg(self,path):return self.path(path)
+    def bind(self,name,args,result):
+        fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result;return fn
+    def error(self):return C.get_last_error() if os.name=='nt' else C.get_errno()
+    def open(self,path):
+        from contextlib import contextmanager
+        storm=self
+        @contextmanager
+        def archive():
+            handle=C.c_void_p()
+            if not storm.lib.SFileOpenArchive(storm.path(path),0,0x100,C.byref(handle)):raise ValueError('Cannot open MPQ')
+            class Reader:
+                def read(self,name,locale=0):return storm.read(handle,name,locale)
+            try:yield Reader()
+            finally:storm.lib.SFileCloseArchive(handle)
+        return archive()
+
     def read(self,archive,name,locale):
         previous=self.lib.SFileSetLocale(locale);handle=C.c_void_p()
         try:

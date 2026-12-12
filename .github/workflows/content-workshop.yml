@@ -58,7 +58,7 @@ jobs:
       - name: Build native class visual studies without a renderer
         run: python tools/wow-content-workshop/build_class_studies.py --no-render --output workshop-proof/class-studies
       - name: Validate native character fit scripts syntax without private assets
-        run: python -m py_compile tools/wow-content-workshop/native_character_fit.py tools/wow-content-workshop/wow_workshop/blender_native_fit.py tools/wow-content-workshop/verify_native_fit_blend.py tools/wow-content-workshop/author_native_cut.py tools/wow-content-workshop/build_native_reuse.py tools/wow-content-workshop/build_blade_trails.py tools/wow-content-workshop/blender_blade_trails.py tools/wow-content-workshop/verify_blade_trails.py tools/wow-content-workshop/build_native_trails.py tools/wow-content-workshop/capture_native_strip.py tools/wow-content-workshop/replay_native_strip.py
+        run: python -m py_compile tools/wow-content-workshop/native_character_fit.py tools/wow-content-workshop/wow_workshop/blender_native_fit.py tools/wow-content-workshop/verify_native_fit_blend.py tools/wow-content-workshop/author_native_cut.py tools/wow-content-workshop/build_native_reuse.py tools/wow-content-workshop/build_blade_trails.py tools/wow-content-workshop/blender_blade_trails.py tools/wow-content-workshop/verify_blade_trails.py tools/wow-content-workshop/build_native_trails.py tools/wow-content-workshop/capture_native_strip.py tools/wow-content-workshop/replay_native_strip.py tools/wow-content-workshop/build_gm_trail_update.py
       - name: Native prototype SQL ownership and idempotency
         if: runner.os == 'Linux'
         env:
