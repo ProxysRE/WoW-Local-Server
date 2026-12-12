@@ -61,15 +61,28 @@ def inspect_model(path):
 
 
 def _export(mesh,output):
-    meshes.validate(mesh);M2File=dependency()
+    meshes.validate(mesh)
+    deformation=mesh.get('deformation')
+    if 'deformation' in mesh:
+        from .native_strip import validate_deformation
+        validate_deformation(mesh)
+    M2File=dependency()
     output=Path(output)
     if output.exists():raise ValueError('Output exists')
     m=M2File(2);m.root.name.value=mesh['name']
     vertices=mesh['vertices'];minimum=tuple(min(v[i] for v in vertices) for i in range(3));maximum=tuple(max(v[i] for v in vertices) for i in range(3))
-    radius=max(math.sqrt(sum(x*x for x in v)) for v in vertices)
+    bounds_vertices=vertices+[v for frame in deformation['frames'] for v in frame] if deformation else vertices
+    if deformation:
+        from .native_strip import extrema_points
+        bounds_vertices+=extrema_points(deformation)
+    minimum=tuple(min(v[i] for v in bounds_vertices) for i in range(3));maximum=tuple(max(v[i] for v in bounds_vertices) for i in range(3))
+    radius=math.sqrt(sum(max(abs(minimum[i]),abs(maximum[i]))**2 for i in range(3))) if deformation else max(math.sqrt(sum(x*x for x in v)) for v in bounds_vertices)
     for bounds in (m.root.bounding_box,m.root.collision_box):bounds.min=minimum;bounds.max=maximum
     m.root.bounding_sphere_radius=m.root.collision_sphere_radius=radius
     m.add_dummy_anim_set((0,0,0));m.root.sequences[0].duration=mesh['animation']['duration_ms']
+    if deformation:
+        from .native_strip import write_bones
+        write_bones(m,vertices,deformation)
     weight=m.root.texture_weights[0];weight.interpolation_type=1
     weight.timestamps[0].values=[t for t,v in mesh['animation']['opacity']]
     weight.values[0].values=[round(v*32767) for t,v in mesh['animation']['opacity']]
@@ -85,19 +98,20 @@ def _export(mesh,output):
     tex=m.add_texture(texture_path.replace('/','\\'),0,0);lookup=m.add_tex_lookup(tex,tex)
     expected_positions=[];expected_uv=[]
     for index,material in enumerate(mesh['materials']):
-        pos=[];normals=[];uv=[];triangles=[]
+        pos=[];normals=[];uv=[];triangles=[];bone_indices=[]
         for face in mesh['faces']:
             if face['material']!=index:continue
             a,b,c=[vertices[i] for i in face['v']]
             u=[b[i]-a[i] for i in range(3)];v=[c[i]-a[i] for i in range(3)]
             cross=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]
             length=math.sqrt(sum(x*x for x in cross));normal=tuple(x/length for x in cross)
+            bone_indices.extend([((2*i+2 if 'midpoints' in deformation else i+1),0,0,0) for i in face['v']] if deformation else [(0,0,0,0)]*3)
             start=len(pos);pos.extend([a,b,c]);normals.extend([normal]*3);uv.extend([mesh['uv'][i] for i in face['v']] if 'uv' in mesh else [((index+.5)/count,.5)]*3);triangles.append([start,start+1,start+2])
         if not pos:continue
         expected_positions.extend(pos);expected_uv.extend(uv)
-        geo=m.add_geoset(pos,normals,uv,None,triangles,[(0,0,0,0)]*len(pos),[(255,0,0,0)]*len(pos),(0,0,0),(0,0,0),radius,0)
+        geo=m.add_geoset(pos,normals,uv,None,triangles,bone_indices,[(255,0,0,0)]*len(pos),(0,0,0),(0,0,0),radius,0)
         additive=material.get('additive',False)
-        m.add_material_to_geoset(geo,0x1|0x4 if additive else 0x4,4 if additive else 0,0,0,lookup,0,0,0,0,1,-1,0,0xffff)
+        m.add_material_to_geoset(geo,0x1|0x4 if additive or deformation else 0x4,2 if deformation else 4 if additive else 0,0,0,lookup,0,0,0,0,1,-1,0,0xffff)
     # Native writer runs on a private staging tree: no originals or installed client opened.
     output=new_directory(output);path=output/'assets'/mesh['game_path'];path.parent.mkdir(parents=True)
     m.write(str(path));blp=output/'assets'/texture_path;data=encode(atlas);inspect(data);blp.write_bytes(data)
@@ -111,7 +125,10 @@ def _export(mesh,output):
         raise ValueError('UV coordinates changed on export')
     if list(parsed.root.texture_weights[0].timestamps[0])!=[t for t,v in mesh['animation']['opacity']]:raise ValueError('Lost animation times')
     if list(parsed.root.texture_weights[0].values[0])!=[round(v*32767) for t,v in mesh['animation']['opacity']]:raise ValueError('Lost animation opacity')
-    report.update(pywowlib_commit=PIN,source_kind='original_procedural_mesh',not_registered_in_dbc_or_sql=True,
+    if deformation:
+        from .native_strip import verify_roundtrip
+        report['deformation']=verify_roundtrip(mesh,parsed)
+    report.update(pywowlib_commit=PIN,source_kind='original_deforming_mesh' if deformation else 'original_procedural_mesh',not_registered_in_dbc_or_sql=True,
                   files={p.relative_to(output).as_posix():digest(p) for p in sorted(output.rglob('*')) if p.is_file()})
     save_json(output/'report.json',report)
     return report
