@@ -30,8 +30,8 @@
       "id": "effects",
       "name_ru": "Эффекты способностей",
       "weight": 15,
-      "percent": 25,
-      "evidence_ru": "Три собственных следа и несколько постановочных эффектов; большинство требует доводки"
+      "percent": 30,
+      "evidence_ru": "Пять постановок следов: прежние три и A05/T2_13; два независимых окна для многократного удара, большинство эффектов ещё требует доводки"
     },
     {
       "id": "export_binding",
@@ -48,7 +48,9 @@
       "evidence_ru": "Результат r6 не сообщён; новые движения пока Blender-only"
     }
   ],
-  "weighted_percent": 41.25,
+  "weighted_percent": 42.0,
   "display_percent": 40,
-  "rounding_step": 5
+  "rounding_step": 5,
+  "revision": 2,
+  "previous_weighted_percent": 41.25
 }

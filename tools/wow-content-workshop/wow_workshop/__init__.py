@@ -1,2 +1,2 @@
 """WoW Content Workshop: authoring experiments targeting client 12340."""
-__version__ = '0.15.0'
+__version__ = '0.16.0'

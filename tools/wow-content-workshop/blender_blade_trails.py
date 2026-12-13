@@ -3,7 +3,7 @@ import bpy,sys,json,hashlib,math
 from pathlib import Path
 from mathutils import Vector
 root=Path(__file__).parent;sys.path.insert(0,str(root))
-from wow_workshop.blade_trails import envelope,history_times,strip,topology
+from wow_workshop.blade_trails import envelope,history_times,strip,topology,effect_windows,trail_phase
 source,out=sys.argv[sys.argv.index('--')+1:];source=Path(source);out=Path(out)
 p=json.loads((source/'input.json').read_text());config=json.loads((out/'trail.json').read_text());entry=config['entry'];bpy.ops.wm.open_mainfile(filepath=str(source/'native-fit.blend'));s=bpy.context.scene
 rig=bpy.data.objects['Native rig 0'];blade=bpy.data.objects['Hand attachment sword 0']
@@ -19,10 +19,10 @@ cache={}
 def sample(t,pos):
  if t not in cache:cache[t]=at(t)
  return cache[t]@Vector(pos)
-start,end=entry['window'];times=sorted(set(list(range(0,p['duration_ms']+1,config['keys_ms']))+[p['duration_ms']]+p['times']+[start,end]+entry.get('glint_window',[])))
+windows=effect_windows(entry);times=sorted(set(list(range(0,p['duration_ms']+1,config['keys_ms']))+[p['duration_ms']]+p['times']+[v for w in windows for v in w]+entry.get('glint_window',[])))
 rows=[]
 for t in times:
- vertices=strip(sample,history_times(t,start,config['history_ms'],config['samples']),entry['kind']);rows.append((t,vertices,config['opacity']*envelope(t,start,end)))
+ start,alpha=trail_phase(entry,t);vertices=strip(sample,history_times(t,start,config['history_ms'],config['samples']),entry['kind']);rows.append((t,vertices,config['opacity']*alpha))
 def shader(name,textured=True):
  m=bpy.data.materials.new(name);m.use_nodes=True;n=m.node_tree.nodes;l=m.node_tree.links;n.clear();o=n.new('ShaderNodeOutputMaterial');e=n.new('ShaderNodeEmission');e.inputs[0].default_value=(*config['texture_rgba'][:3],1);e.inputs[1].default_value=1;t=n.new('ShaderNodeBsdfTransparent');mix=n.new('ShaderNodeMixShader');value=n.new('ShaderNodeValue');value.name='Window opacity';mul=n.new('ShaderNodeMath');mul.operation='MULTIPLY';l.new(value.outputs[0],mul.inputs[0])
  if textured:

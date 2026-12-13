@@ -1,0 +1,77 @@
+{
+  "format": "workshop.blade-trails/1",
+  "history_ms": 40,
+  "samples": 12,
+  "keys_ms": 10,
+  "opacity": 0.55,
+  "texture_rgba": [
+    0.6,
+    0.68,
+    0.72,
+    0.5
+  ],
+  "review_views": [
+    {
+      "name": "side",
+      "label_ru": "Сбоку",
+      "position": [
+        0,
+        6,
+        2.4
+      ],
+      "target": [
+        0,
+        0,
+        1.05
+      ],
+      "scale": 6
+    },
+    {
+      "name": "elevated",
+      "label_ru": "Сверху под углом",
+      "position": [
+        4,
+        4,
+        7
+      ],
+      "target": [
+        0,
+        0,
+        1.05
+      ],
+      "scale": 6
+    }
+  ],
+  "entries": [
+    {
+      "code": "A05",
+      "name_ru": "Круговая связка",
+      "kind": "edge",
+      "windows": [
+        [
+          160,
+          350
+        ],
+        [
+          430,
+          660
+        ]
+      ]
+    },
+    {
+      "code": "T2_13",
+      "name_ru": "Раздвоенный выпад",
+      "kind": "tip",
+      "windows": [
+        [
+          150,
+          320
+        ],
+        [
+          490,
+          660
+        ]
+      ]
+    }
+  ]
+}

@@ -23,3 +23,23 @@ def strip(sample,times,kind):
 def topology(samples):
     if type(samples)!=int or not 2<=samples<=64:raise ValueError('Invalid strip samples')
     return [[2*i,2*i+1,2*i+3,2*i+2] for i in range(samples-1)]
+
+
+def effect_windows(entry):
+    windows=entry.get('windows',[entry['window']] if 'window' in entry else [])
+    if not windows:raise ValueError('Missing effect windows')
+    previous=-math.inf
+    for window in windows:
+        if len(window)!=2:raise ValueError('Invalid effect window pair')
+        start,end=window;envelope(start,start,end)
+        if start<0 or start<previous:raise ValueError('Effect windows overlap or are unordered')
+        previous=end
+    return [list(w) for w in windows]
+
+
+def trail_phase(entry,time):
+    """Independent attack windows reset their history rather than joining two hits."""
+    windows=effect_windows(entry);selected=windows[0]
+    for window in windows:
+        if time>=window[0]:selected=window
+    return selected[0],envelope(time,*selected)
